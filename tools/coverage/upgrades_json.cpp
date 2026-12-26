@@ -117,7 +117,7 @@ std::optional<json> apply(const json& build, const std::vector<Option>& options,
     json out = build;
     try {
         for (int i : in)
-            if (const Option& o = options[static_cast<std::size_t>(i)]; !o.patch.empty()) out = out.patch(o.patch);
+            if (const Option& o = options[static_cast<std::size_t>(i)]; !o.patch.empty()) out.patch_inplace(o.patch);
         for (int i : in)
             for (const std::string& line : options[static_cast<std::size_t>(i)].append) out["extra_lines"].push_back(line);
     } catch (const json::exception&) {
@@ -222,7 +222,7 @@ Json upgradeReport(const tob::GameData& data, const json& request, int threads, 
         const Option& read = options.back();
         json alone = build;
         try {
-            if (!read.patch.empty()) alone = alone.patch(read.patch);
+            if (!read.patch.empty()) alone.patch_inplace(read.patch);
             for (const std::string& line : read.append) alone["extra_lines"].push_back(line);
         } catch (const json::exception& e) {
             fail(where + " does not fit the build: " + e.what());
