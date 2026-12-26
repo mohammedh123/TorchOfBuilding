@@ -256,12 +256,12 @@ Json upgradeReport(const tob::GameData& data, const json& request, int threads, 
     if (!(tob::buildDps(data, build) > 0.0)) fail("the build has no DPS to improve");
 
     tob::UpgradeSearch search;
-    for (const Option& o : options) search.options.push_back(o.search);
+    for (const Option& o : options) {
+        search.options.push_back(o.search);
+        search.options.back().compareToBase = !empty.contains(o.search.place);
+    }
     search.with = [&](const std::vector<int>& in) { return apply(build, options, in); };
-    search.without = [&](const std::string& place) -> std::optional<json> {
-        const auto it = empty.find(place);
-        return it == empty.end() ? build : it->second;
-    };
+    search.without = [&](const std::string& place) { return empty.at(place); };
     std::atomic<bool> stop{false};
     std::atomic<std::size_t> runs{0};
     const auto end = std::chrono::steady_clock::now() + std::chrono::duration<double>(seconds.get<double>());
