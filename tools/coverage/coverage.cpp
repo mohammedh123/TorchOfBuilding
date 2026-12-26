@@ -3,6 +3,7 @@
 //
 // Usage: tob_coverage <data dir> <output.md>
 // One build: <data dir> --build <build.json> prints text; with --json alone after it, one JSON object (json_report.h).
+// With --diagnostics alone after the build, only the unsupported and inert lines, without calculating DPS.
 // Many builds, one a line on the standard input: <data dir> --serve (serve.h).
 // Upgrade sets from options given as JSON: <data dir> --upgrades <request.json | -> [--threads <n>] (upgrades_json.h).
 // Pinned DPS (ctest "DPS pinned: <build>"): --check-dps <build.json> <baselines.json> compares one build's main skill
@@ -277,13 +278,37 @@ int modImpact(const tob::BuildState& b) {
     return 0;
 }
 
+void reportUnsupported(const tob::LineReport& l) {
+    std::cout << "UNSUPPORTED  " << l.source << " | " << l.line << " | " << l.error << "\n";
+}
+
+int reportInert(const tob::BuildState& b) {
+    for (const tob::LineReport& l : b.lines)
+        if (l.ok && l.inert) std::cout << "  INERT " << l.source << " | " << l.line << "\n";
+    return 0;
+}
+
+// --diagnostics: keep the order of --stat inert. Loading the build already gave us both kinds of line.
+int diagnostics(const std::string& dataDir, const std::string& buildFile) {
+    try {
+        const tob::GameData data = tob::GameData::load(dataDir);
+        const tob::BuildState b = tob::loadBuildFile(data, buildFile);
+        for (const tob::LineReport& l : b.lines)
+            if (!l.ok) reportUnsupported(l);
+        return reportInert(b);
+    } catch (const std::exception& e) {
+        std::cerr << "tob_coverage: " << e.what() << "\n";
+        return 1;
+    }
+}
+
 int reportBuild(const std::string& dataDir, const std::string& buildFile, const std::string& stat = {}) {
     const tob::GameData data = tob::GameData::load(dataDir);
     const tob::BuildState b = tob::loadBuildFile(data, buildFile);
     int unsupported = 0, unused = 0;
     for (const tob::LineReport& l : b.lines) {
         if (!l.ok) {
-            std::cout << "UNSUPPORTED  " << l.source << " | " << l.line << " | " << l.error << "\n";
+            reportUnsupported(l);
             ++unsupported;
             continue;
         }
@@ -381,11 +406,7 @@ int reportBuild(const std::string& dataDir, const std::string& buildFile, const 
         return 0;
     }
     // --stat inert: the lines recognised as having no DPS effect.
-    if (stat == "inert") {
-        for (const tob::LineReport& l : b.lines)
-            if (l.ok && l.inert) std::cout << "  INERT " << l.source << " | " << l.line << "\n";
-        return 0;
-    }
+    if (stat == "inert") return reportInert(b);
     // --stat all: every mod in the build, whether it reaches the main skill (a mod scoped to another skill is checked
     // in that skill's context), and why not: for reviewing a build line by line.
     if (stat == "all") {
@@ -629,6 +650,8 @@ int main(int argc, char** argv) {
     if (argc == 6 && std::string(argv[2]) == "--upgrades" && std::string(argv[4]) == "--threads" && threadCount(argv[5]) > 0)
         return upgrades(argv[1], argv[3], threadCount(argv[5]));
     if (argc == 4 && std::string(argv[2]) == "--build") return reportBuild(argv[1], argv[3]);
+    if (argc == 5 && std::string(argv[2]) == "--build" && std::string(argv[4]) == "--diagnostics")
+        return diagnostics(argv[1], argv[3]);
     if (argc == 6 && std::string(argv[2]) == "--build" && std::string(argv[4]) == "--stat" && std::string(argv[5]) == "impact") {
         // The main skill, then each other Full DPS part loaded as calculateFullDps loads it.
         const tob::GameData data = tob::GameData::load(argv[1]);
@@ -663,6 +686,7 @@ int main(int argc, char** argv) {
     if (argc < 3 || std::string(argv[2]).starts_with("--")) {   // an unknown option is not an output file name
         std::cerr << "usage: tob_coverage <data dir> <output.md>\n"
                      "       tob_coverage <data dir> --build <build.json> [--stat <name> | --stat inert | --stat all | --stat sheet | --stat config]\n"
+                     "       tob_coverage <data dir> --build <build.json> --diagnostics\n"
                      "       tob_coverage <data dir> --build <build.json> --json\n"
                      "       tob_coverage <data dir> --serve\n"
                      "       tob_coverage <data dir> --upgrades <request.json | -> [--threads <n>]\n";
