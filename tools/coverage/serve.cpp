@@ -1,9 +1,11 @@
 #include "serve.h"
 
 #include "json_report.h"
+#include "text_report.h"
 
 #include <istream>
 #include <ostream>
+#include <sstream>
 #include <stdexcept>
 
 using Json = nlohmann::ordered_json;
@@ -21,9 +23,18 @@ void serve(const tob::GameData& data, std::istream& in, std::ostream& out, const
         try {
             const Json request = Json::parse(line, depthLimit);
             if (request.contains("id")) answer["id"] = request["id"];
-            // The build with its keys sorted, as --json reads a file.
+            // The build with its keys sorted, as --build reads a file.
             const nlohmann::json build = request.at("build");
-            answer["result"] = buildReport(data, build, version);
+            if (request.contains("stat")) {
+                const Json& stat = request.at("stat");
+                if (!stat.is_string() || stat.get_ref<const std::string&>().empty())
+                    throw std::runtime_error("stat must be a non-empty string");
+                std::ostringstream report;
+                textReport(report, data, build, stat.get_ref<const std::string&>(), true);
+                answer["result"] = report.str();
+            } else {
+                answer["result"] = buildReport(data, build, version);
+            }
         } catch (const std::exception& e) {
             answer["error"] = e.what();
         }

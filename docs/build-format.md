@@ -79,6 +79,12 @@ the app. A part with picks but no lines does nothing in the calculation until a 
 Write `traits.nodes` and `items` yourself. Slates need `effective_lines` to carry board effects; without them,
 each slate counts its own `lines` only. A build saved or shared by the app is already settled.
 
+For multiple builds, `tob_coverage data --serve` reads one JSON request per line with `id` and `build`.
+Add `"stat": "inert"` to get the text from `--build <build.json> --stat inert` as the reply's `result`
+string. The other choices are `all`, `sheet`, `config`, `impact`, and a modifier stat in the build.
+Omit `stat` for the JSON report. A bad `stat` gets an `error` reply with the same `id`, and the next
+request is still served.
+
 ## 3. Top-level fields
 
 | Field | Type | Engine reads | Notes |
