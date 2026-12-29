@@ -185,6 +185,7 @@ struct LoadContext {
     void ownCastEffects(const EmpowerBuff& buff, double uptime, double cycle);
     void guardBarriers();
     void barrierOnDefensive(const std::string& name, double cycle);
+    void countAtShare(const std::string& flag, double share);
     void anyCastEffects(double empowerCycle, double empowerOrDefensiveCycle);
     void focusStrikeSkills();
     void fullBurstTrigger();

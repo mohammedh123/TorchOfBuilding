@@ -153,7 +153,7 @@ bool isModelledStat(std::string_view stat) {
         "MergedDamagePerMagus", "WarmestPer", "WarmestPerCap", "MergingStream", "SoftStormEvery", "MagiCannotUseUltimate",
         "BlowingPer", "BlowingPerCap", "ReconjuringRegen", "SavageGrowthUses", "SavageGrowthSeconds", "SavageGrowthFrom", "SavageGrowthTo", "NurturingRegenShare", "LifeRegenPct", "LifeRegenFlat", "LifeRegenSpeed",
         "EnhancedSkillChance", "MaxSummonableMinions", "MagusEmpoweredDamage", "MagusGrowth", "ReturningProjectiles", "ReturningProjectileDamage", "ReturnChance", "StabInTheBack", "Beams", "MaxSyntheticTroops", "SyntheticTroopsFixed", "HalveSyntheticTroops", "CommandPerSecond", "MaxCommand", "CommandBurst", "TriggerEvery", "TriggerCooldown", "CastSpeedAsTriggerRecovery", "InstructionsOnCrit", "InstructionsPerChannelStack", "InstructionDamage", "RhythmMoveDamage", "MobilityAttackSpeedFalloff", "WrathfulVaultJump", "RumblingThunderCharge", "NoAttackSpeedFalloff", "NoAttackSpeedDamage", "WindWakeSource", "ComboFinisherRepeat", "ComboPointsOnStarterCrit", "ComboPointsAfterStarter1", "TroopsSummonedAtATime", "ModuleCooldownSet", "OverloadOnSummon", "OverloadWindow",
-        "OverloadGrantsDamage", "DarkGateBuffSeconds", "DarkGateBuffBeamCoefficient", "MagusWhileEmpowerDamage", "MagusEnhancedExplosions", "MagusStrikeInterval", "MagusNoActiveEmpower", "MagusOwnerCooldownRecovery", "MagusEmpowerWhenDamaged", "MagusMeltingExplosion", "MagusReapPerCritDamage", "DarkGateBuffDamage", "DarkGateBuffAttackSpeed", "OverloadDamage", "OverloadSpeed", "OverloadFirstEffect", "OverloadOnSpawn", "TroopLifetime",
+        "OverloadGrantsDamage", "DarkGateBuffSeconds", "DarkGateBuffBeamCoefficient", "MagusWhileEmpowerDamage", "MagusEnhancedExplosions", "MagusStrikeInterval", "MagusNoActiveEmpower", "AlternateCastSpeed", "DoubleDamageEveryCasts", "MagusEmpowerPrepared", "MagusOwnerCooldownRecovery", "MagusEmpowerWhenDamaged", "MagusMeltingExplosion", "MagusReapPerCritDamage", "DarkGateBuffDamage", "DarkGateBuffAttackSpeed", "OverloadDamage", "OverloadSpeed", "OverloadFirstEffect", "OverloadOnSpawn", "TroopLifetime",
         "OverloadDuration", "OverloadEffect", "SpeedOnTroopDoubleDamage", "TroopDoubleDamageBecomesTriple",
         "BlurSourceReaping", "WeakenOnBlurEnd", "ScorchIgnite", "BaseProjectilesFixed", "CannotInflictWilt",
         "CannotInflictTrauma", "CannotInflictNumbed", "NoCritDamage", "NoPhysicalConversion", "NoEmpowerSkills", "SelfIgnited",
@@ -286,6 +286,8 @@ SkillDpsResult calc::CalcContext::runSteps() {
     if (r.frostbiteRating > 0.0) firstFlake();   // EnemyDebuffs.cpp
     weaponBaseDamage();   // Attacks.cpp
     if ((s.tags & (bit(SkillTag::SyntheticTroop) | bit(SkillTag::SpiritMagus))) && !s.minions.skills.empty()) return troopsAndMagi();   // Troops.cpp
+    alternateCasts();   // Speed.cpp
+    everyNthDouble();   // Counts.cpp
     castRate();   // Speed.cpp
     fixedCooldownCasts();   // Speed.cpp
     if (s.barrierShare > 0.0) barrierBurst();   // DefenceUses.cpp
@@ -1041,7 +1043,10 @@ static SkillDpsResult firingPasses(const BuildState& build) {
                      m.stat == "AuraBuffGain" ||   // Cruelty's stacks come from uses a second
                      (m.per && m.per->var == "double damage hits recently") ||
                      (m.per && m.per->var == "critical strike dealt recently") ||
-                     (m.per && m.per->var == "casts per second") ||
+                     (m.per && (m.per->var == "casts per second" || m.per->var == "main spell skill casts recently" ||
+                                m.per->var == "main attack skill casts recently" || m.per->var == "minion critical strikes recently" ||
+                                m.per->var == "numbed inflicted recently")) ||
+                     std::ranges::any_of(m.conditions, [](const Condition& c) { return c.flag == "inflicted numbed recently"; }) ||
                      m.stat == "CritRetrigger" || m.stat == "CritDoublesProjectiles" ||   // the first pass's crit chance (J7)   // stacks gained a use (Relentless, owner 2026-12-04)
                      std::ranges::any_of(m.conditions, [](const Condition& c) { return c.var.starts_with("deterioration stacks in "); });
     }
@@ -1080,6 +1085,7 @@ static SkillDpsResult firingPasses(const BuildState& build) {
         // a Beam's at-max part's crits too (owner, 2026-12-05: Immolate's explosions count).
         again.config.vars.try_emplace("critical strike dealt recently",
                                       (hits + prev.atMaxPartHitsPerSecond) * prev.critChance * constants::kRecentlySeconds);
+        primeCounts(again, prev);   // mechanics/Counts.cpp
         for (const Mod& m : build.mods.mods())
             for (const Condition& c : m.conditions)
                 if (c.var.starts_with("deterioration stacks in ") && !build.config.var(c.var))
@@ -1091,6 +1097,17 @@ static SkillDpsResult firingPasses(const BuildState& build) {
     const bool mercury = std::ranges::any_of(build.mods.mods(), [](const Mod& m) { return m.stat == "MysticMercurySource"; });
     for (int pass = 0; mercury && pass < 2 && second.castsPerSecond > 0.0 &&
                        std::abs(second.castsPerSecond - first.castsPerSecond) > 0.005 * second.castsPerSecond;
+         ++pass) {
+        first = second;
+        second = calculateOnce(primed(first));
+    }
+    // God of Swords: the troops' crits raise the Attack Speed that lands them. Numbed inflicted: its rate needs the first pass's hits.
+    auto countMoved = [&](std::string_view var, double SkillDpsResult::*rate) {
+        return std::abs(second.*rate - first.*rate) > 0.005 * second.*rate &&
+               std::ranges::any_of(build.mods.mods(), [&](const Mod& m) { return m.per && m.per->var == var; });
+    };
+    for (int pass = 0; pass < 4 && (countMoved("minion critical strikes recently", &SkillDpsResult::minionCritsPerSecond) ||
+                                    countMoved("numbed inflicted recently", &SkillDpsResult::numbInflictsPerSecond));
          ++pass) {
         first = second;
         second = calculateOnce(primed(first));

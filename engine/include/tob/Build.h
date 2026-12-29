@@ -513,6 +513,7 @@ struct BuildState {
         double perStack = 0.0;   // % additional damage taken a stack
         double hitStacks = 0.0;  // of them, its hits' Numb (1 + additional stacks), the stack every skill's hits keep up
         bool lightningOnly = true;
+        double inflictsPerSecond = 0.0;   // its own lines' new Numbed
         NumbedCycle cycle;       // its stacks over time, when its trigger's beat leaves gaps (Ailments.cpp numbCycle)
     };
     std::vector<PublishedNumbed> fullDpsNumbed;

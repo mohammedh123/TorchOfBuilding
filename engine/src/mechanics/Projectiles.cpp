@@ -495,6 +495,7 @@ double CalcContext::recalledPasses() {
 // "For each time it was cast recently" (Forking Thunder: Swift Bolt): the skill's casts of the last 4 s, Spell Burst's
 // casts included (owner, 2026-11-11).
 void CalcContext::castsRecently() {
+    spellProjectilesRecently();   // Counts.cpp
     if (cfg.var("skill casts recently") || !readsVar("skill casts recently")) return;
     const double casts = r.castsPerSecond + r.spellBurstsPerSecond * std::max(0.0, r.spellBurstCasts - 1.0);
     cfg.vars["skill casts recently"] = casts * kRecentlySeconds;

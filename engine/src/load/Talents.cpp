@@ -65,6 +65,7 @@ nlohmann::json numberless(const nlohmann::json& mods) {
 void loadTalents(BuildState& b, const GameData& data, const nlohmann::json& talents, bool revelation) {
     static const Re kWithinArea(R"(^All (Micro|Medium|Legendary Medium) Talent within the area also gain: (.*)$)");
     static const Re kActivating(R"(^When activating (\d+) Legendary Medium Talent within the area, (.*)$)");
+    int legendaryMediums = 0;   // Prophecy of Truth's "for each Legendary Medium Talent allocated"
     for (std::size_t page = 0; page < talents.size(); ++page) {
         const nlohmann::json& panel = talents[page];
         const bool alternates = revelation && page == 3;
@@ -104,6 +105,7 @@ void loadTalents(BuildState& b, const GameData& data, const nlohmann::json& tale
             }
             const double scale = mirrored ? inverseEffect(panel, talentType(*node)) : 1.0;
             const char* mods = alternates && node->contains("prophecy_mods") ? "prophecy_mods" : "mods";
+            if (points > 0 && talentType(*node) == 4) ++legendaryMediums;
             if (scale != 0.0) addLines(b, (*node)[mods], source, {.multiplier = points * scale});
             else addLines(b, numberless((*node)[mods]), source, {.multiplier = static_cast<double>(points)});
             if (std::find(area.begin(), area.end(), cell) != area.end()) {
@@ -170,6 +172,7 @@ void loadTalents(BuildState& b, const GameData& data, const nlohmann::json& tale
             }
         }
     }
+    b.config.vars.try_emplace("legendary medium talents allocated", legendaryMediums);
 }
 
 } // namespace

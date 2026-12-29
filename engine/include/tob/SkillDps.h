@@ -193,6 +193,7 @@ struct SkillDpsResult : OwnDefences {
     std::size_t manaCycleTail = 0;   // !manaCycleRepeats: the last frames repeat after the cycle (Realm's dips; else the last holds)
     // The Numbed stacks this skill's own lines keep on the enemy, and their strength a stack (BuildState::fullDpsNumbed).
     double ownNumbStacks = 0.0, ownNumbPerStack = 0.0;
+    double numbInflictsPerSecond = 0.0, ownNumbInflictsPerSecond = 0.0;   // every new Numbed; those of this skill's own lines
     double ownNumbHitStacks = 0.0;      // of them, its hits' Numb (1 + additional stacks)
     BuildState::NumbedCycle ownNumbCycle;   // this skill's own stacks over time, when its trigger's beat leaves gaps
     BuildState::NumbedCycle numbedCycle;    // the stacks on the dummy over time (up to 10); its DPS is their average
@@ -232,6 +233,7 @@ struct SkillDpsResult : OwnDefences {
     // per cast and per second (%). Seething Silhouette's Life swing reads them (owner, 2026-11-09).
     double lifeCostPerCast = 0.0, lifeConsumedPerCast = 0.0, lifeConsumedPerSecond = 0.0;
     double minionAttacksPerSecond = 0.0;       // every Minion of the skill's together
+    double minionCritsPerSecond = 0.0;         // their Critical Strikes, for the next pass
     double summonUsesPerSecond = 0.0;          // the Summon Skill itself, in a settled fight
     double whimsyExplosionsPerSecond = 0.0;    // Escapist's (SpellBurst.cpp)
     double manaConsumedPerSecond = 0.0;        // the main skill's Mana costs a second ("for every 10% Mana consumed")

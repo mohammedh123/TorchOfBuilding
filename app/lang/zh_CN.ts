@@ -2628,6 +2628,34 @@
         <source>Dark Gate&apos;s support buff (0 down, 1 up)</source>
         <translation type="unfinished">黑暗之门的辅助增益（0 无，1 有）</translation>
     </message>
+    <message>
+        <source>Having Deflection</source>
+        <translation type="unfinished">拥有偏斜</translation>
+    </message>
+    <message>
+        <source>Main Spell Skill casts recently</source>
+        <translation type="unfinished">最近核心法术技能施放次数</translation>
+    </message>
+    <message>
+        <source>Main Attack Skill casts recently</source>
+        <translation type="unfinished">最近核心攻击技能施放次数</translation>
+    </message>
+    <message>
+        <source>Empower or Defensive Skills cast recently</source>
+        <translation type="unfinished">最近激发或防护技能施放次数</translation>
+    </message>
+    <message>
+        <source>Spell Projectiles generated recently</source>
+        <translation type="unfinished">最近生成的法术投射物数量</translation>
+    </message>
+    <message>
+        <source>Minion Critical Strikes recently</source>
+        <translation type="unfinished">最近召唤物暴击次数</translation>
+    </message>
+    <message>
+        <source>Numbed inflicted recently</source>
+        <translation type="unfinished">最近造成麻痹次数</translation>
+    </message>
 </context>
 <context>
     <name>CraftDialog</name>
@@ -7863,6 +7891,26 @@ The App Prediction line stays the app&apos;s DPS.</source>
     <message>
         <source>your Cooldown Recovery Speed</source>
         <translation type="unfinished">你的冷却回复速度</translation>
+    </message>
+    <message>
+        <source>%1 prepared every %2 s (cooldown %3 s): %4 a second</source>
+        <translation type="unfinished">每 %2 秒预备%1（冷却 %3 秒）：每秒 %4 次</translation>
+    </message>
+    <message>
+        <source>Rising Edge: %1 stacks on average while it is up, %2 other Summon Skills cast a second</source>
+        <translation type="unfinished">新锐崛起：持续期间平均 %1 层，每秒施放其他召唤技能 %2 次</translation>
+    </message>
+    <message>
+        <source>every other cast</source>
+        <translation type="unfinished">每隔一次施放</translation>
+    </message>
+    <message>
+        <source>Every Nth cast</source>
+        <translation type="unfinished">每第 N 次施放</translation>
+    </message>
+    <message>
+        <source>Double Damage guaranteed on %1 of casts</source>
+        <translation type="unfinished">%1 的施放必定造成双倍伤害</translation>
     </message>
 </context>
 <context>

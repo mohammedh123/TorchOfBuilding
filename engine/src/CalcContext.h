@@ -192,6 +192,12 @@ struct CalcContext {
     EvalContext character;
     double characterRecovery{};
     void situationDefaults();
+    // Counts.cpp: what "recently" and "for each" lines count that the build itself settles.
+    void levelAndCritCounts();
+    void havingDeflection();
+    void everyNthDouble();
+    void spellProjectilesRecently();
+    void summonerCounts();
     void varResolver();
     void regainedRecently();
     void countJumps();
@@ -362,6 +368,7 @@ struct CalcContext {
     double castMore{};
     void mobilitySkills();
     void castRate();
+    void alternateCasts();
     void tangleBreakpoint();
     void fixedCooldownCasts();
     double recoveredCooldown(double seconds);
@@ -400,6 +407,7 @@ struct CalcContext {
     double ownNumbStacks{};        // the stacks this skill's own lines keep up (otherNumbStacks)     // Feline Figure's own stacks held, with Charging Equation
     bool dealsLightning{};         // the skill's damage is or becomes Lightning
     double otherNumbStacks();
+    void countNumbInflicts();
     double trueBodyNumbStacks(double stacks, double interval, double seconds);
     double numbSeconds() const;   // a Numb's duration
     BuildState::NumbedCycle numbCycle(double hitStacks);
@@ -579,6 +587,7 @@ struct CalcContext {
     void recentlySummoned();
     void troopOverload();
     void darkGateBuff();
+    void risingEdge();
     double machinesJoy(double cooldown, double lasts);
     void troopRotation();
     void minionSpellBurst();

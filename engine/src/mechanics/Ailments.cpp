@@ -362,6 +362,7 @@ double mostHeldNumbed(const BuildState::NumbedCycle& c) {
 // (owner).
 void CalcContext::numbed() {
     const double others = otherNumbStacks();
+    countNumbInflicts();
     const double fromSkills = skillNumbs || (felineNumbStacks <= 0.0 && others <= 0.0 && build.fullDpsNumbed.empty())
                                   ? 1.0 + std::max(0.0, base("NumbedExtraStacks"))
                                   : 0.0;
@@ -549,36 +550,61 @@ double CalcContext::trueBodyNumbStacks(double stacks, double interval, double se
     return trueBodyHeld = each * seconds / spacing;
 }
 
+// "For each time you inflict Numbed recently" (owner, 2026-12-29): the hits' Numb counts only when it is new, on the first hit after it
+// runs out; the other ways of Numbing (Thunder Spike: Numb and True Body, special effects) refresh, so each of theirs counts
+// (otherNumbStacks). ASSUMED: one time whatever its stacks. The next pass reads the rate (primeCounts, Counts.cpp).
+void CalcContext::countNumbInflicts() {
+    if (const double seconds = numbSeconds(); skillNumbs && seconds > 0.0) {
+        double hits = cfg.varOr("hits per second", 0.0);
+        if (!flagSet("InflictNumbedOnLightningHit") && flagSet("InflictNumbedOnCrit")) hits *= cfg.varOr("crit chance", 1.0);
+        r.numbInflictsPerSecond += hits > 0.0 ? hits / std::ceil(seconds * hits - 1e-6) : 0.0;
+    }
+    if (felineNumbStacks > 0.0) r.numbInflictsPerSecond += 1.0;   // Charging Equation's firing
+    for (const auto& p : build.fullDpsNumbed) r.numbInflictsPerSecond += p.inflictsPerSecond;
+}
+
 double CalcContext::otherNumbStacks() {
     const double seconds = numbSeconds();
     double out = 0.0;
     trueBodyOwn = false;
     ownNumbStacks = trueBodyEach = trueBodyInterval = trueBodyHeld = 0.0;
+    r.numbInflictsPerSecond = r.ownNumbInflictsPerSecond = 0.0;
     for (const Mod& m : db.mods()) {
         if (!db.applies(m, ctx)) continue;
         const double before = out;
+        double times = 0.0;   // inflicted a second, however many stacks each brings (countNumbInflicts)
         if (m.stat == "NumbedOwnStacks" && m.group.starts_with("true body|")) {
             trueBodyOwn = !s.name.empty() && m.skillScope == s.name;
             out += trueBodyNumbStacks(db.effectiveValue(m, ctx), std::stod(m.group.substr(10)), seconds);
-        } else if (m.stat == "NumbedOwnStacks")
+            if (trueBodyEach > 0.0 && seconds > 0.0) times = trueBodyHeld / (trueBodyEach * seconds);
+        } else if (m.stat == "NumbedOwnStacks") {
             out += std::max(0.0, db.effectiveValue(m, ctx));
-        else if (m.stat == "ShadowNumbChance")
-            out += cfg.varOr("shadow hits per second", 0.0) * m.value / 100.0 * std::stod(m.group) * seconds;
-        else if (m.stat == "NumbedPerInterval" && (dealsLightning || m.source.starts_with("Support: ")) && std::stod(m.group) > 0.0)
+            times = cfg.varOr("reaps per second", 0.0);   // Voltaic Ripple: Jolt, on Reaping
+        } else if (m.stat == "ShadowNumbChance") {
+            times = cfg.varOr("shadow hits per second", 0.0) * m.value / 100.0;
+            out += times * std::stod(m.group) * seconds;
+        } else if (m.stat == "NumbedPerInterval" && (dealsLightning || m.source.starts_with("Support: ")) && std::stod(m.group) > 0.0) {
+            times = 1.0 / std::stod(m.group);
             out += m.value * seconds / std::stod(m.group);
-        else if (m.stat == "NumbedFromAgility" && dealsLightning && hasSource("Agility")) {
+        } else if (m.stat == "NumbedFromAgility" && dealsLightning && hasSource("Agility")) {
             // Every interval while 3 Agility Blessings are there to spend: at most the gain a second over the cost.
             const auto bar = m.group.find('|');
             const double cost = std::stod(m.group.substr(0, bar)), interval = std::stod(m.group.substr(bar + 1));
             const double fires = std::min(1.0 / interval, generation("Agility") / cost);
             out += m.value * seconds * fires;
+            times = fires;
         } else if (m.stat == "NumbedPerFocus" && std::stod(m.group) > 0.0) {
             // On the hits that consume Focus: (Focus consumed / N) x K stacks each, at the strikes' rate.
             const double consumed = cfg.varOr("focus pts consumed", 0.0);
             const double strikes = cfg.varOr("triggered casts per second", 0.0);
             out += std::floor(consumed / std::stod(m.group)) * m.value * seconds * strikes;
+            if (consumed >= std::stod(m.group)) times = strikes;
         }
-        if (!s.name.empty() && m.skillScope == s.name) ownNumbStacks += out - before;   // this skill's own lines
+        r.numbInflictsPerSecond += times;
+        if (!s.name.empty() && m.skillScope == s.name) {   // this skill's own lines
+            ownNumbStacks += out - before;
+            r.ownNumbInflictsPerSecond += times;
+        }
     }
     if (out > 0.0) r.breakdown.add("Ailments", std::format("Other ways of Numbing: {:.3g} stacks", out));
     return out;

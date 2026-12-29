@@ -4188,6 +4188,69 @@ TEST_CASE("Dazzling Bloom's prism lines: Blind while it is in use, +12% addition
     CHECK(dps({blinds, more}, false) / dps({blinds}, false) == Approx(1.0));
 }
 
+TEST_CASE("Dazzling Bloom's and Rising Edge's own bonuses for Minions (2026-12-29)") {
+    auto run = [](std::initializer_list<const char*> buffs, const nlohmann::json& config = nlohmann::json::object()) {
+        nlohmann::json others = nlohmann::json::array();
+        for (const char* n : buffs) others.push_back({{"name", n}, {"level", 20}});
+        return quickSupport("Summon Fire Magus", nullptr, 0, {}, {}, config, others).dps;
+    };
+    const double plain = run({});
+    REQUIRE(plain > 0.0);
+    // Dazzling Bloom: +31.5% for 3 s of each 5 s on an Elite, none on a normal enemy.
+    CHECK(run({"Dazzling Bloom"}) / plain == Approx(1.0 + 0.315 * 0.6));
+    const nlohmann::json normal = {{"flags", {"not fighting an elite"}}};
+    CHECK(run({"Dazzling Bloom"}, normal) == Approx(run({}, normal)));
+    // Rising Edge, up 6 s of each 10 s: alone no stacks; Dazzling Bloom, a Summon Skill, is cast 1.2 times in its 6 s, 0.6 held on average.
+    CHECK(run({"Rising Edge"}) == Approx(plain));
+    CHECK(run({"Rising Edge", "Dazzling Bloom"}) / run({"Dazzling Bloom"}) == Approx(1.0 + 0.05 * 0.6 * 0.6));
+    CHECK(run({"Rising Edge"}, {{"vars", {{"summon skill cast", 5}}}}) / plain == Approx(1.0 + 0.25 * 0.6));
+    // Two casts a second: 12 in 6 s, 5 held after 2.5 s, 3.96 on average.
+    CHECK(run({"Rising Edge"}, {{"vars", {{"other summon skill casts per second", 2.0}}}}) / plain == Approx(1.0 + 0.05 * (5.0 - 25.0 / 24.0) * 0.6));
+}
+
+TEST_CASE("Supports that waited for a state nothing set: Windbolt, Empowered Insight and Element, Dual Onslaught, Reckless Aggression") {
+    auto dps = [](const char* main, const char* support, const nlohmann::json& others, std::initializer_list<const char*> ring, bool twoWeapons = false, const nlohmann::json& config = nlohmann::json::object()) {
+        const nlohmann::json blade = {{"slot", "Main Hand"}, {"name", "Test Blade"}, {"lines", {"178 - 178 Physical Damage", "500 Critical Strike Rating", "1.5 Attack Speed"}}};
+        nlohmann::json supports = nlohmann::json::array();
+        if (support) supports.push_back({{"name", support}, {"level", 20}});
+        nlohmann::json active = {{{"name", main}, {"level", 20}, {"supports", supports}}};
+        for (const auto& o : others) active.push_back(o);
+        nlohmann::json lines = nlohmann::json::array();
+        for (const char* l : ring) lines.push_back(l);
+        nlohmann::json items = {blade, {{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}}};
+        if (twoWeapons) {
+            nlohmann::json off = blade;
+            off["slot"] = "Off Hand";
+            items.push_back(off);
+        }
+        nlohmann::json build = {{"name", "supports"}, {"items", items}, {"skills", {{"main", main}, {"active", active}}}};
+        if (!config.empty()) build["config"] = config;
+        return calculateMainSkillDps(loadBuild(gameData(), build)).dps;
+    };
+    const nlohmann::json none = nlohmann::json::array();
+    // Windbolt: +26% additional damage while having Hasten.
+    CHECK(dps("Ice Shot", "Windbolt", none, {"Has Hasten"}) / dps("Ice Shot", nullptr, none, {"Has Hasten"}) == Approx(1.26));
+    CHECK(dps("Ice Shot", "Windbolt", none, {}) == Approx(dps("Ice Shot", nullptr, none, {})));
+    // Empowered Insight: +26% while two Empower Skills are up: Dazzling Bloom 3 s of 5, Rising Edge 6 s of 10, 0.36 of the time both.
+    const nlohmann::json bloom = {{"name", "Dazzling Bloom"}, {"level", 20}}, edge = {{"name", "Rising Edge"}, {"level", 20}};
+    CHECK(dps("Chain Lightning", "Empowered Insight", {bloom, edge}, {}) / dps("Chain Lightning", nullptr, {bloom, edge}, {}) == Approx(1.0 + 0.26 * 0.36));
+    CHECK(dps("Chain Lightning", "Empowered Insight", nlohmann::json::array({bloom}), {}) == Approx(dps("Chain Lightning", nullptr, nlohmann::json::array({bloom}), {})));
+    // Empowered Element: +24% Elemental Damage for its skill's share of the time, here 3 s of 5.
+    nlohmann::json element = bloom;
+    element["supports"] = {{{"name", "Empowered Element"}, {"level", 20}}};
+    CHECK(dps("Chain Lightning", nullptr, nlohmann::json::array({element}), {}) / dps("Chain Lightning", nullptr, nlohmann::json::array({bloom}), {}) == Approx(1.0 + 0.24 * 0.6));
+    // Dual Onslaught, Dual Wielding only: 35% on every second attack, 20% speed on the others.
+    CHECK(dps("Berserking Blade", "Dual Onslaught", none, {}) == Approx(dps("Berserking Blade", nullptr, none, {})));
+    const double speed = 2.0 / (1.0 + 1.0 / 1.2);
+    CHECK(dps("Berserking Blade", "Dual Onslaught", none, {}, true) / dps("Berserking Blade", nullptr, none, {}, true) == Approx(1.175 * speed).epsilon(0.01));
+    // Reckless Aggression: 6.2% for each of the Elite dummy's 5 enemies, with either Aggression.
+    const char* attack = "Gains Attack Aggression on hit";
+    CHECK(dps("Berserking Blade", "Reckless Aggression", none, {attack}) / dps("Berserking Blade", nullptr, none, {attack}) == Approx(1.31));
+    const char* spell = "Has Spell Aggression";
+    CHECK(dps("Chain Lightning", "Reckless Aggression", none, {spell}) / dps("Chain Lightning", nullptr, none, {spell}) == Approx(1.31));
+    CHECK(dps("Berserking Blade", "Reckless Aggression", none, {}) == Approx(dps("Berserking Blade", nullptr, none, {})));
+}
+
 // The owner's rulings of 2026-12-23.
 TEST_CASE("Still Charge: only the first use after stopping, so none by default; Config \"still charge\" counts every use") {
     // Its other card lines have no effect on damage, so the switch is the whole difference.
@@ -4845,4 +4908,49 @@ TEST_CASE("Costs of Attack and Terra Skills, and Frozen Lotus's none") {
     CHECK(spent("Berserking Blade", {"-4 Attack Skill Cost"}) == Approx(spent("Berserking Blade", {"-4 Skill Cost"})));
     CHECK(spent("Berserking Blade", {"-99% Terra Skill Cost"}) == Approx(strike));
     CHECK(spent("Berserking Blade", {"Skills no longer cost Mana"}) == 0.0);
+}
+
+TEST_CASE("Counts the build settles by itself: casts, projectiles, levels, ailments, Empower casts (coverage, 2026-12-29)") {
+    const auto dps = [](const char* skill, std::initializer_list<const char*> lines) { return quickSupport(skill, nullptr, 0, {}, lines).dps; };
+    // On the Sublime: 10 projectiles in 4 s are quickly there.
+    CHECK(dps("Chromatic Shot", {"+2% additional Spell Projectile Damage for each Spell Projectile generated recently. Stacks up to 10 times"}) ==
+          Approx(dps("Chromatic Shot", {}) * 1.2));
+    // The kinds of ailment on the enemy, up to the cap: none here, then Ignite.
+    const char* perAilment = "+50 Spell Critical Strike Rating per Ailment on enemies, up to +100";
+    const ParseResult ailment = parseModLine(perAilment);
+    REQUIRE(ailment.mods.size() == 1);
+    CHECK(ailment.mods[0].per->var == "ailment types");
+    // +1 to Spell Skill Level gives a step; +1 to every skill does not.
+    const char* perLevel = "+5 Spell Critical Strike Rating and +10% Spell Critical Strike Rating for every +1 to Spell Skill Level. Stacks up to 10 time(s)";
+    const auto crit = [](std::initializer_list<const char*> lines) { return quickSupport("Chromatic Shot", nullptr, 0, {}, lines).critChance; };
+    CHECK(crit({perLevel}) == Approx(crit({})));
+    CHECK(crit({perLevel, "+3 to Spell Skill Level"}) > crit({}) * 1.3);
+    // Goddess of Knowledge: Spell Aggression Effect at the main skill's casts of the last 4 s, up to 10.
+    const char* aggression = "+10% Spell Aggression Effect for every Main Spell Skill cast recently. Stacks up to 10 times";
+    CHECK(dps("Chromatic Shot", {"Has Spell Aggression", aggression, "+300% Cast Speed"}) >
+          dps("Chromatic Shot", {"Has Spell Aggression", "+300% Cast Speed"}) * 1.05);
+    CHECK(parseModLine("+3% additional damage for each Empower or Defensive Skill cast recently. Stacks up to +4 time(s) (multiplies)").mods.at(0).per->maxSteps == 4.0);
+}
+
+TEST_CASE("Every Nth cast of the Main Attack Skill deals Double Damage (revived memory)") {
+    const char* line = "+2% Attack Speed for every Main Attack Skill cast recently. Stacks up to 6 time(s). At max stacks, this skill is guaranteed to deal "
+                       "Double Damage after every 4 cast(s) of the Main Attack Skill (except Sentry and Channeled Skills)";
+    const ParseResult parsed = parseModLine(line);
+    REQUIRE(parsed.mods.size() == 2);
+    const SkillDpsResult plain = quickSupport("Berserking Blade", nullptr, 0, {}, {"+200% Attack Speed"});
+    const SkillDpsResult with = quickSupport("Berserking Blade", nullptr, 0, {}, {"+200% Attack Speed", line});
+    CHECK(with.doubleDamageChance == Approx(plain.doubleDamageChance + (1.0 - plain.doubleDamageChance) / 4.0));   // every 4th cast
+    CHECK(with.castsPerSecond > plain.castsPerSecond);
+    // Too slow to hold 6 in 4 s: its share of the speed, no Double Damage.
+    const SkillDpsResult slow = quickSupport("Berserking Blade", nullptr, 0, {}, {"-50% additional Attack Speed", line});
+    if (slow.castsPerSecond * 4.0 < 6.0) CHECK(slow.doubleDamageChance == Approx(plain.doubleDamageChance));
+}
+
+TEST_CASE("Having Deflection: held on the dummy with a source that needs no enemy hit") {
+    const char* line = "+50% additional Projectile Damage while having Deflection";
+    const auto dps = [](std::initializer_list<const char*> lines) { return quickSupport("Chromatic Shot", nullptr, 0, {}, lines).dps; };
+    const double plain = dps({});
+    CHECK(dps({line}) == Approx(plain));
+    CHECK(dps({line, "Gains max stacks of Deflection if you haven't been hit recently"}) == Approx(plain * 1.5));
+    CHECK(dps({line, "Gains max stacks of Deflection on Evade"}) == Approx(plain));   // the dummy never hits you
 }

@@ -143,4 +143,7 @@ inline constexpr auto burstsFor = [](double recharge, double casts) {
     return casts > 0.0 ? casts / std::max(1.0, std::ceil(recharge * casts - 1e-9)) : 0.0;
 };
 
+// Counts.cpp: the next pass's "recently" counts from this one's rates.
+void primeCounts(BuildState& again, const SkillDpsResult& prev);
+
 } // namespace tob::calc

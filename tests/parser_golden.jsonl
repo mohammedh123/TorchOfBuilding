@@ -3432,7 +3432,7 @@
 {"in":"Minions deal 8% additional damage to Life","mods":[{"requiredTags":35184372088832,"stat":"Damage","type":"Additional","value":8.0}],"ok":true}
 {"in":"Minions gain Lucky upon a Critical Strike","mods":[{"requiredTags":35184372088832,"stat":"MinionLuckyOnCrit","type":"Flag","value":1.0}],"ok":true}
 {"in":"Minions summoned by the supported skill are immune to damage","mods":[{"group":"all","requiredTags":35184372088832,"stat":"MinionImmune","type":"Base","value":1.0}],"ok":true}
-{"in":"Minions summoned by the supported skill prepare the Empower Skill every 5 s","inert":true,"ok":true}
+{"in":"Minions summoned by the supported skill prepare the Empower Skill every 5 s","mods":[{"stat":"MagusEmpowerPrepared","type":"Base","value":5.0}],"ok":true,"supportScoped":true}
 {"in":"Minions summoned by this skill grant +10% Elemental Resistance to you and allies","mods":[{"stat":"ColdResistance","type":"Base","value":10.0},{"stat":"FireResistance","type":"Base","value":10.0},{"stat":"LightningResistance","type":"Base","value":10.0}],"ok":true}
 {"in":"Minions summoned by this skill grant +20% Movement Speed to you and allies","mods":[{"stat":"MovementSpeed","type":"Increased","value":20.0}],"ok":true}
 {"in":"Minions summoned by this skill grant +30% Attack and Cast Speed to you and allies","mods":[{"stat":"AttackSpeed","type":"Increased","value":30.0},{"stat":"CastSpeed","type":"Increased","value":30.0}],"ok":true}
@@ -3947,7 +3947,7 @@
 {"in":"When Minions summoned by the supported skill are at Stage 2 or higher, +15% chance to use an Enhanced Skill","mods":[{"conditions":[{"atLeast":2.0,"flag":"","negate":false,"var":"spirit magus stage"}],"requiredTags":36283883716608,"stat":"EnhancedSkillChance","type":"Base","value":15.0}],"ok":true,"supportScoped":true}
 {"in":"When Minions summoned by the supported skill are at Stage 3 or higher and Empowered, 13.2% additional damage for them","mods":[{"requiredTags":36283883716608,"stat":"MagusEmpoweredDamage","type":"Additional","value":13.2}],"ok":true,"supportScoped":true}
 {"in":"When Minions summoned by the supported skill are at Stage 3 or higher and Empowered, 15.6% additional damage for them","mods":[{"requiredTags":36283883716608,"stat":"MagusEmpoweredDamage","type":"Additional","value":15.6}],"ok":true,"supportScoped":true}
-{"in":"When Minions summoned by the supported skill are at Stage 3 or higher, +15% additional Empower Duration for them","inert":true,"ok":true}
+{"in":"When Minions summoned by the supported skill are at Stage 3 or higher, +15% additional Empower Duration for them","mods":[{"group":"3","stat":"MagusEmpowerDuration","type":"Base","value":15.0}],"ok":true,"supportScoped":true}
 {"in":"When Nether King: Projection reaches max stacks, Horizontal Projectiles always Penetrate targets","inert":true,"ok":true}
 {"in":"When Reaping, +10% additional Reaping Duration for each type of Damaging Ailment the enemy has","mods":[{"stat":"ReapingDurationPerAilmentType","type":"Base","value":10.0}],"ok":true}
 {"in":"When Reconjuring or not Merged, Spirit Magi lose 2 stack(s) of Breeze every 1 s","mods":[{"requiredTags":36283883716608,"stat":"BreezeLoss","type":"Base","value":2.0}],"ok":true}

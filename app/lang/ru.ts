@@ -2628,6 +2628,34 @@
         <source>Dark Gate&apos;s support buff (0 down, 1 up)</source>
         <translation type="unfinished">Бафф поддержки от Темных врат (0 нет, 1 есть)</translation>
     </message>
+    <message>
+        <source>Having Deflection</source>
+        <translation type="unfinished">Есть Отклонение</translation>
+    </message>
+    <message>
+        <source>Main Spell Skill casts recently</source>
+        <translation type="unfinished">Недавние применения основного навыка чар</translation>
+    </message>
+    <message>
+        <source>Main Attack Skill casts recently</source>
+        <translation type="unfinished">Недавние применения основного навыка атаки</translation>
+    </message>
+    <message>
+        <source>Empower or Defensive Skills cast recently</source>
+        <translation type="unfinished">Недавние применения навыков активации или защитных навыков</translation>
+    </message>
+    <message>
+        <source>Spell Projectiles generated recently</source>
+        <translation type="unfinished">Недавно созданные снаряды чар</translation>
+    </message>
+    <message>
+        <source>Minion Critical Strikes recently</source>
+        <translation type="unfinished">Недавние критические удары приспешников</translation>
+    </message>
+    <message>
+        <source>Numbed inflicted recently</source>
+        <translation type="unfinished">Недавние наложения оцепенения</translation>
+    </message>
 </context>
 <context>
     <name>CraftDialog</name>
@@ -7863,6 +7891,26 @@ The App Prediction line stays the app&apos;s DPS.</source>
     <message>
         <source>your Cooldown Recovery Speed</source>
         <translation type="unfinished">ваша скорость перезарядки</translation>
+    </message>
+    <message>
+        <source>%1 prepared every %2 s (cooldown %3 s): %4 a second</source>
+        <translation type="unfinished">%1 подготавливается каждые %2 с (перезарядка %3 с): %4 в секунду</translation>
+    </message>
+    <message>
+        <source>Rising Edge: %1 stacks on average while it is up, %2 other Summon Skills cast a second</source>
+        <translation type="unfinished">Восход новой звезды: в среднем %1 зарядов, пока действует, других навыков призыва в секунду: %2</translation>
+    </message>
+    <message>
+        <source>every other cast</source>
+        <translation type="unfinished">каждое второе применение</translation>
+    </message>
+    <message>
+        <source>Every Nth cast</source>
+        <translation type="unfinished">Каждое N-е применение</translation>
+    </message>
+    <message>
+        <source>Double Damage guaranteed on %1 of casts</source>
+        <translation type="unfinished">Двойной урон гарантирован в %1 применений</translation>
     </message>
 </context>
 <context>

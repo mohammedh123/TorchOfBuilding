@@ -406,6 +406,18 @@ std::string canonicalVar(std::string v) {
     // the supported skill's hits (SkillDps).
     if (v == "mobility skill cast recently" || v == "mobility skills cast recently") return "mobility skills cast recently";
     if (v == "warcry cast recently" || v == "warcries cast recently") return "warcries cast recently";
+    if (v == "empower or defensive skill cast recently") return "empower or defensive skills cast recently";   // load/Skills.cpp empowerUptime
+    // The main skill's own casts, and what your Minions of the skill did (mechanics/Counts.cpp, SkillDps.cpp).
+    if (v == "main spell skill cast recently") return "main spell skill casts recently";
+    if (v == "spell projectile generated recently") return "spell projectiles generated recently";
+    if (v == "critical strike landed by minions summoned by this skill recently") return "minion critical strikes recently";
+    if (v == "skill area of minions summoned by this skill") return "minion skill area";
+    if (v == "strength the summoner has") return "strength";
+    if (v == "steep strike chance the summoner has") return "steep strike chance";
+    if (v == "ailment on enemies") return "ailment types";   // tlidb /cn/: each kind of ailment on the enemy
+    if (v == "time you inflict numbed recently") return "numbed inflicted recently";
+    if (v == "to spell skill level") return "spell skill level bonus";
+    if (v == "legendary medium talent allocated") return "legendary medium talents allocated";   // load/Talents.cpp
     if (v == "hit by the supported skill recently") return "hits recently";
     // A follower's Steep Strikes and Sweep Slashes (its editor counts them, owner 2026-11-01).
     if (v == "follower steep strike recently") return "follower steep strikes recently";
@@ -478,6 +490,7 @@ std::string canonicalFlag(std::string f) {
     f = trim(normalizeText(f));
     if (contains(f, "frozen")) return "frozen";
     if (contains(f, "cursed") || contains(f, "curse")) return "cursed";
+    if (f == "deflection is active") return "having deflection";
     if (contains(f, "affected by ailment")) return "affected by ailments";
     for (const char* type : {"focus", "agility", "tenacity"}) {
         if (!contains(f, std::string(type) + " blessing")) continue;
@@ -491,6 +504,8 @@ std::string canonicalFlag(std::string f) {
     if (f == "you are wielding a two-handed weapon" || f == "wielding a two-handed weapon") return "holding a two-handed weapon";
     if (f == "blur" || f == "blur is active" || f == "having blur") return "blur";
     if (f == "having profane" || f == "profane" || f == "you have profane") return "profane";
+    if (f == "having hasten") return "hasten";   // Windbolt
+    if (contains(f, "attack aggression or spell aggression")) return "attack or spell aggression";   // Reckless Aggression (Buffs.cpp)
     if (contains(f, "spell aggression")) return "spell aggression";
     if (contains(f, "night feather")) return "night feather";
     if (contains(f, "sealed mana") && contains(f, "life")) return "sealed mana and life";

@@ -78,6 +78,7 @@ void CalcContext::redShoes() {
 // Config "seconds between enemy hits". ASSUMED: the 10 stacks of Agility Blessing one line consumes come back within its interval.
 void CalcContext::deflectionSources() {
     deflectionGains();
+    havingDeflection();   // Counts.cpp
     // "+8% Evasion for every 1 stack of Deflection": the stacks a hit finds on average. ASSUMED: that Evasion's own part in them is left out.
     double evasion = 0.0;
     for (const Mod& m : db.mods())

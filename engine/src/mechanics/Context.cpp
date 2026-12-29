@@ -30,6 +30,7 @@ void CalcContext::situationDefaults() {
         }
     // Path of Flames: Spontaneous Combustion: any Reaping of yours, with the dummy on its Fire Terra.
     cfg.flags.try_emplace("reaped on a fire terra", std::ranges::any_of(db.mods(), [](const Mod& m) { return m.stat == "ReapSource"; }));
+    levelAndCritCounts();   // Counts.cpp
     if (!cfg.var("enemy count")) cfg.vars["enemy count"] = cfg.flag("not fighting an elite") ? 1.0 : kEliteEnemyCount;
     // Enemies counted "nearby" or "in proximity" are the enemy count while in range, none otherwise.
     setReach(cfg, db);

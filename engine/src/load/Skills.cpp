@@ -2086,11 +2086,25 @@ Mod LoadContext::warcryHeal(const EmpowerBuff& buff, double cycle, const EvalCon
     return heal.mod();
 }
 
+// Lines under a condition that holds for a share of the time: they count at that share, unless the Config sets the condition itself.
+void LoadContext::countAtShare(const std::string& flag, double share) {
+    if (share <= 0.0 || b.config.flags.contains(flag)) return;
+    bool any = false;
+    for (Mod& m : b.mods.mutableMods()) {
+        if (std::ranges::none_of(m.conditions, [&](const Condition& c) { return c.flag == flag && !c.negate; })) continue;
+        m.value *= share;
+        any = true;
+    }
+    if (any) b.config.flags[flag] = true;
+}
+
 // Empower buffs are up for duration / (cooldown / recovery) of the time, with the character's own Cooldown
 // Recovery Speed and Skill Effect Duration (owner), as the Follower tab works out follower skills. Each line
 // counts at that share of its value (the time-averaged effect). Config var "<skill> uptime" overrides it.
 void LoadContext::empowerUptime() {
-    double warcriesRecently = 0.0;
+    double warcriesRecently = 0.0, empowerOrDefensiveRecently = 0.0;
+    double noWarcry = 1.0;   // the share of the time without a Warcry in the last 8 s
+    std::map<std::string, double> empowersUp;   // each Empower Skill's share of the time (Empowered Insight)
     double empowerCycle = 0.0, empowerOrDefensiveCycle = 0.0;   // the shortest (anyCastEffects)
     auto shortest = [](double& least, double cycle) { least = least > 0.0 ? std::min(least, cycle) : cycle; };
     // "Unable to use Empower Skills" / "Unable to trigger Empower Skills" (Tyrant's Smoldering Hold): no Empower buffs
@@ -2156,12 +2170,16 @@ void LoadContext::empowerUptime() {
                 }
             ownCastEffects(buff, uptime, cycle);
             if (uptime > 0.0) barrierOnDefensive(buff.name, cycle);
-            if (uptime > 0.0 && cycle > 0.0) shortest(empowerOrDefensiveCycle, cycle);
+            if (uptime > 0.0 && cycle > 0.0) {
+                shortest(empowerOrDefensiveCycle, cycle);
+                empowerOrDefensiveRecently += constants::kRecentlySeconds / cycle;
+            }
             continue;
         }
         ownCastEffects(buff, uptime, cycle);
         if (!buff.warcry && uptime > 0.0 && cycle > 0.0) {
             shortest(empowerCycle, cycle);
+            empowerOrDefensiveRecently += constants::kRecentlySeconds / cycle;
             shortest(empowerOrDefensiveCycle, cycle);
         }
         if (buff.costsLife > 0.0 && uptime > 0.0 && cycle > 0.0) {   // at each cast. ASSUMED: of Max Life, as it would be of Max Mana
@@ -2206,6 +2224,8 @@ void LoadContext::empowerUptime() {
         }
         // "For each time Warcry has been cast recently" (owner, 2026-11-01): each Warcry's casts of the last 4 s.
         if (buff.warcry && cycle > 0.0) warcriesRecently += constants::kRecentlySeconds / cycle;
+        constexpr double kWarcryWindow = 8.0;   // "if you have used a Warcry Skill in the last 8s"
+        if (buff.warcry && uptime > 0.0) noWarcry *= 1.0 - (cycle > 0.0 ? std::min(1.0, kWarcryWindow / cycle) : 1.0);
         // Lion's Roars (owner, 2026-12-07): a stack for each cast of the last 5 s (its casts a second x 5 s, up to 5), each
         // "+4% Warcry Effect". ASSUMED: the 5 s is not lengthened by Skill Effect Duration. Config var "lion's roars stacks".
         if (const double per = b.mods.sum(ModType::Base, {"WarcryEffectPerCastBuff"}, ctx); buff.warcry && per != 0.0 && cycle > 0.0) {
@@ -2222,14 +2242,29 @@ void LoadContext::empowerUptime() {
         else
             addLines(b, buff.lines, "Empower: " + buff.name,
                      {.multiplier = uptime, .effectStat = "EmpowerEffect", .effectScope = buff.name, .condition = buff.condition});
+        // Empowered Element's "while the supported skill lasts" (supportLines above): its share of the time.
+        if (!buff.warcry) countAtShare(normalizeText(std::string(baseSkillName(buff.name))) + " is active", uptime);
+        if (!buff.warcry && uptime > 0.0) empowersUp[std::string(baseSkillName(buff.name))] = uptime;
         // Black Hole's own Affliction, for every Damage Over Time of yours.
         if (buff.afflictionPerSecond > 0.0)
             addLines(b, nlohmann::json::array({std::format("{:g} Affliction inflicted per second", buff.afflictionPerSecond)}),
                      "Empower: " + buff.name, {.multiplier = uptime, .condition = buff.condition});
     }
 
+    // Empowered Insight: "while affected by at least 2 Empower Skill(s)": the share of the time two or more are up. ASSUMED: each
+    // up on its own share, whatever the others do.
+    double none = 1.0, one = 0.0;
+    for (const auto& [name, up] : empowersUp) {
+        one = one * (1.0 - up) + none * up;
+        none *= 1.0 - up;
+    }
+    countAtShare("affected by at least 2 empower skill", std::max(0.0, 1.0 - none - one));
+
     anyCastEffects(empowerCycle, empowerOrDefensiveCycle);
     b.config.vars.try_emplace("warcries cast recently", warcriesRecently);
+    // The Nether King's "for each Empower or Defensive Skill cast recently": the casts of the last 4 s, each on its own cycle.
+    b.config.vars.try_emplace("empower or defensive skills cast recently", empowerOrDefensiveRecently);
+    countAtShare("used a warcry skill in the last 8s", 1.0 - noWarcry);
 
     // The main skill's Mana Cost, for "consumed ... of Max Life recently" (Awakening Skull).
     for (const auto& s : arr(skills, "active")) {
@@ -2350,7 +2385,7 @@ void LoadContext::fullDpsNumbed() {
         const BuildState state = loadBuild(data, other);
         if (std::ranges::any_of(state.mods.mods(), [&](const Mod& m) { return m.skillScope == name && kOwnNumbing.contains(m.stat); }))
             if (const SkillDpsResult r = calculateMainSkillDps(state); r.ownNumbStacks > 0.0)
-                found = {name, r.ownNumbStacks, r.ownNumbPerStack, r.ownNumbHitStacks, r.ownNumbLightningOnly, r.ownNumbCycle};
+                found = {name, r.ownNumbStacks, r.ownNumbPerStack, r.ownNumbHitStacks, r.ownNumbLightningOnly, r.ownNumbInflictsPerSecond, r.ownNumbCycle};
         if (found) b.fullDpsNumbed.push_back(*found);
         if (!passes) continue;
         log.reset();

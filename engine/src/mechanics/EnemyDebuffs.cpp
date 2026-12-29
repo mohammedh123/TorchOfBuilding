@@ -57,6 +57,11 @@ void CalcContext::infiltrationTypes() {
     for (DamageType t : kAllDamageTypeList)
         if (const std::string key = "dealt " + normalizeText(std::string(toString(t))) + " damage recently"; !cfg.flags.contains(key) && skillDeals(t))
             cfg.flags[key] = true;
+    // "if you have dealt Fire Hit Damage recently": the same from a skill that hits. ASSUMED: only the skill worked out counts.
+    if (s.dotPerSecond <= 0.0)
+        for (DamageType t : kAllDamageTypeList)
+            if (const std::string key = "dealt " + normalizeText(std::string(toString(t))) + " hit damage recently"; !cfg.flags.contains(key) && skillDeals(t))
+                cfg.flags[key] = true;
     if (!cfg.flags.contains("dealt a critical strike recently")) cfg.flags["dealt a critical strike recently"] = !flagSet("CannotCrit");
 }
 

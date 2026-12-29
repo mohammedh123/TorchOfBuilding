@@ -242,6 +242,21 @@ void CalcContext::tangleBreakpoint() {
                                          frames > 1.0 ? std::format("; next breakpoint {:.2f}", constants::kFramesPerSecond / (frames - 1.0)) : ""));
 }
 
+// Dual Onslaught: +20% Attack and Cast Speed on every other cast: two casts take the sum of their times, so the bonus is the one
+// speed that gives the same time for both. ASSUMED: the speed bonus up to here is the final one (this support's is small beside it).
+void CalcContext::alternateCasts() {
+    const double each = base("AlternateCastSpeed") / 100.0;
+    if (each <= 0.0) return;
+    for (const char* stat : {"AttackSpeed", "CastSpeed"}) {
+        const double without = 1.0 + db.sum(ModType::Increased, {stat, "Speed"}, ctx) / 100.0;
+        if (without <= 0.0) continue;
+        const double both = 2.0 / (1.0 / without + 1.0 / (without + each));
+        Mod m = builtin(stat, ModType::Increased, (both - without) * 100.0, "Dual Onslaught (every other cast)");
+        m.skillScope = s.name;
+        db.add(std::move(m));
+    }
+}
+
 // --- Speed and projectiles ---------------------------------------------------------------------
 void CalcContext::castRate() {
     castInc = db.sum(ModType::Increased, {"CastSpeed", "Speed"}, ctx);

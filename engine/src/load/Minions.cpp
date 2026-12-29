@@ -417,7 +417,7 @@ void loadMagus(BuildState& b, const GameData& data, const nlohmann::json& card, 
         if (mod.stat == "MagusStrikeInterval") canvas.strikeInterval += mod.value;
         if (mod.stat == "MagusMeltingExplosion") canvas.meltingExplosion = true;
         if (mod.stat == "MagusTriggerInterval") triggerInterval = mod.value;
-        if (mod.stat == "MagusEmpowerDuration") empowerDuration *= std::max(0.0, 1.0 + mod.value / 100.0);
+        if (mod.stat == "MagusEmpowerDuration" && (mod.group.empty() || s.minions.magusStage >= std::stoi(mod.group))) empowerDuration *= std::max(0.0, 1.0 + mod.value / 100.0);
     }
     double heavyArrow = 0.0;   // Heavy Arrow: the Enhanced Skill's hits with its extra Projectiles over those without
     for (const auto& [kind, name] : named) {

@@ -356,6 +356,7 @@ void CalcContext::playerBuffs() {
         dmg.effectStat = "AttackAggressionEffect";
         db.add(dmg);
     }
+    if (cfg.flag("attack aggression") || cfg.flag("spell aggression")) cfg.flags["attack or spell aggression"] = true;
     if (stalker)
         db.add(builtin("MultistrikeExtraDamage", ModType::Additional, kStalkerDamagePerStack * stalkerStacks, "Stalker"));
     // Torment (Spacetime Cutting, owner 2026-10-30): a stack each time Damage Over Time is dealt, so at max.

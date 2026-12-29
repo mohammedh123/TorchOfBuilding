@@ -83,6 +83,7 @@ add_library(tob_engine_objects OBJECT
     src/mechanics/Terra.cpp
     src/mechanics/Troops.cpp
     src/mechanics/Vendetta.cpp
+    src/mechanics/Counts.cpp
     src/load/Config.cpp
     src/load/Filled.cpp
     src/load/Follower.cpp

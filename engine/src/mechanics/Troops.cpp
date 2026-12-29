@@ -42,6 +42,7 @@ SkillDpsResult CalcContext::troopsAndMagi() {
     recentlySummoned();   // Troops.cpp
     troopOverload();   // Troops.cpp
     darkGateBuff();   // Troops.cpp
+    risingEdge();   // Troops.cpp
     troopRotation();   // Troops.cpp
     minionSpellBurst();   // Troops.cpp
     minionArmor();   // Troops.cpp
@@ -148,6 +149,8 @@ void CalcContext::troopMods() {
             own.value = db.effectiveValue(probe, EvalContext{0, 0, &cfg, "", nullptr});
             own.effectStat.clear();
             troopDb.add(std::move(own));
+        } else if (m.per && (m.per->var == "minion critical strikes recently" || m.per->var == "minion skill area")) {
+            troopDb.add(m);   // God of Swords' Attack Speed, Punisher's damage: the Minions' own, named only in what they count
         } else if ((m.requiredTags & bit(SkillTag::Minion)) || (magus && (m.requiredTags & bit(SkillTag::SpiritMagus))) ||
             m.stat == "DamageTaken" || m.stat == "HitDamageTaken" || m.stat == "DotDamageTaken" ||
             m.stat == "CritDamageTaken" || (m.stat == "Penetration" && m.group == kEnemyDebuffGroup) ||
@@ -197,6 +200,7 @@ void CalcContext::troopMods() {
     else r.breakdown.add("Troops", std::format("{} troops, Base Damage {:g} (Lv. {}, x{:.3f} for the levels past 20), Command {:g}",
                                                s.minions.troops, s.minions.baseDamage, s.level, levelFactor, command));
     troopTags = bit(SkillTag::Minion) | bit(magus ? SkillTag::SpiritMagus : SkillTag::SyntheticTroop);
+    summonerCounts();   // Counts.cpp
     if (s.minions.magusStage >= 5) {
         Mod m = builtin("Damage", ModType::Additional, 50.0, "Spirit Magus Stage 5");
         m.requiredTags = troopTags;
@@ -465,6 +469,29 @@ void CalcContext::darkGateBuff() {
         }
 }
 
+// Rising Edge: "+5% additional Minion Damage for every Summon Skill cast. Stacks up to 5 time(s)", for its 6 s: the stacks held on
+// average while it is up, from the Summon Skills cast meanwhile, on their cooldowns or the troop skill's own recasts (as Order
+// Calling counts them, owner; Config "other summon skill casts per second"). ASSUMED: its own cast gives no stack, and each use
+// starts from none. Config "summon skill cast" sets the stacks.
+void CalcContext::risingEdge() {
+    constexpr double kMaxStacks = 5.0;
+    constexpr const char* kStacks = "summon skill cast";
+    constexpr std::string_view kSkill = "Rising Edge";
+    const auto buff = std::ranges::find_if(build.buffUptimes, [&](const BuildState::BuffUptime& u) { return u.name.starts_with(kSkill); });
+    if (buff == build.buffUptimes.end() || buff->uptime <= 0.0 || cfg.var(kStacks)) return;
+    double rate = recasts;
+    if (const auto others = cfg.var("other summon skill casts per second")) rate += *others;
+    else
+        for (std::size_t i = 0; i < build.summonSkills.size() && i < build.summonCycles.size(); ++i)
+            if (!build.summonSkills[i].starts_with(kSkill) && build.summonCycles[i] > 0.0) rate += 1.0 / build.summonCycles[i];
+    const double casts = rate * buff->duration;
+    const double held = casts <= kMaxStacks ? casts / 2.0 : kMaxStacks - kMaxStacks * kMaxStacks / 2.0 / casts;
+    cfg.vars[kStacks] = held;
+    for (Mod& m : troopDb.mutableMods())   // an average: its fractions count
+        if (m.per && m.per->var == kStacks) m.per->exact = true;
+    r.breakdown.add("Troops", std::format("Rising Edge: {:.3g} stacks on average while it is up, {:.3g} other Summon Skills cast a second", held, rate));
+}
+
 // Charge Calling's Self-Destruct (owner, 2026-11-10): a troop explodes about at once at the dummy (Config "self-destruct
 // seconds", at most 1 s), and a new one comes only when the troop skill is cast again into the empty slot, each cast
 // bringing its "at a time" count (2 with Charge Calling, 3 with Rally too). So each troop explodes once every
@@ -594,6 +621,9 @@ void CalcContext::rotate(bool report) {
 std::ranges::fill(perSecond, 0.0);
 double busy = 0.0;
 double baseUse = 0.0;   // a Magus' Base Skill: seconds a use
+// Harvest Time: "prepare the Empower Skill every 5 s" is the Preparation keyword (tlidb /cn/ links it): cast at once when ready, else
+// as its cooldown ends, so every max(interval, cooldown), with no cast time (owner's rulings on Preparation, 2026-11-10 and 22).
+const double prepared = magus ? base("MagusEmpowerPrepared") : 0.0;
 for (std::size_t i = 0; i < n; ++i) {
     const MainSkill::MinionSkill& ms = s.minions.skills[i];
     const EvalContext mc = skillCtx(ms);
@@ -646,12 +676,18 @@ for (std::size_t i = 0; i < n; ++i) {
         perSecond[i] = selfDestructRate(report);
         continue;
     }
-    if (ms.empower && flagSet("MagusNoActiveEmpower")) continue;   // Vengeance: only its triggers (Magi.cpp empowerTriggers)
+    if (ms.empower && prepared <= 0.0 && flagSet("MagusNoActiveEmpower")) continue;   // Vengeance: only its triggers (Magi.cpp empowerTriggers)
     if (ms.triggeredOnly) continue;   // Malignant's Ultimate: only its Empower Skill's triggers (magusTriggers)
     if (ms.ultimate && (tango || cannotUseUltimate)) continue;   // set below
     if (ms.cooldown <= 0.0) continue;
     const double cooldown = ms.cooldown / ((1.0 + troopDb.sum(ModType::Increased, {"CooldownRecoverySpeed"}, mc) / 100.0) *
                                            troopDb.more({"CooldownRecoverySpeed"}, mc));
+    if (ms.empower && prepared > 0.0) {
+        magusCycle[i] = std::max(prepared, cooldown);
+        perSecond[i] = 1.0 / magusCycle[i];
+        if (report) r.breakdown.add("Troops", std::format("{} prepared every {:g} s (cooldown {:.3g} s): {:.3g} a second", ms.name, prepared, cooldown, perSecond[i]));
+        continue;
+    }
     // A Magus fills its Empower Skill's cooldown with whole uses, then casts it (dummy clips, 2026-11-04, ASSUMED: 11.0 s
     // at 0.8 s uses, 10.53 s at 0.533 s). From the speeds without the Empower's own buff: Thundercloud Surge's clip is 11 s too.
     if (magus && magusCycle[i] <= 0.0 && ms.ultimate) {
@@ -698,7 +734,7 @@ for (std::size_t i = 0; i < n; ++i)
 if (tango && !cannotUseUltimate) {
     double empowering = 0.0;
     for (std::size_t i = 0; i < n; ++i)
-        if (s.minions.skills[i].empower) empowering += perSecond[i] / speeds[i];
+        if (s.minions.skills[i].empower && prepared <= 0.0) empowering += perSecond[i] / speeds[i];
     for (std::size_t i = 0; i < n; ++i)
         perSecond[i] = s.minions.skills[i].ultimate ? speeds[i] * std::max(0.0, 1.0 - empowering)
                        : s.minions.skills[i].empower ? perSecond[i] : 0.0;
@@ -1012,6 +1048,7 @@ void CalcContext::troopHits() {
             chainFactor *= worth;
             r.breakdown.add("Troops", std::format("Steamroll: every 13th hit sets off a Pulse of {:g}% of it: x{:.3f}", pulse, worth));
         }
+        r.minionCritsPerSecond += perSecond[i] * useRolls(ms) * chance * s.minions.troops * alive;
         perTroop += perSecond[i] * hit * useHits(ms) * next * chainFactor * overloadPairing[i];
         if (i < magusTriggered.size() && magusTriggered[i] > 0.0)
             perTroop += magusTriggered[i] * hit * magusTriggerHits[i] * magusTriggerBoost[i];

@@ -77,6 +77,7 @@ const Row kRows[] = {
     {"hasten", QT_TRANSLATE_NOOP("ConfigPage", "Hasten"), G::Combat, K::Flag},
     {"barrier is active", QT_TRANSLATE_NOOP("ConfigPage", "Barrier active"), G::Combat, K::Flag},
     {"hardened barrier is active", QT_TRANSLATE_NOOP("ConfigPage", "Hardened Barrier active"), G::Combat, K::Flag},
+    {"having deflection", QT_TRANSLATE_NOOP("ConfigPage", "Having Deflection"), G::Combat, K::Flag},
     {"at least 3 stacks of deflection", QT_TRANSLATE_NOOP("ConfigPage", "At least 3 stacks of Deflection"), G::Combat, K::Flag},
     {"unique kismets installed", QT_TRANSLATE_NOOP("ConfigPage", "Unique Kismets installed"), G::Combat, K::Count, true},
     {"attack aggression", QT_TRANSLATE_NOOP("ConfigPage", "Attack Aggression"), G::Combat, K::Flag},
@@ -89,6 +90,12 @@ const Row kRows[] = {
     {"stands still to trigger gear skills", QT_TRANSLATE_NOOP("ConfigPage", "Standing still for gear-triggered skills"), G::Combat, K::Flag},
     {"auras", QT_TRANSLATE_NOOP("ConfigPage", "Auras affecting you"), G::Combat, K::Count},
     {"warcries cast recently", QT_TRANSLATE_NOOP("ConfigPage", "Warcries cast recently"), G::Combat, K::Count},
+    {"main spell skill casts recently", QT_TRANSLATE_NOOP("ConfigPage", "Main Spell Skill casts recently"), G::Combat, K::Count, true},
+    {"main attack skill casts recently", QT_TRANSLATE_NOOP("ConfigPage", "Main Attack Skill casts recently"), G::Combat, K::Count, true},
+    {"empower or defensive skills cast recently", QT_TRANSLATE_NOOP("ConfigPage", "Empower or Defensive Skills cast recently"), G::Combat, K::Count, true},
+    {"spell projectiles generated recently", QT_TRANSLATE_NOOP("ConfigPage", "Spell Projectiles generated recently"), G::Combat, K::Count, true},
+    {"numbed inflicted recently", QT_TRANSLATE_NOOP("ConfigPage", "Numbed inflicted recently"), G::Combat, K::Count, true},
+    {"minion critical strikes recently", QT_TRANSLATE_NOOP("ConfigPage", "Minion Critical Strikes recently"), G::Combat, K::Count, true},
     {"skill casts recently", QT_TRANSLATE_NOOP("ConfigPage", "Skills cast recently"), G::Combat, K::Count, true},
     {"hits recently", QT_TRANSLATE_NOOP("ConfigPage", "Hits recently"), G::Combat, K::Count, true},
     {"life consumed recently", QT_TRANSLATE_NOOP("ConfigPage", "Life consumed recently"), G::Combat, K::Number},
@@ -315,8 +322,8 @@ const Row kRows[] = {
 // Situational state the engine works out itself (each pass, each hit, a cycle's parts): editing it would do nothing.
 const std::set<std::string, std::less<>> kInternalFlags = {
     "distant",   // from the Position box (setReach, Defence.cpp)
-    "dazzling bloom cast",
-    "frostbitten", "frozen", "focus blessing active", "tenacity blessing active", "night feather", "blur", "spell aggression",
+    "dazzling bloom cast", "used a warcry skill in the last 8s", "landed a critical strike or reaped in the last 8s",
+    "frostbitten", "frozen", "focus blessing active", "tenacity blessing active", "night feather", "blur", "spell aggression", "attack or spell aggression",
     "affected by ailments", "cast by spell burst", "consuming demolisher charge", "agility blessing active", "focus blessing at max",
     "agility blessing at max", "tenacity blessing at max", "focus blessing max highest", "agility blessing max highest",
     "tenacity blessing max highest", "agility equals focus blessing", "divine realm active", "outside divine realm",
@@ -336,6 +343,7 @@ const std::set<std::string, std::less<>> kInternalVars = {
     "heat up stacks", "special ammo consumed", "rage", "night feather", "purgatory seconds", "ill omen stacks", "holy domain up",
     "frostfire rampage up", "frostfire radiance", "affliction on the enemy", "incisive uptime", "mechanical part recently uptime",
     "dark gate recently uptime", "ultimates used recently", "own ultimates in the last 6 s", "synthetic troops in map", "movement speed of base",
+    "legendary medium talents allocated", "minion skill area", "spell skill level bonus",
     "closeness to the enemy", "enemies defeated a focus strike",
 };
 

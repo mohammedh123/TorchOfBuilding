@@ -450,7 +450,7 @@ TOB_NOINLINE void addTriggerAndTroopRules(std::vector<Rule>& r) {
     r.push_back(Rule{re(R"(^synthetic troop minions will be defeated ([\d.]+) ?s after spawning$)"),
                      addBase("TroopLifetime", ModType::Base, 1)});
     // Spirit Magi (owner, 2026-11-04: as Synthetic Troops; Build.cpp loadMagus). Their damage, the Enhanced chance, and
-    // the Stage lines of Harvest Time. "Prepare the Empower Skill every 5 s" stays out until ruled.
+    // the Stage lines of Harvest Time.
     r.push_back(Rule{re(R"(^\+?\(?(?:[\d.]+–)?([\d.]+)\)?% additional spirit magus skill damage$)"), magusMod("Damage", ModType::Additional, 0, std::nullopt)});
     r.push_back(Rule{re(R"(^\+?\(?(?:[\d.]+–)?([\d.]+)\)?% additional spirit magi damage for every spirit magus you have$)"),
                      magusMod("Damage", ModType::Additional, 0, "spirit magi")});
@@ -2292,6 +2292,55 @@ static void addCoverageRules12(std::vector<Rule>& r) {
     flag(R"(^replaces the ultimate of minions summoned by the supported skill with melting explosion$)", "MagusMeltingExplosion");
     value(R"(^minions summoned by the supported skill reap ([\d.]+) ?s of damage over time on critical strikes for every 30% (?:of )?their critical strike damage$)",
           "MagusReapPerCritDamage");
+    // The Minions' Skill Area (Module: Punisher counts it).
+    r.push_back(Rule{re(R"(^([+-]?[\d.]+)% (additional )?(?:minion skill area|skill area (?:of|for) minions)$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("SkillArea", m[2].matched ? ModType::Additional : ModType::Increased, std::stod(m[1].str())));
+                         out.back().requiredTags = bit(SkillTag::Minion);
+                         return true;
+                     }});
+    // A revived memory: "after every 6 cast(s)" is every 6th cast (tlidb /cn/), once 6 of the last 4 s are held (mechanics/Counts.cpp).
+    r.push_back(Rule{re(R"(^\+?([\d.]+)% attack speed for every main attack skill cast recently\. stacks up to (\d+) times?\. at max stacks, this skill is guaranteed to deal double damage after every (\d+) casts? of the main attack skill \(except sentry and channeled skills\)$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("AttackSpeed", ModType::Increased, std::stod(m[1].str())));
+                         out.back().per = PerStat{.var = "main attack skill casts recently", .maxSteps = std::stod(m[2].str()), .exact = true};
+                         out.push_back(make("DoubleDamageEveryCasts", ModType::Base, std::stod(m[3].str())));
+                         out.back().group = m[2].str();
+                         return true;
+                     }});
+    // Dual Onslaught (While Dual Wielding): the casts take turns, so every second one has each bonus. The damage is averaged here, the
+    // speed in Speed.cpp alternateCasts.
+    r.push_back(Rule{re(R"(^\+?([\d.]+)% attack and cast speed for every 1st cast(?: of the supported skill)?$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("AlternateCastSpeed", ModType::Base, std::stod(m[1].str())));
+                         out.back().conditions.push_back({"dual wielding"});
+                         return true;
+                     }});
+    r.push_back(Rule{re(R"(^\+?([\d.]+)% additional damage and \+?([\d.]+)% skill area for every 2nd cast(?: of the supported skill)?$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("Damage", ModType::Additional, std::stod(m[1].str()) / 2.0));
+                         out.push_back(make("SkillArea", ModType::Increased, std::stod(m[2].str()) / 2.0));
+                         for (Mod& mod : out) mod.conditions.push_back({"dual wielding"});
+                         return true;
+                     }});
+    // Dazzling Bloom: the most of it on the dummy, an Elite (owner, 2026-12-29). ASSUMED: none on a normal enemy.
+    r.push_back(Rule{re(R"(^(?:while the skill lasts, )?spirit magi deal higher damage to rarer enemies, up to \+?([\d.]+)%? additional damage$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("Damage", ModType::Additional, std::stod(m[1].str()));
+                         mod.requiredTags |= bit(SkillTag::Minion) | bit(SkillTag::SpiritMagus);
+                         mod.conditions.push_back({"not fighting an elite", true});
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    // Harvest Time (Troops.cpp rotate, load/Minions.cpp); the duration's group is the Stage it needs.
+    value(R"(^minions summoned by the supported skill prepare the empower skill every ([\d.]+) ?s$)", "MagusEmpowerPrepared");
+    r.push_back(Rule{re(R"(^when minions summoned by the supported skill are at stage (\d) or higher, \+?([\d.]+)% additional empower duration for them$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("MagusEmpowerDuration", ModType::Base, std::stod(m[2].str()));
+                         mod.group = m[1].str();
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
     // Summon Frost Magus: Vengeance (Magi.cpp magusTraits, empowerTriggers).
     flag(R"(^minions summoned by the supported skill can no longer actively use empower skills$)", "MagusNoActiveEmpower");
     value(R"(^([\d.]+)% of the bonus and additional bonus to cooldown recovery speed is also applied to the cooldown recovery speed of minions summoned by the supported skill$)",

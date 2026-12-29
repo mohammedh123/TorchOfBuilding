@@ -1374,6 +1374,30 @@ TEST_CASE("Frost Release's Stage 4 trigger and Blazing Incineration's own lines 
     CHECK_FALSE(said(seldom, "Blazing Incineration: a Critical Strike of it in the last 4 s 100%"));
 }
 
+TEST_CASE("Harvest Time prepares the Empower Skill and lengthens it from Stage 3 (2026-12-29)") {
+    auto run = [](double growth, bool harvest, std::initializer_list<const char*> gear = {}) {
+        nlohmann::json skill = {{"name", "Summon Frost Magus"}, {"level", 20}, {"supports", nlohmann::json::array()}};
+        if (harvest) skill["supports"].push_back({{"name", "Harvest Time"}, {"level", 20}});
+        nlohmann::json ring = {"The chance for Spirit Magi to use an Enhanced Skill is fixed at 0%"};
+        for (const char* l : gear) ring.push_back(l);
+        return calculateMainSkillDps(loadBuild(gameData(), {{"name", "magus"}, {"items", {{{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", ring}}}},
+                                                            {"skills", {{"main", "Summon Frost Magus"}, {"active", {skill}}}}, {"config", {{"vars", {{"spirit magus growth", growth}}}}}}));
+    };
+    auto said = [](const SkillDpsResult& r, const std::string& text) {
+        return std::ranges::any_of(r.breakdown.sections.at("Troops"), [&](const std::string& l) { return l.find(text) != std::string::npos; });
+    };
+    // A Preparation: as the 10 s cooldown ends, in no time of the Magus'; without it every 11 s, whole uses and its own cast.
+    const SkillDpsResult two = run(200.0, true);
+    CHECK(said(two, "Frost Release prepared every 5 s (cooldown 10 s): 0.1 a second"));
+    CHECK(said(two, "Glacier Ripples in between: 1.25 a second"));
+    CHECK(said(two, "Frost Release buff (Penetration) up 60%"));
+    CHECK(said(run(200.0, false), "Frost Release whenever ready (cooldown 10 s): 0.0909 a second"));
+    // From Stage 3 its 6 s are 6.9 s.
+    CHECK(said(run(300.0, true), "Frost Release buff (Penetration) up 69%"));
+    // Never more often than every 5 s.
+    CHECK(said(run(200.0, true, {"Spirit Magi +300% Cooldown Recovery Speed"}), "Frost Release prepared every 5 s (cooldown 2.5 s): 0.2 a second"));
+}
+
 TEST_CASE("Summon Frost Magus: Vengeance: no Empower Skill of its own, your Cooldown Recovery Speed (2026-12-29)") {
     auto run = [](double growth, bool vengeance, std::initializer_list<const char*> gear = {}, double hitEvery = 0.0) {
         nlohmann::json skill = {{"name", "Summon Frost Magus"}, {"level", 20}, {"supports", {nullptr, nullptr, nullptr, nullptr, nullptr}}};
@@ -2122,4 +2146,29 @@ TEST_CASE("Source Code: Power Surge: +20% additional Lightning Damage while the 
     };
     CHECK(run(true, true) == Approx(run(false, false) * 1.2));
     CHECK(run(true, false) == Approx(run(false, false)));   // on the dummy they stand still (owner, 2026-12-26)
+}
+
+TEST_CASE("What the Modules count of you and of their Minions (coverage, 2026-12-29)") {
+    auto run = [](const char* module, std::vector<std::string> lines) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"] = {{"main", module}, {"active", {{{"name", module}, {"level", 20}}}}};
+        build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}});
+        return calculateMainSkillDps(loadBuild(gameData(), build));
+    };
+    // Tyrant: +1% additional damage for every 1% of your Steep Strike chance.
+    const double tyrant = run("Module: Tyrant", {}).dps;
+    REQUIRE(tyrant > 0.0);
+    CHECK(run("Module: Tyrant", {"+40% Steep Strike chance"}).dps == Approx(tyrant * 1.4));
+    // Punisher: +2% for every 5% Skill Area of the Minions, not yours.
+    const double punisher = run("Module: Punisher", {}).dps;
+    CHECK(run("Module: Punisher", {"+50% Minion Skill Area"}).dps == Approx(punisher * 1.2));
+    CHECK(run("Module: Punisher", {"+50% Skill Area"}).dps == Approx(punisher));
+    // Trog 2nd General: +1% for every 5 Strength.
+    const auto trog = run("Module: Trog 2nd General", {}), strong = run("Module: Trog 2nd General", {"+100 Strength"});
+    CHECK(strong.dps > trog.dps * 1.15);
+    // God of Swords: its crits raise its own Attack Speed.
+    const auto swords = run("Module: God of Swords", {"+3000 Minion Critical Strike Rating"}), none = run("Module: God of Swords", {});
+    CHECK(swords.critChance > none.critChance);
+    // More than its crits alone are worth: each of the last 4 s is +3% Attack Speed.
+    CHECK(swords.minionCritsPerSecond / none.minionCritsPerSecond > swords.critChance / none.critChance * 1.1);
 }

@@ -816,6 +816,29 @@ TEST_CASE("Numbed: True Body's own stack and the gear line's stacks every interv
     CHECK(spark({numb, trueBody, extra}) == Approx(plain * 1.45));
 }
 
+// Owner, 2026-12-29: the hits' Numb counts only when it is new (it cannot be refreshed); special effects and Thunder Spike: Numb can.
+TEST_CASE("Numbed inflicted recently: the hits' Numb when it is new, every one of the other sources'") {
+    const char* numb = "Inflicts Numbed when dealing Hit Lightning Damage";
+    const char* trueBody = "When the skill's Shadow Strike True Body hits an enemy, it inflicts 1 stack of Numbed on enemies within 1000 m "
+                           "of the enemy hit. Interval: 1 s";
+    const char* every = "Every 3 time(s) Lightning Damage is dealt, inflicts 2 stack(s) of Numbed on enemies within 10 m nearby. Interval: 1 s";
+    const char* amplifier = "+1% additional Max Damage (multiplies) for each time you inflict Numbed recently. Stacks up to 20 time(s)";
+    auto spark = [](std::initializer_list<const char*> lines) { return skillWith("Test Spark", lines, {{"triggered casts per second", 1.0}}); };
+    CHECK(spark({amplifier}).numbInflictsPerSecond == 0.0);
+    CHECK(spark({amplifier}).hitDps == Approx(spark({}).hitDps));
+    CHECK(spark({amplifier, numb}).numbInflictsPerSecond == Approx(0.5));   // a hit a second, a new Numb every 2 s
+    CHECK(spark({amplifier, trueBody}).numbInflictsPerSecond == Approx(1.0));
+    CHECK(spark({amplifier, numb, every}).numbInflictsPerSecond == Approx(1.5));   // 2 stacks at once: one time
+    CHECK(spark({amplifier, numb, "+100% Numbed Duration"}).numbInflictsPerSecond == Approx(0.25));
+    // In 4 s: 2 times, then 6; Config's count wins.
+    const auto counted = [&](std::initializer_list<const char*> lines, double times) {
+        return skillWith("Test Spark", lines, {{"triggered casts per second", 1.0}, {"numbed inflicted recently", times}}).hitDps;
+    };
+    CHECK(spark({amplifier, numb}).hitDps == Approx(counted({amplifier, numb}, 2.0)));
+    CHECK(spark({amplifier, numb, every}).hitDps == Approx(counted({amplifier, numb, every}, 6.0)));
+    CHECK(counted({amplifier, numb}, 6.0) > counted({amplifier, numb}, 2.0));
+}
+
 // Owner's clips, 2026-11-22 (Thunder Spike on Rhythm, the Numbed icon read frame by frame): True Body's stack came every
 // 1 s with Rhythm every 0.5 s or 1 s (2 held all the time) and every 1.6 s with Rhythm every 0.8 s (1, and 2 for 0.4 s
 // of each 1.6 s): the first use at least its 1 s interval after the last, each stack 2 s.
