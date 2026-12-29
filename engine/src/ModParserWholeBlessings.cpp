@@ -917,6 +917,7 @@ TOB_NOINLINE void addTheaShotgunAndRealmRules(std::vector<Rule>& r) {
                          taken.conditions.push_back({"enemy outside the solar ring", true});
                          out.push_back(std::move(taken));
                          out.push_back(make("SolarRing", ModType::Flag, 1.0));
+                         out.push_back(make("SkillArea", ModType::Increased, 48.0));   // yours, wherever the enemy stands
                          return true;
                      }});
     // Icy Blade: "+100% chance to grant 1 Steep Strike attempt(s) when this skill hits a Frozen enemy" (its interval

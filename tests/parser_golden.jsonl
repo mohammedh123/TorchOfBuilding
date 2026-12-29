@@ -2853,7 +2853,7 @@
 {"in":"Converts the effects of affixes that increase Max Blessings Stacks into effects that reduce Max Blessings Stacks and increase Max Desecration Stacks. Increases Max Desecration Stacks by up to 4 for each type of Blessings","mods":[{"stat":"BlessingToDesecration","type":"Base","value":4.0}],"ok":true}
 {"in":"Cooldown: 3.3s. Unaffected by Charges","inert":true,"ok":true}
 {"in":"Cooldown: 3s","inert":true,"ok":true}
-{"in":"Corona","mods":[{"conditions":[{"atLeast":0.0,"flag":"enemy outside the solar ring","negate":true,"var":""}],"stat":"DamageTaken","type":"Additional","value":60.0},{"stat":"SolarRing","type":"Flag","value":1.0}],"ok":true}
+{"in":"Corona","mods":[{"conditions":[{"atLeast":0.0,"flag":"enemy outside the solar ring","negate":true,"var":""}],"stat":"DamageTaken","type":"Additional","value":60.0},{"stat":"SolarRing","type":"Flag","value":1.0},{"stat":"SkillArea","type":"Increased","value":48.0}],"ok":true}
 {"in":"Corrosion Focus:","inert":true,"ok":true}
 {"in":"Corrosion Orb:","inert":true,"ok":true}
 {"in":"Counterattack triggered on Block","inert":true,"ok":true}
@@ -3595,7 +3595,7 @@
 {"in":"Skills triggered by Vendetta deal +90% additional damage to Elites while Endless Vendetta is active","mods":[{"conditions":[{"atLeast":0.0,"flag":"triggered by vendetta","negate":false,"var":""}],"stat":"Damage","type":"Additional","value":90.0}],"ok":true}
 {"in":"Small Fireball:","inert":true,"ok":true}
 {"in":"Small Fireballs launched by this skill cannot return or be Recalled","inert":true,"ok":true}
-{"in":"Solar Ring","mods":[{"conditions":[{"atLeast":0.0,"flag":"enemy outside the solar ring","negate":true,"var":""}],"stat":"DamageTaken","type":"Additional","value":40.0},{"stat":"SolarRing","type":"Flag","value":1.0}],"ok":true}
+{"in":"Solar Ring","mods":[{"conditions":[{"atLeast":0.0,"flag":"enemy outside the solar ring","negate":true,"var":""}],"stat":"DamageTaken","type":"Additional","value":40.0},{"stat":"SolarRing","type":"Flag","value":1.0},{"stat":"SkillArea","type":"Increased","value":48.0}],"ok":true}
 {"in":"Spacetime Overlord","inert":true,"ok":true}
 {"in":"Spell Damage will not additionally reduce Evasion by default","mods":[{"stat":"NoSpellEvasionPenalty","type":"Base","value":1.0}],"ok":true}
 {"in":"Spider Tank Summoning:","inert":true,"ok":true}

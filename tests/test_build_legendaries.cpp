@@ -1779,3 +1779,14 @@ TEST_CASE("Barrier sources: Guard, Defensive and Mobility Skills, defeats; Refor
     CHECK(row("Barrier Shield Bonus") == "50%");
     CHECK(row("Barrier Shield Additional Bonus") == "20%");
 }
+
+TEST_CASE("Broken Sun Ring: Solar Ring and Corona give +48% Skill Area (tlidb; owner, 2026-12-29)") {
+    for (const char* ring : {"Solar Ring", "Corona"}) {
+        const ParseResult parsed = parseModLine(ring);
+        const auto area = std::ranges::find_if(parsed.mods, [](const Mod& m) { return m.stat == "SkillArea"; });
+        REQUIRE(area != parsed.mods.end());
+        CHECK(area->value == 48.0);
+        CHECK(area->type == ModType::Increased);
+        CHECK(area->conditions.empty());
+    }
+}
