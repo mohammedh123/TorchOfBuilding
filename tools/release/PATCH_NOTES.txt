@@ -1,6 +1,37 @@
 TorchOfBuilding - patch notes
 =============================
 
+0.13.7-alpha
+------------
+Fixes
+- The app works from a folder with any letters in its name. In some folders with Cyrillic, Chinese or accented letters no
+  game data loaded, and Import from game failed. If that is you, download this version by hand: the old updater has the
+  same problem.
+- If the game data cannot be loaded, Import from game says why instead of importing half a character.
+
+Sheet
+- New Area tab: the radius of your Full DPS skills drawn to one scale in metres, with what makes it up. Only a few skills'
+  radii are known so far; the others are listed as not known.
+
+Skills
+- Serpent Beam: all Tangles share one combo, and their Finisher is as fast as a Starter. "+N Combo Finisher charge", Dual
+  Kismet: Peerless' 0.3 s reset and Inferno count.
+- Dazzling Bloom, Rising Edge, Windbolt, Empowered Insight, Empowered Element, Dual Onslaught and Reckless Aggression count.
+
+Minions
+- Spirit Magus supports now count: Ice Crusher, Agility, Flowing Flames, Engulfing Flames, Harvest Time, Vengeance and
+  Clustering Sand.
+- Frost Release at Stage 4 or higher is triggered again after every 5 uses of the Magus' other skills. Euphoria's steps go
+  by use, not by hit. Blazing Incineration has its Stage 3 and recent crit bonuses.
+- Focus Fire and Shriek count their buff after each Dark Gate. "+N Beams" count when they reach the Minion.
+- More Module lines count: Trog 2nd General, Tyrant, Punisher and God of Swords.
+
+Lines that did nothing before
+- Many "recently" and "for each" lines are worked out from your build, such as Numbed inflicted, skill casts and
+  Non-Critical Strikes. The Config tab can still override most of them.
+- Lines for every Minion you have, for Block Chance on Shields, and while a Defensive Skill is active also count.
+- Broken Sun Ring: Solar Ring and Corona give +48% Skill Area.
+
 0.13.6-alpha
 ------------
 Builds
