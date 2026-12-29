@@ -216,6 +216,7 @@ struct MainSkill {
         // Hits per use: with a Shotgun Effect all the card's waves or projectiles hit, later ones at the falloff;
         // without one, a single projectile hits (owner, 2026-11-03).
         double hits = 1.0;
+        double beamCoefficient = 0.0;    // "The beams fired by the skill can hit the same enemy" (High Energy Beam): a later beam's share
         double rolls = 1.0;              // hits landing a use, each rolling for ailments (the waves or projectiles)
         std::vector<Mod> buffs;          // "Gains a buff when casting this skill: ...", castBuffSeconds its duration
         double nextBonusPct = 0.0;       // Blitz Strike: "+100% additional damage for the next Burst Hammer cast ..."

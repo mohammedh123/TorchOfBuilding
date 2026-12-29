@@ -1934,7 +1934,7 @@ TEST_CASE("Owner's rulings of 2026-11-03: the lines they settle") {
     inert("You are cursed with a Lv. 15 Scorch");
     // 8. Fixed values.
     CHECK(stat("Projectile Quantity is fixed at 1").stat == "BaseProjectilesFixed");
-    inert("The time before Combo Sequence resets is fixed at 0.3s");
+    CHECK(stat("The time before Combo Sequence resets is fixed at 0.3s").stat == "ComboSequenceReset");
     // 9. Restrictions.
     CHECK(stat("Unable to inflict Ignite, Numbed, Wilt, and Trauma").stat == "CannotInflictIgnite");
     CHECK(stat("This skill cannot inflict Wilt").stat == "CannotInflictWilt");

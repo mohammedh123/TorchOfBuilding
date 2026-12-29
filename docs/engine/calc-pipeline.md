@@ -145,6 +145,7 @@ last. Worked out from the code with a script; a step's helpers are counted with 
   - `troopUses` (Troops.cpp): writes Config "minions on the field", "troops summoned"; life, recasts. after `characterTiming` (characterRecovery)
   - `recentlySummoned` (Troops.cpp): writes troopDb. after `troopUses` (life)
   - `troopOverload` (Troops.cpp): after `troopUses` (life, recasts); `troopMods` (troopDb, troopTags)
+  - `darkGateBuff` (Troops.cpp): writes troopDb, r.darkGateBuff; Config "dark gate buff up" holds it. after `troopMods` (command, troopDb, troopTags); before `troopRotation`, which reads its Attack Speed
   - `troopRotation` (Troops.cpp): writes r.magusEnhancedPerSecond, r.magusUltimatePerSecond, r.magusUsesPerSecond; magusCycle, n, perSecond, speeds. after `magusTraits` (cannotUseUltimate, enhancedChance, magusCtx, merged, softStorm, tango); `troopUses` (life, recasts); `troopMods` (magus, troopDb, troopTags)
   - `magusNourishment` (Magi.cpp): writes ultimateBonus. after `magusTraits` (enhancedChance, magusCtx); `troopMods` (magus, troopDb, troopTags); `troopRotation` (n, perSecond)
   - `troopSkillMods` (Troops.cpp): writes skillDbs. after `troopRotation` (n); `troopMods` (troopDb, troopTags)

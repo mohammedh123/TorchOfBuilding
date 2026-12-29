@@ -218,6 +218,7 @@ struct SkillDpsResult : OwnDefences {
     std::optional<MagusGrowthCycle> magusGrowth;   // a Spirit Magus' Growth that comes and goes, for the Dummy's row
     std::optional<VigilantTimeline> vigilant;      // the Merged Magus' Breeze and Reconjuring over time, for the Dummy
     std::optional<OverloadCycle> overload;         // Order Calling's Overload timing, for the Dummy to step
+    std::optional<OverloadCycle> darkGateBuff;     // Focus Fire's and Shriek's buff, up `seconds` after each Dark Gate
     std::vector<HandCast> handCasts;               // the buff skills cast by hand, in slot order, for the Dummy
     // You attack or cast it yourself (owner, 2026-11-10): a hand cast's animation pauses it in the Dummy. Not for troops and
     // Spirit Magi, whose minions go on.

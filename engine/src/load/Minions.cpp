@@ -188,6 +188,8 @@ void loadTroops(BuildState& b, const GameData& data, const nlohmann::json& card)
             m.hits = 1.0 + (count - 1.0) * (1.0 - falloff / 100.0);
             m.rolls = count;
         }
+        if (falloff >= 0.0 && normalizeText(it->dump()).find("the beams fired by the skill can hit the same enemy") != std::string::npos)
+            m.beamCoefficient = 1.0 - falloff / 100.0;
         constexpr double kGapCloserCooldown = 1.0;
         if (m.baseDamagePct > 0.0 && !(m.cooldown > 0.0 && m.cooldown < kGapCloserCooldown)) s.minions.skills.push_back(m);
     }
@@ -549,8 +551,10 @@ void loadMagus(BuildState& b, const GameData& data, const nlohmann::json& card, 
             if (m.persistent) m.persistentSeconds = duration;
             m.euphoriaSeconds = duration;
             // Harvest Time: "When ... at Stage 3 or higher and Empowered, 15.6% additional damage for them".
+            // Clustering Sand: "+50% additional damage while the Empower Skill ... lasts", at any Stage.
             for (Mod mod : b.mods.mods())
-                if (mod.stat == "MagusEmpoweredDamage" && mod.skillScope == s.name && s.minions.magusStage >= 3) {
+                if (mod.skillScope == s.name &&
+                    ((mod.stat == "MagusEmpoweredDamage" && s.minions.magusStage >= 3) || mod.stat == "MagusWhileEmpowerDamage")) {
                     mod.stat = "Damage";
                     mod.castBuffSeconds = duration;
                     m.buffs.push_back(std::move(mod));

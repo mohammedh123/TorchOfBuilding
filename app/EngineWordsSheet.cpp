@@ -503,6 +503,7 @@ const char* const kStatesTheEngineNames[] = {   // states the engine names
     QT_TRANSLATE_NOOP("EngineWords", "Weaken"),
     QT_TRANSLATE_NOOP("EngineWords", "Blinding"),
     QT_TRANSLATE_NOOP("EngineWords", "Overload"),
+    QT_TRANSLATE_NOOP("EngineWords", "Dark Gate's support buff"),
     QT_TRANSLATE_NOOP("EngineWords", "Projectile Amplification"),
     QT_TRANSLATE_NOOP("EngineWords", "Scattered Spore"),
     QT_TRANSLATE_NOOP("EngineWords", "Desecration"),

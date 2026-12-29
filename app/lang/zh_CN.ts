@@ -2624,6 +2624,10 @@
         <source>Projectile Amplification stacks</source>
         <translation type="unfinished">投射物增效层数</translation>
     </message>
+    <message>
+        <source>Dark Gate&apos;s support buff (0 down, 1 up)</source>
+        <translation type="unfinished">黑暗之门的辅助增益（0 无，1 有）</translation>
+    </message>
 </context>
 <context>
     <name>CraftDialog</name>
@@ -7811,6 +7815,30 @@ The App Prediction line stays the app&apos;s DPS.</source>
     <message>
         <source>Barrier: (%1 from Life + %2 from Energy Shield + %3 from Armor) %4 %5 = %6</source>
         <translation>屏障：（生命 %1 + 护盾 %2 + 护甲 %3）%4 %5 = %6</translation>
+    </message>
+    <message>
+        <source>Dark Gate&apos;s support buff</source>
+        <translation type="unfinished">黑暗之门的辅助增益</translation>
+    </message>
+    <message>
+        <source>Buff for %1 s after each Dark Gate: up %2 of the time</source>
+        <translation type="unfinished">每次释放黑暗之门后获得增益，持续 %1 秒：覆盖率 %2</translation>
+    </message>
+    <message>
+        <source>Buff after casting Dark Gate: none, Dark Gate is not cast</source>
+        <translation type="unfinished">释放黑暗之门后的增益：无，未释放黑暗之门</translation>
+    </message>
+    <message>
+        <source>Dark Gate&apos;s support buff up and down apart: %1 on the build at its average</source>
+        <translation type="unfinished">黑暗之门的辅助增益分别按有和无计算：相对平均值为 %1</translation>
+    </message>
+    <message>
+        <source>Combo Finishers cast in the last 4 s: %1</source>
+        <translation type="unfinished">最近 4 秒内施放连携终结的次数：%1</translation>
+    </message>
+    <message>
+        <source>The Tangles cast every %1 s and the combo resets after %2 s: only %3 is cast</source>
+        <translation type="unfinished">纠缠每 %1 秒施放一次，连携在 %2 秒后重置：只会施放%3</translation>
     </message>
 </context>
 <context>

@@ -276,6 +276,7 @@ const Row kRows[] = {
     {"projectile amplification", QT_TRANSLATE_NOOP("ConfigPage", "Projectile Amplification stacks"), G::Skills, K::Count},
     {"aura stack uses", QT_TRANSLATE_NOOP("ConfigPage", "Aura stack uses per second"), G::Skills, K::Number, true},
     {"overload up", QT_TRANSLATE_NOOP("ConfigPage", "Overload (0 down, 1 up, 2 a troop's first)"), G::Skills, K::Count, true},
+    {"dark gate buff up", QT_TRANSLATE_NOOP("ConfigPage", "Dark Gate's support buff (0 down, 1 up)"), G::Skills, K::Count, true},
     {"troop skill casts per second", QT_TRANSLATE_NOOP("ConfigPage", "Troop skill casts per second"), G::Skills, K::Number, true},
     {"other summon skill casts per second", QT_TRANSLATE_NOOP("ConfigPage", "Other Summon casts per second"), G::Skills, K::Number, true},
 

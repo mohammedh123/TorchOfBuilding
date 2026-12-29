@@ -41,6 +41,7 @@ SkillDpsResult CalcContext::troopsAndMagi() {
     troopUses();   // Troops.cpp
     recentlySummoned();   // Troops.cpp
     troopOverload();   // Troops.cpp
+    darkGateBuff();   // Troops.cpp
     troopRotation();   // Troops.cpp
     minionSpellBurst();   // Troops.cpp
     minionArmor();   // Troops.cpp
@@ -282,11 +283,20 @@ void CalcContext::recentlySummoned() {
 // Back-to-back Enhanced procs share a use (dummy clips, 2026-11-04): k in a row land the hits of k + 1 uses, so a proc
 // lands its hits less a use's for the chance that the one before it was Enhanced too. ASSUMED for Thunderlight Arrow.
 double CalcContext::useHits(const MainSkill::MinionSkill& ms) {
-    return ms.enhanced ? (ms.hits - enhancedChance * ms.sharedHits) * magusCastings : ms.hits;
+    if (ms.enhanced) return (ms.hits - enhancedChance * ms.sharedHits) * magusCastings;
+    const double beams = minionBeams(ms);
+    return beams > 0.0 ? ms.hits + beams * (ms.beamCoefficient + beamCoefficientBuff) * troopDb.more({"ShotgunSubsequent"}, skillCtx(ms)) : ms.hits;
 }
 
 double CalcContext::useRolls(const MainSkill::MinionSkill& ms) {
+    if (const double beams = minionBeams(ms); beams > 0.0) return ms.rolls + beams;
     return ms.rolls * useHits(ms) / ms.hits;
+}
+
+// More beams of a High Energy Beam, all on the dummy, later ones at its Shotgun coefficient (30%): only "+N Beams" that reach the
+// Minion (owner, 2026-12-29), as the main-hand weapon's by Isomorphic Arms or the troop skill's supports; not yours.
+double CalcContext::minionBeams(const MainSkill::MinionSkill& ms) {
+    return ms.beamCoefficient > 0.0 ? std::max(0.0, std::floor(troopDb.sum(ModType::Base, {"Beams"}, skillCtx(ms)) + 1e-9)) : 0.0;
 }
 
 EvalContext CalcContext::skillCtx(const MainSkill::MinionSkill& ms) {
@@ -420,6 +430,38 @@ void CalcContext::troopOverload() {
             troopDb.add(std::move(sm));
         }
     }
+}
+
+// Focus Fire and Shriek: "When casting Dark Gate, Minions summoned by the supported skill gain a buff for 2 s", up those
+// seconds of each Dark Gate cycle, on this skill's troops only; none without Dark Gate. The averages here serve the Sheet; the DPS
+// is the fight's, up and down apart, with the Command each cast brings (SkillDps.cpp commandTimeline). Config "dark gate
+// buff up" holds it: 0 down, 1 up. ASSUMED: Skill Effect Duration does not lengthen it.
+void CalcContext::darkGateBuff() {
+    const double seconds = base("DarkGateBuffSeconds");
+    if (seconds <= 0.0) return;
+    constexpr const char* kUp = "dark gate buff up";
+    constexpr const char* kSkill = "Dark Gate";
+    double cycle = 0.0;
+    for (std::size_t i = 0; i < build.summonSkills.size() && i < build.summonCycles.size(); ++i)
+        if (build.summonSkills[i] == kSkill) cycle = build.summonCycles[i];
+    double up = cycle > 0.0 ? std::min(1.0, seconds / cycle) : 0.0;
+    if (const auto held = cfg.var(kUp)) up = std::clamp(*held, 0.0, 1.0);
+    else if (up > 0.0) {
+        r.darkGateBuff = OverloadCycle{{cycle}, {kSkill}, 0.0, seconds, false};
+        addChanceState({kUp, "Dark Gate's support buff", "Buffs", kSkill, up, 0.0, 1.0 / cycle, 1.0, 1.0, seconds, 0.0, true, ""});
+    }
+    r.breakdown.add("Troops", cycle > 0.0 || up > 0.0 ? std::format("Buff for {:g} s after each Dark Gate: up {:.0f}% of the time", seconds, up * 100.0)
+                                                    : std::string("Buff after casting Dark Gate: none, Dark Gate is not cast"));
+    if (up <= 0.0) return;
+    // Shriek: "+15 base damage coefficient for subsequent effects of Shotgun Effect for High Energy Beam". ASSUMED points (30% -> 45%).
+    beamCoefficientBuff = base("DarkGateBuffBeamCoefficient") / 100.0 * up;
+    for (const auto& [from, to] : {std::pair{"DarkGateBuffDamage", "Damage"}, {"DarkGateBuffAttackSpeed", "AttackSpeed"}})
+        for (const Mod& m : db.mods()) {
+            if (m.stat != from || !db.applies(m, ctx)) continue;
+            Mod own = builtin(to, ModType::Additional, db.effectiveValue(m, ctx) * up, m.source);
+            own.requiredTags = troopTags;
+            troopDb.add(std::move(own));
+        }
 }
 
 // Charge Calling's Self-Destruct (owner, 2026-11-10): a troop explodes about at once at the dummy (Config "self-destruct

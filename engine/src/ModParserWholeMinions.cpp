@@ -481,6 +481,14 @@ TOB_NOINLINE void addTriggerAndTroopRules(std::vector<Rule>& r) {
                          out.push_back(mod);
                          return true;
                      }});
+    // Clustering Sand (load/Minions.cpp).
+    r.push_back(Rule{re(R"(^\+?\(?(?:[\d.]+–)?([\d.]+)\)?% additional damage while the empower skill of minions summoned by the supported skill lasts$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("MagusWhileEmpowerDamage", ModType::Additional, std::stod(m[1].str()));
+                         mod.requiredTags |= bit(SkillTag::Minion) | bit(SkillTag::SpiritMagus);
+                         out.push_back(mod);
+                         return true;
+                     }});
     r.push_back(Rule{re(R"(^\+?(\d+) to max summonable minions(?: for the supported skill| for)?$)"), addBase("MaxSummonableMinions", ModType::Base, 1)});
     // "You can only deal Cold Damage" (Extreme Coldness), "Only Fire Damage can be dealt" (Scorching Tempo): damage of any
     // other type is lost after conversion (owner's rule of 2026-11-03: a restriction removes what it names).
@@ -2253,6 +2261,7 @@ static void addCoverageRules12(std::vector<Rule>& r) {
     value(R"(^inflicts paralysis or weaken on enemies within [\d.]+ ?m in turn\. cooldown: ([\d.]+) ?s$)", "ControlInTurn");
     // Serpent Beam (SkillDps.cpp spellCombo).
     flag(R"(^inflicts serpent bind on hit$)", "SerpentBind");
+    value(R"(^the time before combo sequence resets is fixed at ([\d.]+) ?s$)", "ComboSequenceReset");
     // Vigilant Guard (tlidb's Vigilance hover): "+1.5% additional damage for the supported skill for every 10% Attack Block Chance
     // or Spell Block Chance, up to +15%". The two add up, as for Crosser (owner, 2026-11-01).
     r.push_back(Rule{re(R"(^vigilance with a shield held$)"), [](const std::smatch&, std::vector<Mod>& out, std::string&) {
@@ -2453,6 +2462,20 @@ static void addMinionGapRules(std::vector<Rule>& r) {
          "synthetic troop skill cast recently");
     stat(R"(^\+?([\d.]+)% additional minion damage if a dark gate has been cast recently$)", "Damage", ModType::Additional, kMinion,
          PerStat{.var = "dark gate recently uptime", .exact = true});
+    // Focus Fire and Shriek: a buff on the troops for 2 s after each Dark Gate (Troops.cpp darkGateBuff). Shriek's card leaves
+    // out the "%" ("+23 additional damage", the Chinese card too): +23% additional (owner, 2026-12-29: likely).
+    stat(R"(^while the buff is active, \+?([\d.]+)%? base damage coefficient for subsequent effects of shotgun effect for high energy beam of minions summoned by the supported skill$)",
+         "DarkGateBuffBeamCoefficient", ModType::Base, 0);
+    stat(R"(^when casting dark gate, minions summoned by the supported skill gain a buff for ([\d.]+) ?s$)", "DarkGateBuffSeconds", ModType::Base, 0);
+    stat(R"(^while the buff is active, \+?([\d.]+)%? additional damage for minions summoned by the supported skill$)", "DarkGateBuffDamage",
+         ModType::Additional, 0);
+    r.push_back(Rule{re(R"(^while the buff is active, \+?([\d.]+)% additional (damage|attack speed) for minions summoned by the supported skill for every 1 command the summoner has, stacking up to (\d+) times?(?:\(s\))?$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make(m[2].str() == "damage" ? "DarkGateBuffDamage" : "DarkGateBuffAttackSpeed", ModType::Additional, std::stod(m[1].str()));
+                         mod.per = PerStat{.var = "command", .maxSteps = std::stod(m[3].str())};
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
     // Dual Kismets: Mechanical Tree and Queen Ant ("(multiplies)", up to 3). Its Ailment Damage dealt by Ultimate goes with it.
     stat(R"(^\+?([\d.]+)% additional spirit magi damage for every synthetic troop$)", "Damage", ModType::Additional, kMagi,
          PerStat{.var = "synthetic troops in map"});

@@ -3124,6 +3124,71 @@ TEST_CASE("Serpent Beam: a spell Combo, as the attack Combos; Twin Blaze and Bar
           Approx(componentDps(run({nullptr, nullptr, barrage, nullptr, nullptr}), "combo starter 1") * 1.6 * kBind));
 }
 
+// Owner's four clips, 2026-12-29.
+TEST_CASE("Serpent Beam cast by Tangles: one combo for all; Dual Kismet: Peerless's Finisher charge and 0.3 s reset") {
+    auto run = [](bool tangle, std::initializer_list<const char*> ring) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = "Serpent Beam";
+        nlohmann::json supports = nlohmann::json::array();
+        if (tangle) supports.push_back({{"name", "Spell Tangle"}, {"level", 20}});
+        build["skills"]["active"] = {{{"name", "Serpent Beam"}, {"supports", supports}}};
+        nlohmann::json lines = nlohmann::json::array();
+        for (const char* l : ring) lines.push_back(l);
+        build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}});
+        return calculateMainSkillDps(loadBuild(gameData(), build));
+    };
+    const char *charge = "+1 Combo Finisher charge", *reset = "The time before Combo Sequence resets is fixed at 0.3s";
+    constexpr double kBind = 1.3;
+    auto ratio = [](const SkillDpsResult& r, const char* stage) { return componentDps(r, stage) / componentDps(r, "combo starter 1"); };
+    // By hand: the Finisher twice, each with both points; the combo takes 2 + 2/0.67 casts' time. The reset does nothing.
+    const SkillDpsResult hand = run(false, {charge});
+    CHECK(ratio(hand, "combo finisher") == Approx(2.0 * 1.6 * kBind));
+    CHECK(hand.castsPerSecond == Approx(4.0 / (2.0 + 2.0 / 0.67) * 1.54));
+    CHECK(run(false, {charge, reset}).dps == Approx(hand.dps));
+    // One Tangle at 1.69 casts/s, 18 whole frames: no slower Finisher, and the 1.8 s combo keeps Serpent Bind on Starter 1.
+    const SkillDpsResult one = run(true, {"+10% Cast Speed"});
+    REQUIRE(one.tangles == Approx(1.0));
+    CHECK(one.castsPerSecond == Approx(30.0 / 18.0));
+    CHECK(ratio(one, "combo finisher") == Approx(1.6));
+    // With the 0.3 s reset only Starter 1 is left; from about 2.6 casts/s the combo holds again, its Finisher twice.
+    const SkillDpsResult lost = run(true, {charge, reset});
+    CHECK(componentDps(lost, "combo finisher") <= 0.0);
+    CHECK(lost.dps == Approx(componentDps(lost, "combo starter 1")));
+    CHECK(componentDps(run(true, {charge, reset, "+60% Cast Speed"}), "combo finisher") <= 0.0);   // 2.31/s
+    const SkillDpsResult fast = run(true, {charge, reset, "+80% Cast Speed"});                     // 2.73/s
+    CHECK(ratio(fast, "combo finisher") == Approx(3.2));
+    CHECK(fast.castsPerSecond == Approx(30.0 / 11.0));
+    // Two Tangles: a cast every 0.22 s at 2.31 casts/s, so the combo holds.
+    const SkillDpsResult two = run(true, {charge, reset, "+60% Cast Speed", "You can apply 1 additional Tangle(s) to enemies"});
+    REQUIRE(two.tangles == Approx(2.0));
+    CHECK(ratio(two, "combo finisher") == Approx(3.2));
+}
+
+TEST_CASE("Serpent Beam: Inferno: the Finisher grows with the Finishers of the last 4 s (2026-12-29)") {
+    auto run = [](const char* line, std::initializer_list<const char*> ring, std::optional<double> count = {}) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = "Serpent Beam";
+        const nlohmann::json inferno = {{"name", "Serpent Beam: Inferno (Magnificent)"}, {"stars", 1}, {"lines", {line}}};
+        build["skills"]["active"] = {{{"name", "Serpent Beam"}, {"supports", {nullptr, nullptr, inferno, nullptr, nullptr}}}};
+        nlohmann::json lines = nlohmann::json::array();
+        for (const char* l : ring) lines.push_back(l);
+        build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}});
+        if (count) build["config"]["vars"]["time the supported skill casts a combo finisher recently"] = *count;
+        return calculateMainSkillDps(loadBuild(gameData(), build));
+    };
+    const char *none = "+0% additional damage for the supported skill",
+               *line = "+5% additional Hit Damage for Combo Finishers for each time the supported skill casts a Combo Finisher recently. Stacks up to 5 time(s) (multiplies)";
+    auto finisher = [&](std::initializer_list<const char*> ring, std::optional<double> count = {}) {
+        return componentDps(run(line, ring, count), "combo finisher") / componentDps(run(none, ring), "combo finisher");
+    };
+    // A 2.27 s combo: 1.76 Finishers in 4 s, so 2 of them 76% of the time and 1 the rest.
+    const double recent = 4.0 * 1.54 / (2.0 + 1.0 / 0.67), part = recent - 1.0;
+    CHECK(finisher({}) == Approx((1.0 - part) * 1.05 + part * 1.05 * 1.05));
+    CHECK(componentDps(run(line, {}), "combo starter 1") == Approx(componentDps(run(none, {}), "combo starter 1")));
+    CHECK(finisher({"+900% Cast Speed"}) == Approx(std::pow(1.05, 5)));   // at most 5
+    CHECK(finisher({}, 3.0) == Approx(std::pow(1.05, 3)));                // Config
+}
+
 TEST_CASE("Serpent Beam: Torrent: only the Finisher bursts, by hand and by Burst Activation (owner, 2026-12-08)") {
     auto run = [](std::initializer_list<const char*> ring, bool medium = false) {
         nlohmann::json build = attackBuild(false, false);

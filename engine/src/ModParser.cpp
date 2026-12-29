@@ -531,6 +531,7 @@ static std::optional<std::string> minionLine(const std::string& s) {
     static const Re kProjectileSpeed = re(R"(^([+-]?[\d.]+% )minion (projectile speed)$)");
     static const Re kMinionConvert = re(R"(^(converts [\d.]+% of )minion (\w+ damage to \w+ damage)((?: and adds .+ as \w+ damage)?)(?: for minions)?$)");
     std::smatch m;
+    if (s.starts_with("while the buff is active, ") && s.find("command the summoner has") != std::string::npos) return std::nullopt;   // Focus Fire: read whole
     if (rxMatch(s, m, kMinionConvert)) return m[1].str() + m[2].str() + m[3].str();
     // Banishment: Provision: affected while an Elixir is up. Vortex Heart: the full value, as your own line of this wording.
     static const Re kElixirMinions = re(R"(^(.+ additional damage) for minions affected by elixir effect$)");

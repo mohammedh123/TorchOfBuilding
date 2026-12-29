@@ -549,6 +549,7 @@ struct CalcContext {
     std::vector<double> perSecond;
     std::vector<double> speeds;
     std::vector<double> magusCycle;
+    double beamCoefficientBuff{};   // darkGateBuff: Shriek's part of a later beam's Shotgun coefficient, by its uptime
     double overloadUp{};          // troopOverload: the share of the time Overload is up
     double overloadShare = 0.0;   // ... with or without a speed bonus, for the Minions' own defences
     double overloadSpeed{};       // troopOverload: its increased speed while up (averaged into troopDb as overloadUp x it)
@@ -577,6 +578,7 @@ struct CalcContext {
     void troopUses();
     void recentlySummoned();
     void troopOverload();
+    void darkGateBuff();
     double machinesJoy(double cooldown, double lasts);
     void troopRotation();
     void minionSpellBurst();
@@ -591,6 +593,7 @@ struct CalcContext {
     std::vector<std::string> troopSheetAttributes();
     double useHits(const MainSkill::MinionSkill& ms);
     double useRolls(const MainSkill::MinionSkill& ms);
+    double minionBeams(const MainSkill::MinionSkill& ms);
     EvalContext skillCtx(const MainSkill::MinionSkill& ms);
     void rotate(bool report);
     double mainStatFactor(const MainSkill::MinionSkill& ms);

@@ -252,15 +252,17 @@ std::vector<double> radianceSeries(double cycle, double duration, double falloff
 
 } // namespace
 
-std::vector<std::pair<double, double>> settledCommandOverload(const SkillDpsResult& r, double seconds) {
+std::vector<SettledFrame> settledCommandOverload(const SkillDpsResult& r, double seconds) {
     if (!r.command) return {};
     const auto frames = static_cast<std::size_t>(seconds * kFps);
     const HandTimes hand = handSchedule(r.handCasts, -kSettleSeconds, seconds, nullptr);
     const std::vector<double> command = commandSeries(*r.command, frames, false, 0.0, hand);
-    std::vector<double> overload(frames, 0.0);
+    std::vector<double> overload(frames, 0.0), darkGate(frames, 0.0);
     if (r.overload && !r.overload->casts.empty()) overload = overloadSeries(*r.overload, frames, false, kSettleSeconds, 0.0, hand);
-    std::vector<std::pair<double, double>> out(frames);
-    for (std::size_t f = 0; f < frames; ++f) out[f] = {command[f], overload[f]};
+    if (r.darkGateBuff) darkGate = overloadSeries(*r.darkGateBuff, frames, false, kSettleSeconds, 0.0, hand);
+    std::vector<SettledFrame> out(frames);
+    for (std::size_t f = 0; f < frames; ++f)
+        out[f] = {command[f], static_cast<int>(std::lround(overload[f])), static_cast<int>(std::lround(darkGate[f]))};
     return out;
 }
 
@@ -414,8 +416,10 @@ ChanceRun::ChanceRun(const DummyPlan& plan, std::size_t frames, std::mt19937_64&
             live_.push_back(std::move(s));
             continue;
         }
-        // A hand-cast buff skill's state: up from each of its casts.
-        if (const std::vector<double>* casts = c.event.empty() && c.onOff ? handTimesOf(hand, c.label) : nullptr) {
+        // A hand-cast buff skill's state, or one its casts give (Dark Gate's support buff): up from each of its casts.
+        const std::vector<double>* casts = c.event.empty() && c.onOff ? handTimesOf(hand, c.label) : nullptr;
+        if (!casts && c.event.empty() && c.onOff) casts = handTimesOf(hand, c.stream);
+        if (casts) {
             for (double t : *casts)
                 if (t < 0.0) proc(s, t);
                 else s.ahead.push_back(t);

@@ -3811,7 +3811,7 @@
 {"in":"The supported skill's Projectiles are guaranteed to aim at enemies","inert":true,"ok":true}
 {"in":"The supported skill's Projectiles will aim at different targets in front of you","inert":true,"ok":true}
 {"in":"The target takes +12% additional Spell Damage when this skill hits","mods":[{"requiredTags":2,"stat":"DamageTaken","type":"Additional","value":12.0}],"ok":true}
-{"in":"The time before Combo Sequence resets is fixed at 0.3s","inert":true,"ok":true}
+{"in":"The time before Combo Sequence resets is fixed at 0.3s","mods":[{"stat":"ComboSequenceReset","type":"Base","value":0.3}],"ok":true}
 {"in":"There can be up to 10 undetonated bombs at the same time. Exceeding the limit will detonate the bomb that landed first","mods":[{"stat":"MaxBombs","type":"Base","value":10.0}],"ok":true}
 {"in":"There is a +60% chance to inflict Weaken when the supported skill deals damage","mods":[{"stat":"InflictWeaken","type":"Flag","value":1.0}],"ok":true}
 {"in":"There is a 100% chance to gain 1 Torture Instrument refresh count(s) during the Warden's Duty phase","inert":true,"ok":true}

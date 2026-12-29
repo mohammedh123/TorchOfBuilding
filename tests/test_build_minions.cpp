@@ -1,6 +1,7 @@
 // Build tests: Synthetic Troops, Modules, Spirit Magi and the follower.
 #include "build_fixtures.h"
 
+#include "tob/Dummy.h"
 #include "tob/MinionDefence.h"
 
 #include <optional>
@@ -325,9 +326,10 @@ TEST_CASE("Synthetic Troops, set 4: recasts and resummons, Pyromania, Destructiv
     const BuildState phantom = loadBuild(data, troopBuild("Summon Grim Phantom"));
     const double cannon = 0.2 * 1.57, beam = 0.8 * 1.25 * 0.46;
     CHECK(calculateMainSkillDps(phantom).dps == Approx(phantom.main.minions.troops * 300 * fire * crit * (cannon + beam)));
-    // "For every 1 Beam(s), this skill +21.5% additional damage": the phantoms' +2 Beams make it +43%.
+    // "For every 1 Beam(s), this skill +21.5% additional damage": the phantoms' +2 Beams make it +43%, and add 2
+    // beams to High Energy Beam, each at 30% (owner, 2026-12-29).
     CHECK(dps(troopBuild("Summon Grim Phantom", {"+2 Beams for minions summoned by this skill"})) ==
-          Approx(phantom.main.minions.troops * 300 * fire * crit * (cannon * 1.43 + beam)));
+          Approx(phantom.main.minions.troops * 300 * fire * crit * (cannon * 1.43 + beam * 1.6)));
 
     // Without a recast the troops stay: Ratlin Stormer Captains use Blitz Strike every 8 s (set 2).
     const double hammerHit = 0.64 * (1 + 2 * 0.36);
@@ -1242,6 +1244,96 @@ TEST_CASE("Troop supports naming one of the troop's skills: Glare, Spur and Dead
     CHECK(run("Summon Machine Guard", silence, 0.0, true) / run("Summon Machine Guard", none, 0.0, true) == Approx(1.5));
 }
 
+TEST_CASE("Clustering Sand: +50% additional damage while the Rock Magus' Empower Skill lasts (2026-12-29)") {
+    auto dps = [](const char* line, double enemies) {
+        nlohmann::json skill = {{"name", "Summon Rock Magus"}, {"level", 20}, {"supports", {nullptr, nullptr, nullptr, nullptr, nullptr}}};
+        skill["supports"][2] = {{"name", "Summon Rock Magus: Clustering Sand (Magnificent)"}, {"stars", 1}, {"lines", {line}}};
+        const nlohmann::json build = {{"name", "magus"}, {"items", nlohmann::json::array()}, {"skills", {{"main", "Summon Rock Magus"}, {"active", {skill}}}},
+                                      {"config", {{"vars", {{"enemy count", enemies}}}}}};
+        return calculateMainSkillDps(loadBuild(gameData(), build)).dps;
+    };
+    const char* none = "+0% additional damage for Minions summoned by the supported skill";
+    // Gold Rush's own +6% an enemy, up the same share of the time, tells that share.
+    const double a = dps(none, 5.0) / dps(none, 1.0), up = (a - 1.0) / (0.30 - 0.06 * a);
+    REQUIRE(up > 0.2);
+    REQUIRE(up < 1.0);
+    CHECK(dps("+50% additional damage while the Empower Skill of Minions summoned by the supported skill lasts", 5.0) / dps(none, 5.0) == Approx(1.0 + 0.5 * up));
+}
+
+TEST_CASE("Focus Fire and Shriek: a buff on the troops for 2 s after each Dark Gate (2026-12-29)") {
+    auto make = [](const char* troop, bool gate, bool support, const nlohmann::json& vars) {
+        nlohmann::json skill = {{"name", troop}, {"level", 20}, {"supports", {nullptr, nullptr, nullptr, nullptr, nullptr}}};
+        const bool tank = std::string(troop) == "Summon Spider Tank";
+        nlohmann::json lines = {"When casting Dark Gate, Minions summoned by the supported skill gain a buff for 2 s"};
+        if (tank) {
+            lines.push_back("While the buff is active, 0.5% additional Attack Speed for Minions summoned by the supported skill for every 1 Command the "
+                            "summoner has, stacking up to 50 time(s)");
+            lines.push_back("While the buff is active, 0.80% additional damage for Minions summoned by the supported skill for every 1 Command the "
+                            "summoner has, stacking up to 50 time(s)");
+        } else {
+            lines.push_back("While the buff is active, +15 base damage coefficient for subsequent effects of Shotgun Effect for High Energy Beam of "
+                            "Minions summoned by the supported skill");
+            lines.push_back("While the buff is active, +23 additional damage for Minions summoned by the supported skill");
+        }
+        if (!support) lines = {"+0% additional damage for Minions summoned by the supported skill"};
+        skill["supports"][4] = {{"name", std::string(troop) + (tank ? ": Focus Fire (Noble)" : ": Shriek (Noble)")}, {"stars", 1}, {"lines", lines}};
+        nlohmann::json build = {{"name", "troops"}, {"items", nlohmann::json::array()}, {"skills", {{"main", troop}, {"active", {skill}}}}};
+        if (gate) build["skills"]["active"].push_back({{"name", "Dark Gate"}, {"level", 20}, {"supports", nlohmann::json::array()}});
+        build["config"]["vars"] = vars;
+        return build;
+    };
+    auto dps = [&](const char* troop, bool gate, bool support, const nlohmann::json& vars) {
+        return calculateMainSkillDps(loadBuild(gameData(), make(troop, gate, support, vars))).dps;
+    };
+    const char *tank = "Summon Spider Tank", *phantom = "Summon Grim Phantom";
+    const nlohmann::json none = nlohmann::json::object(), sixty = {{"command", 60}};
+    // Without Dark Gate, nothing.
+    CHECK(dps(tank, false, true, sixty) == Approx(dps(tank, false, false, sixty)));
+    CHECK(dps(phantom, false, true, sixty) == Approx(dps(phantom, false, false, sixty)));
+    // Shriek: +23% for 2 s of every 5.
+    CHECK(dps(phantom, true, true, sixty) / dps(phantom, true, false, sixty) == Approx(1.0 + 0.23 * 2 / 5));
+    // Focus Fire stops at 50 Command: +40% damage and +25% Attack Speed (Aimed Shot 1.43 a second, 11 ticks of 1/15 s; 1.79, 9).
+    const double fire = 1.4 * 11 / 9;
+    const double down = dps(tank, true, true, {{"command", 60}, {"dark gate buff up", 0}});   // Config holds it down or up
+    CHECK(dps(tank, true, true, {{"command", 60}, {"dark gate buff up", 1}}) / down == Approx(fire));
+    CHECK(dps(tank, true, true, sixty) / down == Approx(1.0 + (fire - 1.0) * 2 / 5));
+
+    // Shriek's +15 on a later beam's coefficient, with a weapon's 2 Beams by Isomorphic Arms: 1.9 hits in place of 1.6.
+    auto beams = [&](double up) {
+        nlohmann::json build = make(phantom, true, true, {{"command", 60}, {"dark gate buff up", up}, {"troop skill casts per second", 0}});
+        build["items"] = {{{"slot", "Main Hand"}, {"name", "Test Wand"}, {"type", "Wand"},
+                           {"lines", {"1 - 1 Physical Damage", "500 Critical Strike Rating", "1.5 Attack Speed", "+2 Beams"}}},
+                          {{"slot", "Belt"}, {"name", "Test Belt"}, {"lines", {"Minions gain the Main-Hand Weapon's bonuses."}}}};
+        return calculateMainSkillDps(loadBuild(gameData(), build)).dps;
+    };
+    // Destructive Light Cannon is not cast here (Config: no casts).
+    CHECK(beams(1.0) / beams(0.0) == Approx(1.23 * 1.9 / 1.6));
+
+    // Through the fight it comes with Dark Gate's Command, so it is worth more than its share of the time.
+    const double plain = dps(phantom, true, false, none), with = dps(phantom, true, true, none);
+    CHECK(with / plain > 1.0 + 0.23 * 2 / 5);
+    CHECK(with / plain < 1.23);
+
+    // The Dummy: a row of its own, 2 s from each cast, and its runs average the app's DPS.
+    const nlohmann::json build = make(phantom, true, true, none);
+    const SkillDpsResult r = calculateMainSkillDps(loadBuild(gameData(), build));
+    REQUIRE(r.darkGateBuff);
+    DummySettings s;
+    s.seconds = 60.0;
+    s.runs = 1;
+    DummyPlan cold = preBuffedPlan({r});
+    cold.coldStart = true;
+    addChanceStates(cold, gameData(), build);
+    const DummyRun run = simulateDummyRun(cold, s, 0);
+    const auto row = std::ranges::find(run.tracks, std::string("Dark Gate's support buff"), &DummyTrack::name);
+    REQUIRE(row != run.tracks.end());
+    CHECK(row->uptime(60.0) == Approx(2.0 / 5).margin(0.02));
+    DummyPlan pre = preBuffedPlan({r});
+    addChanceStates(pre, gameData(), build);
+    s.runs = 30;
+    CHECK(simulateDummy(pre, s).span.mean == Approx(r.dps).epsilon(0.02));
+}
+
 namespace {
 // `skill` (at Lv. 20) with ring lines, Config vars and other active skills, on the attack fixture's axe.
 SkillDpsResult minionRun(const char* skill, std::initializer_list<const char*> ring, const nlohmann::json& vars = nlohmann::json::object(),
@@ -1613,6 +1705,10 @@ TEST_CASE("Isomorphic Arms: Minions gain the main-hand weapon's damage and affix
     CHECK(fire == Approx(with("Summon Fire Magus", "Main Hand", base, {}) * 1.5));
     CHECK(with("Summon Fire Magus", "Main Hand", base, {arms, "+50% additional Minion Fire Damage"}) == Approx(fire * 1.5));
     CHECK(with("Summon Fire Magus", "Main Hand", {"100 - 200 Fire Damage", "500 Critical Strike Rating", "1.5 Attack Speed"}, {arms}) == Approx(fire));
+    // "+N Beams" on the weapon reach the Minion with the talent; your own do not (owner, 2026-12-29).
+    CHECK(with("Summon Grim Phantom", "Main Hand", and_({"+2 Beams"}), {arms}) > with("Summon Grim Phantom", "Main Hand", base, {arms}) * 1.4);
+    CHECK(with("Summon Grim Phantom", "Main Hand", and_({"+2 Beams"}), {}) == Approx(none));
+    CHECK(with("Summon Grim Phantom", "Main Hand", base, {arms, "+2 Beams"}) == Approx(with("Summon Grim Phantom", "Main Hand", base, {arms})));
     // Affixes keep their tags.
     const double armed = with("Summon Grim Phantom", "Main Hand", base, {arms});
     CHECK(armed == Approx(none * 1.5));

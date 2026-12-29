@@ -88,7 +88,7 @@ bool isModelledStat(std::string_view stat) {
         "AshEvery", "CannotCrit", "Constellation", "GashPerTerraCharge", "ComboPointOnFinisherCrit", "ArenaSource", "RenownSource", "LacerationSource", "LacerationEffectPerTrauma", "MomentumDamage", "ObliterateInterval", "DeteriorationNeedsObliterate", "DeteriorationTicks", "WindfieldDuration", "StormSource", "StormEffectPerUse", "SaintsConversion", "SaintsDamage", "SaintsLevelPerResistance", "ElementalLevelsNoBonus", "Extremity", "MultistrikeGainAs", "MaxAfflictionHitDamage", "ExtraAura", "FervorSource", "FervorRatingGain", "FervorEffect", "AgilityBlessingSource", "MaxAgilityBlessing", "BlurSource", "BlurEffect", "KnockbackDistance", "BaseMaxChanneledStacks", "MaxChanneledStacks", "MinChanneledStacks", "DemolisherInterval", "DemolisherRestorationSpeed", "PummelDemolisherDamage", "SteepStrikeChance", "NoSteepStrikeChance", "NoSteepStrike", "SteepStrikeDamage", "SweepSlashDamage", "SteepStrikeDamagePerChance", "MultistrikeIncrementPerSteepChance", "SteepEveryMultistrikes", "SkillArea", "SkillAreaToSteepStrike", "SteepStrikeAttemptOnFrozen", "SolarRing", "ShotgunFalloff", "ShotgunGranted", "ShotgunSubsequent", "WeaponBaseDamage", "HandAddedMin", "HandAddedMax", "HandAttackSpeed", "TerraChargeMax", "TerraChargeOnCast", "TerraTickAffliction", "TerraChargeSpeed", "TerraChargeBonus", "TerraChargeFromSpellBurst", "TerraDurationFromCritRating", "TerraRecastReap", "CrimsonShadePer", "CrimsonShadeMax", "CrimsonShadeDamage", "DanceStep", "TerraMedium", "CrimsonTide", "TerraCurse", "BarrageWaveInterval", "InflictMark", "InflictMarkOnCrit", "MarkEffect", "ProjectileSpeedToDamage", "ShadowQuantity", "ShadowDamage", "SkillBuffMaxStacks", "OwnProjectileQuantity", "RecourseBonus", "RecourseHits",
         "MirageInterval", "Ferocity", "MobilityShadowTriggers", "ProjectileSpeedDamageShare", "FervorExtraEffect", "SkillBuffReplaced", "ShadowHitAttackSpeed", "BlurRegainAfterLoss", "BlurRefreshInterval", "BlurEndDamage",
         "InflictIntimidated", "IntimidatingEffect", "LuckyDamage", "VeryLuckyDamage", "OffHandMerge", "ReplaceMainSkill", "SupportMainSkill", "HitDamageTaken", "DotDamageTaken", "AilmentDoubleChance", "AilmentDamageOnCrit", "ElementalPenToErosion", "MainHandToSpells", "MainHandCritToSpells", "AilmentDamagePerChance", "BlessingEffect", "WarcryInstant", "AfflictionExtraTaken", "AfflictionInitial", "AfflictionToFireHit", "TriggeredSkill", "MaxCurses", "MysticSpread", "CastSpeedToBurstCharge", "ElixirEffect", "ElixirDuration", "ElixirChargingProgress", "ElixirEffectFromLife", "ScentBottleSlot", "PreparesSkill", "PreparedEffectShare", "PrepareInterval", "MaxDamage", "MinDamage", "GainAs",
-        "ComboFinisherAmplification", "ComboPointsPerStarter", "ComboFinisherCharges", "MaxEnergy", "ClonesPerEnemy", "ClonesPerEnemyMax",
+        "ComboFinisherAmplification", "ComboPointsPerStarter", "ComboFinisherCharges", "ComboSequenceReset", "MaxEnergy", "ClonesPerEnemy", "ClonesPerEnemyMax",
         "SteepStrikeAfterMoving", "SteepTriggerPerExcess", "SteepTriggerDamage", "SteepTriggerArea", "BladesAtOnce", "MaxBladesPerQuantity", "MaxBladesFromQuantity",
         "WarcryEffectPerCastBuff", "MirroredShadeInterval", "FervorDistanceDamage", "FireTorrentsPerArea", "AshPerHitAtJumps", "AshExtraDetonations", "AshExplosionsPerQuantity", "ForkCountLucky", "LandsDispersed", "LandsTogether", "SubsequentExplosionDamage", "PulseDamage", "PulseSource", "ImpaleOnHit", "VolleyFangs", "MassiveFangWindow", "NoAutoMassiveFang", "MassiveFangDamage", "SplitQuantity", "SplitQuantityMax", "SplitExcessDamage", "SplitDoublingInterval", "InflictDebuff", "CannotSplit", "SplitPieceDamage", "SingleShell", "ExtraShells", "MaxSummonableFixed", "MaxSpiritMagiWhileOut", "MagusEmpowerDuration", "MagusTriggerInterval", "MagusTriggersUltimate", "MagusTriggerIntervalAdd", "MagusTriggerCastSpeed", "SwampMoveDotPerCharge", "SwampMoveDot", "SplatterInterval", "SplatterDamage", "StillWater", "SkillDotDamage", "JumpOffGround", "PermafrostInterval", "PermafrostDuration", "FrostTerraStacks", "TerraQuantity", "IngredientEffect", "MaxMirroredShadeStacks", "CastBuffSeconds", "CastBuffMaxStacks", "MarkTriggerOnCrit", "MarkTriggerTrueDamage", "RainfallRelease", "AttackSpeedToHitDamage", "DebuffSeconds", "DebuffHitDamageTaken", "SentryMaxCountChance", "SteepExplosionDamage", "ThunderstrikeHitsAgain", "ProjectilesReturnToSky", "ExplosionsHitProjectileTargets", "AuraEffectReceived", "DistanceCritRating", "MultistrikeAlwaysMax", "MultistrikeMaxCount", "AttackSpeedToDemolisher", "StarfallCharges", "StarfallDamage", "DotRollMin", "DotRollMax", "CurrentsMaxTargets", "CurrentsTargetBoost", "WinterBiteTaken", "ChainPerJump", "FinisherExtraBeams", "ProjectilesPerBarrageWave", "ChainsMerge", "BarrageReplenishChance",
         "EmpowerEffect", "OriginEffect", "MaxCharges", "InflictEnhancedMark", "InflictNumbedOnLightningHit",
@@ -153,7 +153,7 @@ bool isModelledStat(std::string_view stat) {
         "MergedDamagePerMagus", "WarmestPer", "WarmestPerCap", "MergingStream", "SoftStormEvery", "MagiCannotUseUltimate",
         "BlowingPer", "BlowingPerCap", "ReconjuringRegen", "SavageGrowthUses", "SavageGrowthSeconds", "SavageGrowthFrom", "SavageGrowthTo", "NurturingRegenShare", "LifeRegenPct", "LifeRegenFlat", "LifeRegenSpeed",
         "EnhancedSkillChance", "MaxSummonableMinions", "MagusEmpoweredDamage", "MagusGrowth", "ReturningProjectiles", "ReturningProjectileDamage", "ReturnChance", "StabInTheBack", "Beams", "MaxSyntheticTroops", "SyntheticTroopsFixed", "HalveSyntheticTroops", "CommandPerSecond", "MaxCommand", "CommandBurst", "TriggerEvery", "TriggerCooldown", "CastSpeedAsTriggerRecovery", "InstructionsOnCrit", "InstructionsPerChannelStack", "InstructionDamage", "RhythmMoveDamage", "MobilityAttackSpeedFalloff", "WrathfulVaultJump", "RumblingThunderCharge", "NoAttackSpeedFalloff", "NoAttackSpeedDamage", "WindWakeSource", "ComboFinisherRepeat", "ComboPointsOnStarterCrit", "ComboPointsAfterStarter1", "TroopsSummonedAtATime", "ModuleCooldownSet", "OverloadOnSummon", "OverloadWindow",
-        "OverloadGrantsDamage", "OverloadDamage", "OverloadSpeed", "OverloadFirstEffect", "OverloadOnSpawn", "TroopLifetime",
+        "OverloadGrantsDamage", "DarkGateBuffSeconds", "DarkGateBuffBeamCoefficient", "MagusWhileEmpowerDamage", "DarkGateBuffDamage", "DarkGateBuffAttackSpeed", "OverloadDamage", "OverloadSpeed", "OverloadFirstEffect", "OverloadOnSpawn", "TroopLifetime",
         "OverloadDuration", "OverloadEffect", "SpeedOnTroopDoubleDamage", "TroopDoubleDamageBecomesTriple",
         "BlurSourceReaping", "WeakenOnBlurEnd", "ScorchIgnite", "BaseProjectilesFixed", "CannotInflictWilt",
         "CannotInflictTrauma", "CannotInflictNumbed", "NoCritDamage", "NoPhysicalConversion", "NoEmpowerSkills", "SelfIgnited",
@@ -1671,37 +1671,52 @@ static std::shared_ptr<const BerserkParts> coldBerserk(const BerserkParts& held,
 // fight reaches and just below the next (Command lines step at whole values), straight lines between.
 TOB_NOINLINE static SkillDpsResult commandTimeline(const BuildState& build, SkillDpsResult r) {
     constexpr double kSeconds = 300.0, kSkip = 30.0;   // a settled fight, past the hit-dependent gains' climb
-    if (!build.command || !r.command || r.dps <= 0.0) return r;
-    const std::vector<std::pair<double, double>> frames = dummy::settledCommandOverload(r, kSeconds);
+    if (r.dps <= 0.0) return r;
+    constexpr const char* kDarkGateUp = "dark gate buff up";   // CalcContext::darkGateBuff
+    auto scaled = [&r](double k, std::string note) {
+        r.breakdown.add("Troops", std::move(note));
+        r.dps *= k;
+        r.uncappedDps *= k;
+        r.hitDps *= k;
+        return r;
+    };
+    if (!build.command || !r.command) {
+        if (!r.darkGateBuff) return r;
+        // Command held (Config): the buff's time up and down apart.
+        const double up = std::min(1.0, r.darkGateBuff->seconds / r.darkGateBuff->casts.front());
+        auto held = [&](double value) {
+            BuildState s = build;
+            s.config.vars[kDarkGateUp] = value;
+            return mainSkillDpsOnce(s).dps;
+        };
+        const double k = (up * held(1.0) + (1.0 - up) * held(0.0)) / r.dps;
+        return scaled(k, std::format("Dark Gate's support buff up and down apart: x{:.4f} on the build at its average", k));
+    }
+    const std::vector<dummy::SettledFrame> frames = dummy::settledCommandOverload(r, kSeconds);
     const auto from = static_cast<std::size_t>(kSkip * constants::kFramesPerSecond);
     if (frames.size() <= from) return r;
-    const bool overloadMoves = r.overload.has_value();
-    std::map<std::pair<int, double>, double> at;
-    auto dpsAt = [&](int overload, double command) {
-        const auto key = std::pair{overload, command};
+    const bool overloadMoves = r.overload.has_value(), darkGateMoves = r.darkGateBuff.has_value();
+    std::map<std::tuple<int, int, double>, double> at;
+    auto dpsAt = [&](const dummy::SettledFrame& frame, double command) {
+        const auto key = std::tuple{frame.overload, frame.darkGate, command};
         if (const auto it = at.find(key); it != at.end()) return it->second;
         BuildState s = build;
         s.config.vars["command"] = command;
-        if (overloadMoves) s.config.vars["overload up"] = overload;
+        if (overloadMoves) s.config.vars["overload up"] = frame.overload;
+        if (darkGateMoves) s.config.vars[kDarkGateUp] = frame.darkGate;
         return at[key] = mainSkillDpsOnce(s).dps;
     };
     constexpr double kBelow = 1e-3;
     double sum = 0.0;
     for (std::size_t f = from; f < frames.size(); ++f) {
-        const auto [command, overloadValue] = frames[f];
-        const int overload = static_cast<int>(std::lround(overloadValue));
-        const double whole = std::floor(command + 1e-9);
-        const double low = dpsAt(overload, whole), high = dpsAt(overload, whole + 1.0 - kBelow);
-        sum += low + (high - low) * std::clamp((command - whole) / (1.0 - kBelow), 0.0, 1.0);
+        const double whole = std::floor(frames[f].command + 1e-9);
+        const double low = dpsAt(frames[f], whole), high = dpsAt(frames[f], whole + 1.0 - kBelow);
+        sum += low + (high - low) * std::clamp((frames[f].command - whole) / (1.0 - kBelow), 0.0, 1.0);
     }
     const double average = sum / static_cast<double>(frames.size() - from);
     const double k = average / r.dps;
-    r.breakdown.add("Troops", std::format("Command and Overload through the fight: x{:.4f} on the build at their averages "
-                                          "({} calculations)", k, at.size()));
-    r.dps *= k;
-    r.uncappedDps *= k;
-    r.hitDps *= k;
-    return r;
+    return scaled(k, std::format("Command and Overload through the fight: x{:.4f} on the build at their averages "
+                                 "({} calculations)", k, at.size()));
 }
 
 static SkillDpsResult mainSkillDpsCycled(const BuildState& build);
@@ -2268,6 +2283,29 @@ static SkillDpsResult mainSkillDpsAt(const BuildState& build);
 // consumes them all, x(1 + Combo Finisher Amplification x points). Twin Blaze's Fire Snake recasts the Finisher (a
 // repeat, as Soaring's) and Barrage's extra beams hit the dummy in full, the Snake's recast firing them too (owner).
 // ASSUMED: each stage hits the dummy once (Starter 2's refractions and Serpent Bind's spread need other enemies).
+// "+N Combo Finisher charge" casts the Finisher N more times with the same points, as in the attack Combos.
+// Cast by Tangles (owner's four clips, 2026-12-29): all Tangles move one combo on, a stage a cast, and the Finisher takes no
+// longer than a Starter: its -33% additional Cast Speed does not reach them (76 video frames a combo, 26 a cast).
+// "The time before Combo Sequence resets is fixed at 0.3s" (Dual Kismet: Peerless): a Tangle's cast that comes later than that
+// starts over, so a lone Tangle at 2.37 casts/s cast nothing but Starter 1; without the line no cast came too late.
+// ASSUMED: the Tangles' casts are spaced evenly (two that fall close together lose the combo as well), and the line does
+// nothing to a combo cast by hand.
+constexpr double kComboResetSlack = 0.08;   // s: casts 22 video frames apart kept the 0.3 s combo, 25.3 did not
+
+// The stage's lines about Cast Speed do not count for a Tangle.
+static void dropFinisherCastSpeed(BuildState& b) {
+    for (Mod& m : b.mods.mutableMods())
+        if (m.stat == "CastSpeed" && std::ranges::any_of(m.conditions, [](const auto& c) { return c.flag == "combo finisher"; })) m.value = 0.0;
+}
+
+// Only Starter 1, over and over: a lone Tangle too slow for the fixed reset.
+static SkillDpsResult lostCombo(const SkillDpsResult& starter, const std::string& name, double bound, double gap, double reset) {
+    SkillDpsResult out = mixResults({{1.0, bound, &starter}});
+    out.components = {{name, out.dps, true}};
+    out.breakdown.add("Combo", std::format("The Tangles cast every {:.3f} s and the combo resets after {:g} s: only {} is cast", gap, reset, name));
+    return out;
+}
+
 // Serpent Bind (tlidb hover, "+30% additional damage taken from this skill for 2s"), from Starter 1: on every stage that lands
 // within its 2 s. ASSUMED: Starter 1's own hit has the last combo's, and each stage lands as its cast ends.
 static std::vector<double> serpentBind(const std::vector<double>& times, double cycle) {
@@ -2302,11 +2340,13 @@ struct FinisherBursts {
     double multiplier = 1.0;   // the Finisher's damage a cycle over one plain cast
     double every = 1.0;        // Finishers a burst
     double casts = 0.0, scale = 1.0, recharge = 0.0;
+    double finishers = 1.0;    // Finisher casts a cycle
 };
 
-TOB_NOINLINE static FinisherBursts finisherBursts(const BuildState& finisher, double cycle, double finisherTime, int starters) {
+TOB_NOINLINE static FinisherBursts finisherBursts(const BuildState& finisher, double cycle, double finisherTime, int starters, int charges) {
     FinisherBursts out;
     out.cycle = cycle;
+    out.finishers = charges;
     BuildState probe = finisher;
     probe.mods.add(calc::builtin("CanActivateSpellBurst", ModType::Flag, 1.0, "The Combo Finisher can burst"));
     const SkillDpsResult p = mainSkillDpsOnce(probe);
@@ -2315,16 +2355,44 @@ TOB_NOINLINE static FinisherBursts finisherBursts(const BuildState& finisher, do
     out.scale = p.spellBurstScale;
     out.recharge = p.spellBurstRecharge;
     if (finisher.main.triggerCanBurst) {
-        out.cycle = p.spellBurstRecharge + starters / 30.0;
+        // ASSUMED: an extra Finisher charge is a burst of its own, at the next full Spell Burst.
+        out.cycle = charges * p.spellBurstRecharge + starters / 30.0;
         out.multiplier = out.casts * out.scale;
+        out.every = 1.0 / charges;
+        out.finishers = charges * out.casts;
     } else {
         // Charging starts again at the burst, which holds the next Starter back by a Finisher cast time; the first
         // Finisher after a full charge bursts.
         out.every = std::max(1.0, std::ceil((p.spellBurstRecharge - finisherTime) / cycle - 1e-9));
-        out.multiplier = (out.every - 1.0 + out.casts * out.scale) / out.every;
+        // ASSUMED: of a combo's Finisher charges one bursts, the others are plain casts.
+        out.multiplier = (charges - 1.0 + (out.every - 1.0 + out.casts * out.scale) / out.every) / charges;
+        out.finishers = charges - 1.0 + (out.every - 1.0 + out.casts) / out.every;
         out.cycle = cycle + finisherTime / out.every;
     }
     return out;
+}
+
+// Serpent Beam: Inferno: "+5% additional Hit Damage for Combo Finishers for each time the supported skill casts a Combo Finisher
+// recently. Stacks up to 5 time(s) (multiplies)": the Finisher worked out at the Finishers of the last 4 s, a count between two whole
+// ones at each for its share of the time. Config sets the count. ASSUMED: every Tangle's Finishers and those by Spell Burst count; Twin
+// Blaze's Fire Snake's do not (the skill does not cast them).
+constexpr const char* kFinishersRecently = "time the supported skill casts a combo finisher recently";
+
+static bool readsRecentFinishers(const BuildState& build) {
+    return !build.config.var(kFinishersRecently) &&
+           std::ranges::any_of(build.mods.mods(), [](const Mod& m) { return m.per && m.per->var == kFinishersRecently; });
+}
+
+TOB_NOINLINE static SkillDpsResult withRecentFinishers(BuildState finisher, double perSecond) {
+    const double count = perSecond * constants::kRecentlySeconds, whole = std::floor(count + 1e-9), part = std::max(0.0, count - whole);
+    auto at = [&](double n) {
+        finisher.config.vars[kFinishersRecently] = n;
+        return mainSkillDpsOnce(finisher);
+    };
+    SkillDpsResult r = at(whole);
+    if (part > 1e-9) blendResults(r, at(whole + 1.0), part);
+    r.breakdown.add("Combo", std::format("Combo Finishers cast in the last 4 s: {:.3g}", count));
+    return r;
 }
 
 TOB_NOINLINE static SkillDpsResult spellCombo(const BuildState& build) {
@@ -2339,8 +2407,12 @@ TOB_NOINLINE static SkillDpsResult spellCombo(const BuildState& build) {
     const double points = starters * (1.0 + build.mods.sum(ModType::Base, {"ComboPointsPerStarter"}, ctx));
     std::vector<SkillDpsResult> results;
     std::vector<double> times, factors;
-    std::optional<BuildState> burstingFinisher;
+    std::optional<BuildState> burstingFinisher, countedFinisher;
     std::size_t finisherAt = 0;
+    const bool tangled = build.main.spellTangle || build.main.clockworkCore;
+    const double reset = build.mods.sum(ModType::Base, {"ComboSequenceReset"}, ctx);
+    int charges = 1 + std::max(0, static_cast<int>(build.mods.sum(ModType::Base, {"ComboFinisherCharges"}, ctx)));
+    if (build.main.triggerCanBurst && reset > 0.0) charges = 1;   // a full Spell Burst takes longer: the combo has reset by then
     for (const MainSkill::SpellPart* p : stages) {
         const bool starter = p->name.starts_with("combo starter");
         BuildState b = build;
@@ -2351,36 +2423,46 @@ TOB_NOINLINE static SkillDpsResult spellCombo(const BuildState& build) {
         b.main.baseMin = p->min;
         b.main.baseMax = p->max;
         double factor = 1.0;
+        if (tangled) dropFinisherCastSpeed(b);
         if (!starter) {
             const EvalContext fctx{b.main.tags, 0, &b.config, b.main.name, nullptr};
             if (const double amp = b.mods.sum(ModType::Base, {"ComboFinisherAmplification"}, fctx) * points; amp != 0.0)
                 b.mods.add(calc::builtin("HitDamage", ModType::Additional, amp, "Combo Finisher Amplification"));
             factor = (1.0 + b.mods.sum(ModType::Base, {"ComboFinisherRepeat"}, fctx)) *
                      (1.0 + std::max(0.0, b.mods.sum(ModType::Base, {"FinisherExtraBeams"}, fctx)) / 100.0);
-            if (b.mods.flag("FinisherCanBurst", fctx)) {
-                burstingFinisher = b;
-                finisherAt = results.size();
-            }
+            finisherAt = results.size();
+            if (b.mods.flag("FinisherCanBurst", fctx)) burstingFinisher = b;
+            if (readsRecentFinishers(b)) countedFinisher = b;
         }
         results.push_back(mainSkillDpsOnce(b));
         times.push_back(results.back().castsPerSecond > 0.0 ? 1.0 / results.back().castsPerSecond : 0.0);
         factors.push_back(factor);
     }
-    double total = 0.0;
+    double total = (charges - 1.0) * times[finisherAt];
     for (double t : times) total += t;
     if (total <= 0.0) return results.front();
+    const double tangles = tangled ? std::max(1.0, results.front().tangles) : 1.0;
+    const bool bind = build.mods.flag("SerpentBind", ctx);
+    if (const double gap = times.front() / tangles; tangled && reset > 0.0 && gap > reset + kComboResetSlack)
+        return lostCombo(results.front(), stages.front()->name, bind ? serpentBind({gap}, gap).front() : 1.0, gap, reset);
     FinisherBursts bursts;
     bursts.cycle = total;
+    bursts.finishers = charges;
     if (burstingFinisher) {
-        bursts = finisherBursts(*burstingFinisher, total, times[finisherAt], starters);
+        bursts = finisherBursts(*burstingFinisher, total, times[finisherAt], starters, charges);
         factors[finisherAt] *= bursts.multiplier;
     }
-    if (build.mods.flag("SerpentBind", ctx)) {
-        const std::vector<double> bound = serpentBind(times, bursts.cycle);
+    if (countedFinisher)
+        results[finisherAt] = withRecentFinishers(std::move(*countedFinisher), bursts.finishers / bursts.cycle * results[finisherAt].tangles);
+    if (bind) {
+        std::vector<double> apart = times;
+        for (double& t : apart) t /= tangles;
+        const std::vector<double> bound = serpentBind(apart, bursts.cycle / tangles);
         for (std::size_t i = 0; i < factors.size(); ++i) factors[i] *= bound[i];
     }
     std::vector<MixPart> parts;
-    for (std::size_t i = 0; i < results.size(); ++i) parts.push_back({times[i] / bursts.cycle, factors[i], &results[i]});
+    auto share = [&](std::size_t i) { return (i == finisherAt ? charges : 1) * times[i] / bursts.cycle; };
+    for (std::size_t i = 0; i < results.size(); ++i) parts.push_back({share(i), factors[i], &results[i]});
     SkillDpsResult out = mixResults(parts);
     out.spellBurstsPerSecond = 0.0;
     out.castsPerBurst = 0.0;
@@ -2395,7 +2477,7 @@ TOB_NOINLINE static SkillDpsResult spellCombo(const BuildState& build) {
     }
     out.components.clear();
     for (std::size_t i = 0; i < results.size(); ++i) {
-        const double dps = times[i] / bursts.cycle * factors[i] * results[i].dps;
+        const double dps = share(i) * factors[i] * results[i].dps;
         out.components.push_back({stages[i]->name, dps, true});
         out.breakdown.add("Combo", std::format("{}: {:.3f} s, {:.4g} per cast x{:g}{} -> {:.4g} DPS", stages[i]->name, times[i],
                                                results[i].averageHit * results[i].hitsPerCast, factors[i],

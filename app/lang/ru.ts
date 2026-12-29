@@ -2624,6 +2624,10 @@
         <source>Projectile Amplification stacks</source>
         <translation type="unfinished">Слои баффа снаряда</translation>
     </message>
+    <message>
+        <source>Dark Gate&apos;s support buff (0 down, 1 up)</source>
+        <translation type="unfinished">Бафф поддержки от Темных врат (0 нет, 1 есть)</translation>
+    </message>
 </context>
 <context>
     <name>CraftDialog</name>
@@ -7811,6 +7815,30 @@ The App Prediction line stays the app&apos;s DPS.</source>
     <message>
         <source>Barrier: (%1 from Life + %2 from Energy Shield + %3 from Armor) %4 %5 = %6</source>
         <translation>Барьер: (%1 от жизни + %2 от энергощита + %3 от брони) %4 %5 = %6</translation>
+    </message>
+    <message>
+        <source>Dark Gate&apos;s support buff</source>
+        <translation type="unfinished">Бафф поддержки от Темных врат</translation>
+    </message>
+    <message>
+        <source>Buff for %1 s after each Dark Gate: up %2 of the time</source>
+        <translation type="unfinished">Бафф на %1 с после каждых Темных врат: активен %2 времени</translation>
+    </message>
+    <message>
+        <source>Buff after casting Dark Gate: none, Dark Gate is not cast</source>
+        <translation type="unfinished">Бафф после Темных врат: нет, Темные врата не применяются</translation>
+    </message>
+    <message>
+        <source>Dark Gate&apos;s support buff up and down apart: %1 on the build at its average</source>
+        <translation type="unfinished">Бафф поддержки от Темных врат отдельно с ним и без него: %1 к сборке при его среднем значении</translation>
+    </message>
+    <message>
+        <source>Combo Finishers cast in the last 4 s: %1</source>
+        <translation type="unfinished">Финалов комбо за последние 4 с: %1</translation>
+    </message>
+    <message>
+        <source>The Tangles cast every %1 s and the combo resets after %2 s: only %3 is cast</source>
+        <translation type="unfinished">Сплетения применяют навык каждые %1 с, а комбо сбрасывается через %2 с: применяется только %3</translation>
     </message>
 </context>
 <context>

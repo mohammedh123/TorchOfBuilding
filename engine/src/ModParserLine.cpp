@@ -679,7 +679,6 @@ TOB_NOINLINE bool readWholeLine(const std::string& s, ParseResult& result, const
         R"(you are cursed with a lv\. \d+ \w+|)"
         // "Fixed at" values that do nothing on one dummy.
         R"(the max flying range of projectiles after jumping is fixed at [\d.]+ ?m|)"
-        R"(the time before combo sequence resets is fixed at [\d.]+ ?s|)"
         R"(the supported skill's chain lightning jumps are fixed at 0|)"
         // Build restrictions (what can support or trigger what).
         R"(this skill cannot be triggered|this skill cannot be supported by activation medium skills\.?|)"
