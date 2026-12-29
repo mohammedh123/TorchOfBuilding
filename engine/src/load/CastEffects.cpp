@@ -6,6 +6,7 @@
 
 #include "CastAverage.h"
 #include "LoadContext.h"
+#include "tob/SkillDps.h"
 
 #include <algorithm>
 #include <cmath>
@@ -88,9 +89,11 @@ void LoadContext::barrierOnDefensive(const std::string& name, double cycle) {
 }
 
 // Guard: "Every 5 time(s) the supported skill is used, gains a Barrier if there's no Barrier. Interval: 6 s", on whichever slotted
-// Channeled Skill. ASSUMED: that skill is used at least 5 times in its interval, beside the main skill too.
+// Channeled Skill you keep channeling, beside the main skill too: each of its casts, at its Cast (or Attack) Speed, is a use (owner,
+// 2026-12-29), so one comes every N casts, at the soonest every interval. Its rate is worked out as if it were the main skill;
+// on the main skill itself the interval is taken (5 casts take longer only under 0.84 a second).
 void LoadContext::guardBarriers() {
-    static const Re kGuard(R"(the supported skill is used, gains a barrier if there's no barrier\. interval: ([\d.]+) ?s)", Re::NoCase);
+    static const Re kGuard(R"(every (\d+) times?(?:\(s\))? the supported skill is used, gains a barrier if there's no barrier\. interval: ([\d.]+) ?s)", Re::NoCase);
     for (const auto& slot : arr(skills, "active")) {
         if (!slot.is_object() || !slot.value("enabled", true)) continue;
         const std::string name = slot.value("name", "");
@@ -106,7 +109,17 @@ void LoadContext::guardBarriers() {
                 Mod wait{};
                 wait.stat = "BarrierWait";
                 wait.type = ModType::Base;
-                wait.value = std::stod(m[1].str());
+                wait.value = std::stod(m[2].str());
+                if (name != b.main.name && !skills.contains("real_main")) {   // that skill's own load does not ask again
+                    nlohmann::json other = build;
+                    other["skills"] = skills;
+                    other["skills"]["main"] = name;
+                    other["skills"]["real_main"] = b.main.name;
+                    other["skills"]["uses_only"] = true;
+                    const double casts = calculateMainSkillDps(loadBuild(data, other)).castsPerSecond;
+                    if (casts <= 0.0) continue;
+                    wait.value = std::max(wait.value, std::stod(m[1].str()) / casts);
+                }
                 wait.source = "Support: " + sup.value("name", "");
                 Mod source = wait;
                 source.stat = "BarrierSource";

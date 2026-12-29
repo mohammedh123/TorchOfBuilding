@@ -39,7 +39,7 @@ double BarrierGains::every(double stands) const {
     }
 }
 
-// ASSUMED: metres moved count on under a Barrier; a chance is that share of the times, evenly spread; Boor's Iron Crown's interval
+// Metres moved count on under a Barrier; one that comes round while it stands is lost (owner, 2026-12-29). ASSUMED: a chance is that share of the times, evenly spread; Boor's Iron Crown's interval
 // starts when its Barrier comes; a Mobility Skill beside the main one is cast every 4 s, as for its other effects.
 BarrierGains barrierGains(const ModDB& db, const Config& cfg, const EvalContext& ctx, double damaged) {
     constexpr double kRecently = 4.0, kLeast = 1e-3;

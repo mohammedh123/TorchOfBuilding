@@ -1736,6 +1736,10 @@ TEST_CASE("Barrier sources: Guard, Defensive and Mobility Skills, defeats; Refor
     const SkillDpsResult guard = run({}, skill("Path of Flames", {"Guard"}));
     CHECK(guard.castsPerSecond == Approx(1.0 / 6.0));
     CHECK(guard.defences.barrierEvery == Approx(6.0));
+    // Every 5 casts of it, at its Cast Speed (owner, 2026-12-29): 3 a second take 1.7 s, so the interval holds; slowed to 0.6 a
+    // second they take 8.3 s.
+    CHECK(run({"-80% Cast Speed"}, skill("Path of Flames", {"Guard"})).castsPerSecond == Approx(1.0 / (5.0 / 0.6)).epsilon(0.02));
+    CHECK(run({"+100% Cast Speed"}, skill("Path of Flames", {"Guard"})).castsPerSecond == Approx(1.0 / 6.0));
     CHECK(run({}, skill("Path of Flames")).castsPerSecond == 0.0);
     const double both = run({timed}, skill("Path of Flames", {"Guard"})).castsPerSecond, one = run({timed}).castsPerSecond;
     CHECK(both > one);
