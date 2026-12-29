@@ -1,6 +1,27 @@
 TorchOfBuilding - patch notes
 =============================
 
+0.13.6-alpha
+------------
+Builds
+- Open and Save use the app's own window instead of Windows' file dialogs, which showed your Windows user name and
+  private folders to anyone watching a stream. Settings, Recent and the save messages no longer show them either.
+- It lists your builds with their hero, level and date, with a search. You can rename, copy and move builds and make
+  folders. Delete sends a build to the Recycle Bin.
+- The example builds have a place of their own there, and so do Backups: the versions that Save replaced.
+- Other folder... and Settings' Choose... still open a Windows window, which does show your folders.
+
+Barrier
+- Barrier Burst (Necklace of Firebird) counts, Spell Burst included. Calcs shows what limits it: its cooldown, how often
+  you gain a Barrier or how often you take damage.
+  It needs you to take damage: from your own gear, or set "Enemy hits you every" on the Config tab.
+- More ways of gaining a Barrier count: Guard, casting a Defensive Skill, Flying Bird's Mobility Skill line and defeats.
+- Guard gives its Barrier every 5 casts of the skill it supports, never sooner than every 6 s.
+
+Sheet
+- New Defense tab: your defences, Barrier and recovery with where each comes from, for every build. The damage rows are
+  on the Damage tab beside it, and a search looks in both.
+
 0.13.5-alpha
 ------------
 Netherrealm
