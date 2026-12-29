@@ -2,6 +2,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include <filesystem>
 #include <string>
 #include <unordered_map>
 
@@ -20,7 +21,8 @@ struct GameData {
     nlohmann::json fates;           // fates.json: Micro/Medium Fates, Kismets and Dual Kismets
 
     // Throws std::runtime_error if a required file is missing or malformed.
-    static GameData load(const std::string& dataDir);
+    // A path, not text: a folder with letters outside the PC's code page opens too (pass one made from wide text).
+    static GameData load(const std::filesystem::path& dataDir);
 
     const nlohmann::json* board(const std::string& slug) const;
     nlohmann::json newGodCores;     // slates.json's New God cores that devour (Pedigree of Gods): {name, mods}

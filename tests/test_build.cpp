@@ -397,3 +397,18 @@ TEST_CASE("Full DPS: the main skill plus the active skills marked to be included
     CHECK(ringed.parts[1].dps == Approx(other));
     CHECK(calculateMainSkillDps(loadBuild(gameData(), asMain)).dps > other);   // as the real main skill it gets them
 }
+
+// Found from a player's report (2026-12-29; its cause not confirmed): the folder's name went through as UTF-8 text, which Windows reads in the PC's code
+// page, so in a folder with other letters no game data loaded.
+TEST_CASE("Game data loads from a folder with letters of any language") {
+    namespace fs = std::filesystem;
+    const fs::path folder = fs::temp_directory_path() / fs::path(u8"tob_\u0418\u0433\u0440\u044b_\u51dd");
+    fs::create_directories(folder / "json");
+    for (const char* name : {"skills.json", "talent_boards.json", "hero_traits.json"})
+        fs::copy_file(fs::path(TOB_DATA_DIR) / "json" / name, folder / "json" / name, fs::copy_options::overwrite_existing);
+    const GameData loaded = GameData::load(folder);
+    fs::remove_all(folder);
+    CHECK(loaded.skill("Berserking Blade") != nullptr);
+    CHECK(!loaded.boards.empty());
+    CHECK_THROWS(GameData::load(folder));   // gone: said, not read as empty
+}

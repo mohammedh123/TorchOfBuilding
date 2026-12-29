@@ -155,7 +155,8 @@ void checkDownload(QWidget& w, const std::function<void(bool, const QString&)>& 
 
 // The hand-over script on a scratch install: waits for a process that has ended, copies, keeps the player's files.
 void checkSwap(const std::function<void(bool, const QString&)>& check, const QString& scratch, QStringList& lines) {
-    const QString from = QDir(scratch).filePath("swap/new"), install = QDir(scratch).filePath("swap/install");
+    const QString from = QDir(scratch).filePath(QString::fromUtf8("swap/\u0418\u0433\u0440\u044b \u51dd/new")),
+                  install = QDir(scratch).filePath(QString::fromUtf8("swap/\u0418\u0433\u0440\u044b \u51dd/install"));   // letters no one code page has
     writeFile(from + "/data/new.txt", "new");
     writeFile(from + "/data/builds/example.json", "new example");
     writeFile(install + "/data/builds/example.json", "old example");

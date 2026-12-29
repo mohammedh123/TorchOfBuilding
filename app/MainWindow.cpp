@@ -112,6 +112,7 @@
 #include <cmath>
 #include <limits>
 #include <QEvent>
+#include <filesystem>
 #include <functional>
 #include <future>
 #include <map>
@@ -707,7 +708,7 @@ static CraftData readCraftData(const QDir& json) {
 
 static DataFiles startReading(const QString& dataDir) {
     if (dataDir.isEmpty()) return {};
-    return {std::async(std::launch::async, [dir = QDir::toNativeSeparators(dataDir).toStdString()] { return GameData::load(dir); }),
+    return {std::async(std::launch::async, [dir = std::filesystem::path(dataDir.toStdWString())] { return GameData::load(dir); }),
             std::async(std::launch::async, [dir = QDir(QDir(dataDir).filePath("json"))] { return readCraftData(dir); })};
 }
 
@@ -986,7 +987,8 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
         loadGameImages(dataDir_);
         keywords::load(dataDir_, gameNames(data_, craftData_, dataDir_));
     } catch (const std::exception& e) {
-        output_->setHtml("<h2>" + tr("Could not load game data") + "</h2><p>" + html(e.what()) + "</p>");
+        dataError_ = QString::fromStdString(e.what());
+        output_->setHtml("<h2>" + tr("Could not load game data") + "</h2><p>" + dataError_.toHtmlEscaped() + "</p>");
         return;
     }
 
@@ -1351,6 +1353,11 @@ MainWindow::PartImport MainWindow::importPart(GamePart part, const std::string& 
 // stay on each tab in a banner, the tab's title marked, until dismissed.
 void MainWindow::openGameImport() {
     const QString title = tr("Import from game");
+    // Without the data every part would fail with a reason of its own that says nothing (a player's report, 2026-12-29).
+    if (!gearEditor_) {
+        QMessageBox::warning(this, title, tr("Could not load game data") + "\n\n" + dataError_);
+        return;
+    }
     QDialog dialog(this);
     dialog.setWindowTitle(title);
     auto* layout = new QVBoxLayout(&dialog);

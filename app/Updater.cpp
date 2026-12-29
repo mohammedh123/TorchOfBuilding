@@ -141,7 +141,8 @@ void unpack(QObject* context, const QString& zip, const QString& folder, const Q
                                    QFileInfo(QCoreApplication::applicationFilePath()).fileName()), {});
     });
     const QString system = qEnvironmentVariable("SystemRoot", "C:\\Windows");
-    tar->start(QDir(system).filePath("System32/tar.exe"), {"-xf", QDir::toNativeSeparators(zip), "-C", QDir::toNativeSeparators(folder)});
+    tar->setWorkingDirectory(folder);   // names no path: tar reads its arguments in the PC's code page
+    tar->start(QDir(system).filePath("System32/tar.exe"), {"-xf", QFileInfo(zip).fileName()});
 }
 
 void startHidden(const QString& script) {
@@ -241,6 +242,8 @@ QString writeSwapScript(const QString& from, const QString& install, qint64 pid,
     QString text = QString(
         "@echo off\r\n"
         "setlocal\r\n"
+        // The script is UTF-8: cmd would read a folder's other letters (a Windows user's name) in the console's code page.
+        "chcp 65001 >nul\r\n"
         "set \"LOG=%~dp0update.log\"\r\n"
         "echo Updating TorchOfBuilding in \"%2\" > \"%LOG%\"\r\n"
         // Wait for the app (process %3, %5) to close; ping as a one-second sleep (timeout needs a console).
@@ -256,7 +259,7 @@ QString writeSwapScript(const QString& from, const QString& install, qint64 pid,
         ":end\r\n"
         "endlocal\r\n").arg(src, dst, QString::number(pid), exe, image);
     QFile f(script);
-    if (f.open(QIODevice::WriteOnly | QIODevice::Truncate)) f.write(text.toLocal8Bit());
+    if (f.open(QIODevice::WriteOnly | QIODevice::Truncate)) f.write(text.toUtf8());
     return script;
 }
 

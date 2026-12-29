@@ -217,6 +217,7 @@ private:
     tob::GameData data_;
     CraftData craftData_;
     QString dataDir_;
+    QString dataError_;   // why the game data could not be read, empty when it was
     QString buildPath_;
     nlohmann::json build_;
     bool loaded_ = false;

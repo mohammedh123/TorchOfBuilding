@@ -11,10 +11,11 @@ namespace tob {
 
 namespace {
 
-nlohmann::json readJson(const std::string& path, bool required) {
+nlohmann::json readJson(const std::filesystem::path& path, bool required) {
     std::ifstream in(path, std::ios::binary);
     if (!in) {
-        if (required) throw std::runtime_error("cannot open " + path);
+        // Only the file's name (ASCII): path::string() throws on letters the code page lacks.
+        if (required) throw std::runtime_error("cannot open " + path.filename().string());
         return nlohmann::json::object();
     }
     // Read whole first: parsed from the stream it goes character by character through it.
@@ -122,40 +123,40 @@ void GameData::indexSkills() {
     skillIndexSize = skills.size();
 }
 
-GameData GameData::load(const std::string& dataDir) {
+GameData GameData::load(const std::filesystem::path& dataDir) {
     GameData d;
-    const std::string dir = dataDir + "/json/";
+    const std::filesystem::path dir = dataDir / "json";
     // skills.json is as big as the rest together, so it is read beside it.
-    auto skills = std::async(std::launch::async, [&dir] { return readJson(dir + "skills.json", true); });
-    d.boards = readJson(dir + "talent_boards.json", true);
-    d.traits = readJson(dir + "hero_traits.json", true);
-    d.alternateYouga = readJson(dir + "alternate_spacetime_youga.json", false);
-    d.keystones = readJson(dir + "keystones.json", false);
-    d.moduleAffixes = readJson(dir + "module_affixes.json", false);
-    d.minions = readJson(dir + "minions.json", false);
-    d.pactspirits = readJson(dir + "pactspirits.json", false);
-    d.fates = readJson(dir + "fates.json", false);
-    d.newGodCores = newGodTalents(readJson(dir + "slates.json", false));
-    const nlohmann::json supportRules = readJson(dir + "support_rules.json", false);
+    auto skills = std::async(std::launch::async, [&dir] { return readJson(dir / "skills.json", true); });
+    d.boards = readJson(dir / "talent_boards.json", true);
+    d.traits = readJson(dir / "hero_traits.json", true);
+    d.alternateYouga = readJson(dir / "alternate_spacetime_youga.json", false);
+    d.keystones = readJson(dir / "keystones.json", false);
+    d.moduleAffixes = readJson(dir / "module_affixes.json", false);
+    d.minions = readJson(dir / "minions.json", false);
+    d.pactspirits = readJson(dir / "pactspirits.json", false);
+    d.fates = readJson(dir / "fates.json", false);
+    d.newGodCores = newGodTalents(readJson(dir / "slates.json", false));
+    const nlohmann::json supportRules = readJson(dir / "support_rules.json", false);
     d.skills = skills.get();
     // Hand-kept cards for skills tlidb has no card for (True Flame Immolation); scraped cards win.
-    const nlohmann::json owner = readJson(dir + "skills_owner.json", false);
+    const nlohmann::json owner = readJson(dir / "skills_owner.json", false);
     if (owner.is_object() && d.skills.is_object())
         for (const auto& [name, card] : owner.items())
             if (!name.starts_with("_") && !d.skills.contains(name)) d.skills[name] = card;
     // Hand-kept game ids of each Synthetic Troop Module's variants (normal, Ultimate, Single-affix).
-    const nlohmann::json moduleIds = readJson(dir + "module_ids_owner.json", false);
+    const nlohmann::json moduleIds = readJson(dir / "module_ids_owner.json", false);
     if (moduleIds.is_object() && d.skills.is_object())
         for (const auto& [name, ids] : moduleIds.items())
             if (!name.starts_with("_") && d.skills.contains(name)) d.skills[name]["variant_ids"] = ids;
     // Hand-kept (owner, 2026-11-10): skills with no cast animation ("cast_animation": false on the card).
-    const nlohmann::json animation = readJson(dir + "cast_animation_owner.json", false);
+    const nlohmann::json animation = readJson(dir / "cast_animation_owner.json", false);
     if (animation.is_object() && d.skills.is_object())
         for (const auto& [name, has] : animation.items())
             if (!name.starts_with("_") && d.skills.contains(name) && has.is_boolean()) d.skills[name]["cast_animation"] = has;
     // Hand-kept stat corrections (owner): each value replaces the card's stat, null removes it (Blizzard has no cooldown,
     // owner 2026-12-02, though tlidb lists 2 s).
-    const nlohmann::json statFixes = readJson(dir + "skill_stats_owner.json", false);
+    const nlohmann::json statFixes = readJson(dir / "skill_stats_owner.json", false);
     if (statFixes.is_object() && d.skills.is_object())
         for (const auto& [name, fixes] : statFixes.items()) {
             if (name.starts_with("_") || !d.skills.contains(name) || !fixes.is_object()) continue;
