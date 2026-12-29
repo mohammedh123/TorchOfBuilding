@@ -54,6 +54,7 @@ SkillDpsResult CalcContext::troopsAndMagi() {
     minionHitStacks();   // Magi.cpp
     troopHits();   // Troops.cpp
     troopAilments();   // Troops.cpp
+    magusReaps();      // Troops.cpp
     troopSheet();   // Troops.cpp
     return r;
 }
@@ -1095,6 +1096,34 @@ void CalcContext::troopAilments() {
         r.dps += v;
         r.breakdown.add("Troops", std::format("{}: {:.2f} stacks on the dummy -> {:.4g} DPS", a.name, total * share, v));
     }
+}
+
+// Summon Fire Magus: Engulfing Flames: "Minions ... Reap 0.015 s of Damage Over Time on Critical Strikes for every 30% their
+// Critical Strike Damage" (150% before bonuses: 0.075 s). Each critical hit deals that much of the damage over time on the dummy
+// at once: the Magi's Persistent skill and their ailments. No Recovery Time is stated, so every one Reaps (as yours, owner).
+// Steps of 30% count fractions (owner, 2026-10-31). ASSUMED: your Reaping Duration does not reach them.
+void CalcContext::magusReaps() {
+    double persistent = 0.0, damage = 0.0, reaps = 0.0, longest = 0.0;
+    for (std::size_t i = 0; i < n; ++i)
+        if (s.minions.skills[i].persistent && perSecond[i] > 0.0) persistent += sheetHit[i];
+    double dot = persistent * s.minions.troops * alive;
+    for (const AilmentDps& a : r.ailments) dot += a.dps;
+    if (dot <= 0.0) return;
+    for (std::size_t i = 0; i < n; ++i) {
+        const MainSkill::MinionSkill& ms = s.minions.skills[i];
+        const double each = skillDbs[i].sum(ModType::Base, {"MagusReapPerCritDamage"}, skillCtx(ms));
+        if (ms.persistent || each <= 0.0) continue;
+        double hits = perSecond[i] * useRolls(ms);
+        if (i < magusTriggered.size()) hits += magusTriggered[i] * magusTriggerHits[i];
+        const double crits = s.minions.troops * alive * hits * sheetCritChance[i], seconds = each * sheetCritMultiplier[i] * 100.0 / 30.0;
+        damage += crits * seconds * dot;
+        reaps += crits;
+        longest = std::max(longest, seconds);
+    }
+    if (damage <= 0.0) return;
+    r.reapingDps += damage;
+    r.dps += damage;
+    r.breakdown.add("Reaping", std::format("Magi: up to {:.3f} s of {:.4g} DoT/s, {:.3f} critical hits a second -> {:.4g} DPS", longest, dot, reaps, damage));
 }
 
 // The attributes the troop sheet shows: the main stats of the minion skills in use (their damage reads yours), and those

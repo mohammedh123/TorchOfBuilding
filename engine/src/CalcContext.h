@@ -589,6 +589,7 @@ struct CalcContext {
     void troopSkillMods();
     void troopHits();
     void troopAilments();
+    void magusReaps();
     void troopSheet();
     std::vector<std::string> troopSheetAttributes();
     double useHits(const MainSkill::MinionSkill& ms);

@@ -7840,6 +7840,10 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <source>The Tangles cast every %1 s and the combo resets after %2 s: only %3 is cast</source>
         <translation type="unfinished">纠缠每 %1 秒施放一次，连携在 %2 秒后重置：只会施放%3</translation>
     </message>
+    <message>
+        <source>Magi: up to %1 s of %2 DoT/s, %3 critical hits a second -&gt; %4 DPS</source>
+        <translation type="unfinished">魔灵：最多 %1 秒、每秒 %2 的持续伤害，每秒暴击 %3 次 -&gt; %4 DPS</translation>
+    </message>
 </context>
 <context>
     <name>Feedback</name>

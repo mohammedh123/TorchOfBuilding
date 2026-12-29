@@ -1260,6 +1260,65 @@ TEST_CASE("Clustering Sand: +50% additional damage while the Rock Magus' Empower
     CHECK(dps("+50% additional damage while the Empower Skill of Minions summoned by the supported skill lasts", 5.0) / dps(none, 5.0) == Approx(1.0 + 0.5 * up));
 }
 
+TEST_CASE("Ice Crusher, Agility, Flowing Flames and Engulfing Flames on Spirit Magi (2026-12-29)") {
+    auto make = [](const char* name, const char* support, int slot, const char* line, bool bloom, std::initializer_list<const char*> more = {}, double growth = 100.0) {
+        nlohmann::json skill = {{"name", name}, {"level", 20}, {"supports", {nullptr, nullptr, nullptr, nullptr, nullptr}}};
+        // A support's own card lines count even when a build has not saved them, so "without" is no support at all.
+        if (support) skill["supports"][slot] = {{"name", std::string(name) + support}, {"stars", 1}, {"lines", {line}}};
+        nlohmann::json ring = nlohmann::json::array();
+        if (bloom)
+            for (const char* l : {"The chance for Spirit Magi to use an Enhanced Skill is fixed at 0%",
+                                  "After gaining a total of 10 stacks of Nourishment, Spirit Magi enter Full Bloom for 12 s"}) ring.push_back(l);
+        for (const char* l : more) ring.push_back(l);
+        const nlohmann::json build = {{"name", "magus"}, {"items", {{{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", ring}}}},
+                                      {"skills", {{"main", name}, {"active", {skill}}}}, {"config", {{"vars", {{"spirit magus growth", growth}}}}}};
+        return loadBuild(gameData(), build);
+    };
+    auto skillNamed = [](const BuildState& b, const std::string& name) {
+        for (const auto& m : b.main.minions.skills)
+            if (m.name == name) return m;
+        return MainSkill::MinionSkill{};
+    };
+    const char* none = "+0% additional damage for Minions summoned by the supported skill";
+    // Ice Crusher: three explosions a cast, so a use's hits x3; the Base Skill as before.
+    const char* crusher = "The Enhanced Skill of Minions summoned by the supported skill will generate 2 additional explosion(s)";
+    const BuildState frost = make("Summon Frost Magus", nullptr, 2, none, false, {"+100% chance for Spirit Magi to use an Enhanced Skill"}),
+                     crushed = make("Summon Frost Magus", ": Ice Crusher (Magnificent)", 2, crusher, false, {"+100% chance for Spirit Magi to use an Enhanced Skill"});
+    REQUIRE(skillNamed(frost, "Permafrost Cast").hits > 0.0);
+    CHECK(skillNamed(crushed, "Permafrost Cast").hits == Approx(3.0 * skillNamed(frost, "Permafrost Cast").hits));
+    CHECK(skillNamed(crushed, "Permafrost Cast").sharedHits == Approx(3.0 * skillNamed(frost, "Permafrost Cast").sharedHits));
+    CHECK(skillNamed(crushed, "Glacier Ripples").hits == Approx(skillNamed(frost, "Glacier Ripples").hits));
+    CHECK(calculateMainSkillDps(crushed).dps > 1.5 * calculateMainSkillDps(frost).dps);
+    // Agility: a Chain every 0.15 s in place of 0.25 s.
+    const BuildState bolt = make("Summon Thunder Magus", ": Agility (Noble)", 4, "-0.1 s to the Strike Interval for the Ultimate of Minions summoned by the supported skill", true);
+    CHECK(skillNamed(bolt, "Lightning Surge").hits == Approx(8.0 * 0.25 / 0.15));
+    CHECK(skillNamed(make("Summon Thunder Magus", nullptr, 4, none, true), "Lightning Surge").hits == Approx(8.0));
+    // Flowing Flames: Melting Explosion, 1912% once in place of 4 x 637%, with 350 Base Ignite Damage of its own.
+    const char* melting = "Replaces the Ultimate of Minions summoned by the supported skill with Melting Explosion";
+    const BuildState melt = make("Summon Fire Magus", ": Flowing Flames (Magnificent)", 2, melting, true, {"+100% chance for Minions to inflict Ignite"});
+    CHECK(skillNamed(melt, "Molten Rising").name.empty());
+    CHECK(skillNamed(melt, "Melting Explosion").baseDamagePct == Approx(1912.0));
+    CHECK(skillNamed(melt, "Melting Explosion").hits == Approx(1.0));
+    const SkillDpsResult ignited = calculateMainSkillDps(melt);
+    CHECK(std::ranges::any_of(ignited.ailments, [](const AilmentDps& a) { return a.name == "ignite" && a.dps > 0.0; }));
+    // Engulfing Flames: 0.015 s for every 30% of the 150% Critical Strike Damage, 0.075 s of the damage over time a critical hit.
+    const char* reap = "Minions summoned by the supported skill Reap 0.015 s of Damage Over Time on Critical Strikes for every 30% their Critical Strike Damage";
+    auto fire = [&](const char* line, std::initializer_list<const char*> more) {
+        return calculateMainSkillDps(make("Summon Fire Magus", ": Engulfing Flames (Noble)", 4, line, false, more));
+    };
+    const SkillDpsResult plain = fire(none, {}), reaping = fire(reap, {});
+    CHECK(plain.reapingDps == 0.0);
+    CHECK(reaping.reapingDps > 0.0);
+    CHECK(reaping.dps == Approx(plain.dps + reaping.reapingDps));
+    // +150% Critical Strike Damage: twice the seconds, for the same critical hits.
+    CHECK(fire(reap, {"+150% Minion Critical Strike Damage"}).reapingDps == Approx(2.0 * reaping.reapingDps));
+    // The Dummy's runs average it too.
+    DummySettings runs;
+    runs.seconds = 60.0;
+    runs.runs = 100;
+    CHECK(simulateDummy({&reaping}, runs).span.mean == Approx(reaping.dps).epsilon(0.02));
+}
+
 TEST_CASE("Focus Fire and Shriek: a buff on the troops for 2 s after each Dark Gate (2026-12-29)") {
     auto make = [](const char* troop, bool gate, bool support, const nlohmann::json& vars) {
         nlohmann::json skill = {{"name", troop}, {"level", 20}, {"supports", {nullptr, nullptr, nullptr, nullptr, nullptr}}};

@@ -2286,6 +2286,12 @@ static void addCoverageRules12(std::vector<Rule>& r) {
          "MaxChannelBonusToMin");
     flag(R"(^gains a buff when the supported skill is at max channeled stacks: demolisher charge is instantly restored the next \d+ times? the skill consumes it$)",
          "DemolisherAtMaxChannel");
+    // Spirit Magus supports (load/Minions.cpp loadMagus): Ice Crusher, Agility, Flowing Flames; Engulfing Flames (Troops.cpp magusReaps).
+    value(R"(^the enhanced skill of minions summoned by the supported skill will generate (\d+) additional explosions?(?:\(s\))?$)", "MagusEnhancedExplosions");
+    value(R"(^([+-][\d.]+) ?s to the strike interval for the ultimate of minions summoned by the supported skill$)", "MagusStrikeInterval");
+    flag(R"(^replaces the ultimate of minions summoned by the supported skill with melting explosion$)", "MagusMeltingExplosion");
+    value(R"(^minions summoned by the supported skill reap ([\d.]+) ?s of damage over time on critical strikes for every 30% (?:of )?their critical strike damage$)",
+          "MagusReapPerCritDamage");
     // Summon Spider Tank: Steamroll (Troops.cpp).
     value(R"(^pulse damage is ([\d.]+)% of projectile damage$)", "SteamrollPulse");
     // A Vorax neck: Terra Charges on using any Terra Skill, as Swift Action gives its own (Terra.cpp).

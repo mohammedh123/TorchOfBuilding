@@ -66,6 +66,7 @@ const char* const kAilments[] = {   // ailments
     QT_TRANSLATE_NOOP("EngineWords", "Scorching Pulse on Reaping: once every %1 s, twice with a Flame Core in reach"),
     QT_TRANSLATE_NOOP("EngineWords", "%1: %2 s of %3 DoT/s (after Reaping Duration), %4 reaps/s -> %5 DPS"),
     QT_TRANSLATE_NOOP("EngineWords", "%1 (follower): %2 s of %3 DoT/s, %4 reaps/s -> %5 DPS"),
+    QT_TRANSLATE_NOOP("EngineWords", "Magi: up to %1 s of %2 DoT/s, %3 critical hits a second -> %4 DPS"),
     QT_TRANSLATE_NOOP("EngineWords", "%1 erosion hit DPS %2 stacks/hit x 60% %3 = %4 DPS (%5 active stacks)"),
     QT_TRANSLATE_NOOP("EngineWords", "%1 erosion hit DPS x %2 stacks/hit x 60% x %3 = %4 DPS (%5 active stacks)"),
     QT_TRANSLATE_NOOP("EngineWords", "each stack lasts %1 s, %2 chance and %3 stacks a hit, %4 hits a second"),

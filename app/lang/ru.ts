@@ -7840,6 +7840,10 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <source>The Tangles cast every %1 s and the combo resets after %2 s: only %3 is cast</source>
         <translation type="unfinished">Сплетения применяют навык каждые %1 с, а комбо сбрасывается через %2 с: применяется только %3</translation>
     </message>
+    <message>
+        <source>Magi: up to %1 s of %2 DoT/s, %3 critical hits a second -&gt; %4 DPS</source>
+        <translation type="unfinished">Маги духов: до %1 с постепенного урона %2/с, критических ударов в секунду %3 -&gt; DPS %4</translation>
+    </message>
 </context>
 <context>
     <name>Feedback</name>

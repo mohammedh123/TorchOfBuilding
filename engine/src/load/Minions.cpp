@@ -283,6 +283,34 @@ int magiMapCap(const BuildState& b) {
         if (m.stat == "MaxSpiritMagiWhileOut") whileOut += m.value;
     return std::max(1, kMaxSpiritMagiInMap + static_cast<int>(b.mods.sum(ModType::Base, {"MaxSpiritMagi"}, ctx) + whileOut));
 }
+// What a Magus' canvas supports change in its skills (2026-12-29, their cards).
+struct MagusSupportLines {
+    // Ice Crusher: "The Enhanced Skill ... will generate 2 additional explosion(s)", each 10% wider: all three hit
+    // the same enemy (owner, 2026-12-29).
+    double explosions = 0.0;
+    double strikeInterval = 0.0;     // Agility: -0.1 s for Lightning Surge's Chains, one every 0.25 s
+    bool meltingExplosion = false;   // Flowing Flames: the Fire Magus' Ultimate is another skill
+};
+// Agility. ASSUMED: the bolt flies as long as before, so its about 8 Chains a cast become 8 x 0.25 / 0.15.
+// Melting Explosion (tlidb hover, Lv. 20): one hit of 1912% Base Damage in Molten Rising's place (4 x 637%), "Adds 300-400 Base
+// Ignite Damage to this skill". ASSUMED: at lower levels both shrink as Molten Rising's damage does; the same cast and cooldown.
+void magusUltimateSupports(MainSkill::MinionSkill& m, const MagusSupportLines& lines) {
+    constexpr double kChainInterval = 0.25, kShortest = 0.05, kMoltenRising = 637.0, kMeltingExplosion = 1912.0, kBaseIgnite = 350.0;
+    if (m.name == "Lightning Surge" && lines.strikeInterval != 0.0)
+        m.hits = m.rolls = m.hits * kChainInterval / std::max(kShortest, kChainInterval + lines.strikeInterval);
+    if (m.name == "Molten Rising" && lines.meltingExplosion) {
+        m.name = "Melting Explosion";
+        Mod ignite;
+        ignite.stat = "MinionAilmentBase";
+        ignite.group = "ignite";
+        ignite.type = ModType::Base;
+        ignite.value = kBaseIgnite * m.baseDamagePct / kMoltenRising;
+        ignite.source = "Minion skill: " + m.name;
+        m.own.push_back(std::move(ignite));
+        m.baseDamagePct *= kMeltingExplosion / kMoltenRising;
+        m.hits = m.rolls = 1.0;
+    }
+}
 void loadMagus(BuildState& b, const GameData& data, const nlohmann::json& card, bool empowerDown) {
     MainSkill& s = b.main;
     const nlohmann::json& table = obj(data.minions, "spirit_magus");
@@ -381,9 +409,13 @@ void loadMagus(BuildState& b, const GameData& data, const nlohmann::json& card, 
     // Full Bloom; the Magus does not use it itself unless something else unlocks it. The Empower Skill's +/-X% additional
     // duration (Frequent Quake's tier line) lengthens its buff.
     double triggersUltimate = 0.0, triggerInterval = 0.0, empowerDuration = 1.0;
+    MagusSupportLines canvas;
     for (const Mod& mod : b.mods.mods()) {
         if (mod.skillScope != s.name) continue;
         if (mod.stat == "MagusTriggersUltimate") triggersUltimate = 1.0;
+        if (mod.stat == "MagusEnhancedExplosions") canvas.explosions += mod.value;
+        if (mod.stat == "MagusStrikeInterval") canvas.strikeInterval += mod.value;
+        if (mod.stat == "MagusMeltingExplosion") canvas.meltingExplosion = true;
         if (mod.stat == "MagusTriggerInterval") triggerInterval = mod.value;
         if (mod.stat == "MagusEmpowerDuration") empowerDuration *= std::max(0.0, 1.0 + mod.value / 100.0);
     }
@@ -511,6 +543,7 @@ void loadMagus(BuildState& b, const GameData& data, const nlohmann::json& card, 
             if (m.name == "Molten Rising") m.hits = m.rolls = 4.0;
             if (m.name == "Towering Mountains") m.hits = m.rolls = 2.0;
             if (m.name == "Lightning Surge") m.hits = m.rolls = 8.0;
+            magusUltimateSupports(m, canvas);
             count = 1.0;
             falloff = -1.0;
         }
@@ -539,6 +572,8 @@ void loadMagus(BuildState& b, const GameData& data, const nlohmann::json& card, 
             m.hits *= m.enhanced ? 3.0 : 1.0;
             m.rolls *= m.enhanced ? 3.0 : 1.0;
         }
+        if (m.enhanced && canvas.explosions > 0.0)
+            for (double* v : {&m.hits, &m.rolls, &m.sharedHits}) *v *= 1.0 + canvas.explosions;
         for (Mod& mod : lines) {
             if (!empower) {
                 m.own.push_back(std::move(mod));
