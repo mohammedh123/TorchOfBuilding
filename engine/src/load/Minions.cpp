@@ -237,7 +237,7 @@ void loadTroops(BuildState& b, const GameData& data, const nlohmann::json& card)
 // most 2 in a map; Empower Effect scales the Growth, as the Euphoria's other lines; the Ultimate stays out until Iris's
 // Full Bloom is modelled. An Enhanced proc lands its hits across one use's time (dummy clips, 2026-11-04, ASSUMED): twice
 // the card's hits, three for Thunderlight Arrow; SkillDps takes off the use that back-to-back procs share. Left out until
-// ruled: Savage Growth's buff, Frost Release's Stage 4 trigger, Gold Rush's boss bonus, Withering Payback's triggers,
+// ruled: Gold Rush's boss bonus (the dummy is an Elite), Withering Payback's triggers,
 // Thunderlight Arrow's Projectile Quantity bonus. Owner, 2026-12-23: Rock Blast counts the dummy as 5 enemies; Permafrost Cast's
 // +1% per 3 Frostbite Rating reads the rating on the dummy; Blazing Spin's and Bleak Grass' stacks come from the hit rate.
 // Permafrost Cast's own Frostbite is on the dummy from Stage 2 (the owner's clip: x1.10, the base rating of 10; ASSUMED: all the time).
@@ -447,6 +447,9 @@ void loadMagus(BuildState& b, const GameData& data, const nlohmann::json& card, 
         if (text.empty())   // an Empower Skill with no level table: its card's blocks after the summary
             for (std::size_t i = 1; i < arr(*skill, "description").size(); ++i)
                 for (const auto& l : (*skill)["description"][i]) text.push_back(l);
+        // tlidb leaves an unfilled "#skillstone, 1894, affix#" in Blazing Incineration's level rows for the lines its card lists last.
+        if (std::ranges::any_of(text, [](const auto& l) { return l.is_string() && l.template get<std::string>().starts_with("#skillstone"); }))
+            for (const auto& l : arr(*skill, "description").back()) text.push_back(l);
         double count = 1.0, falloff = -1.0, duration = 0.0;
         bool empty = false;   // Blazing Spin below Stage 4: no stacks
         bool repeats = false;   // Thunderlight Arrow: "The Projectiles fired by this skill can hit the same enemy."
@@ -491,6 +494,16 @@ void loadMagus(BuildState& b, const GameData& data, const nlohmann::json& card, 
                 n = sm[2].str();
             }
             if (!empty && magusHitStacks(m, n, duration)) continue;
+            static const Re kTriggerAfter(R"(^triggers this skill after casting (\d+) other skills?$)");
+            static const Re kCritRecently(R"(^\+?([\d.]+)% additional damage if the skill has dealt a critical strike recently$)");
+            if (rxMatch(n, sm, kTriggerAfter)) {
+                m.triggerAfterUses = std::stoi(sm[1].str());
+                continue;
+            }
+            if (rxMatch(n, sm, kCritRecently)) {
+                m.critRecentlyPct = std::stod(sm[1].str());
+                continue;
+            }
             if (n == "inflicts frostbite when this skill deals hit cold damage" && s.minions.magusStage >= 2)
                 b.externalAilments.push_back("Frostbite");
             if (rxMatch(n, sm, kBaseProjectile)) count += std::stod(sm[1].str());

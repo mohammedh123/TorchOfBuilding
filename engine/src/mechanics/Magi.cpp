@@ -74,6 +74,18 @@ void CalcContext::magusTraits() {
     enhancedChance = !magus || magusStat("EnhancedChanceZero") > 0.0 ? 0.0 : std::clamp((s.minions.magusStage >= 2 ? 30.0 : 0.0) + worldWithin +
         troopDb.sum(ModType::Base, {"EnhancedSkillChance"}, magusCtx), 0.0, 100.0) / 100.0;
     if (magus) r.breakdown.add("Troops", std::format("Enhanced Skill chance {:.0f}%", enhancedChance * 100.0));
+    // Vengeance: your Cooldown Recovery Speed is the Magus' too: its Ultimate and its Empower Skill's trigger.
+    if (const double share = magus ? base("MagusOwnerCooldownRecovery") / 100.0 : 0.0; share > 0.0) {
+        const EvalContext you{0, 0, &cfg, "", nullptr};
+        const double plain = db.sum(ModType::Increased, {"CooldownRecoverySpeed"}, you) * share;
+        const double more = (db.more({"CooldownRecoverySpeed"}, you) - 1.0) * 100.0 * share;
+        for (const auto& [type, amount] : {std::pair{ModType::Increased, plain}, {ModType::Additional, more}}) {
+            if (amount == 0.0) continue;
+            Mod m = builtin("CooldownRecoverySpeed", type, amount, "Vengeance (your Cooldown Recovery Speed)");
+            m.requiredTags = troopTags;
+            troopDb.add(std::move(m));
+        }
+    }
     // Double and Triple Casting (owner's clip, 2026-12-04: 3 to 6 hits a use): each back-to-back cast of an Enhanced use
     // doubles on its chance, a double triples on its own, and the extra castings come at once (no time added).
     if (magus) {
@@ -122,8 +134,7 @@ void CalcContext::magusNourishment() {
     if ((magus || troopsToo) && magusStat("NourishmentGain") > 0.0 && magusStat("NourishmentDamage") > 0.0) {
         double uses = 0.0;
         for (std::size_t i = 0; i < n; ++i) {
-            const MainSkill::MinionSkill& ms = s.minions.skills[i];
-            if (!onlyUltimates || ms.ultimate) uses += perSecond[i] * (ms.enhanced ? useHits(ms) / ms.sharedHits : 1.0);
+            if (!onlyUltimates || s.minions.skills[i].ultimate) uses += magusUses(i);
         }
         const double interval = nourishInterval();
         double held = 0.0;
@@ -218,9 +229,37 @@ void CalcContext::fullBloom() {
         }
 }
 
-// Euphoria (Frost Release; owner's clip, 2026-11-04): each hit of the Magus' other skills takes a step, x1.81 down to
-// x1.21 at Lv. 20's 81% and 15, so the bonus is the steps' sum over the hits of a cycle. They all land inside its
-// Cold Penetration, which the average buff counts at its uptime: `together` puts that right.
+// A Magus skill's uses a second, an Enhanced proc counted as the uses its hits spread over: Ice Crusher's extra explosions are
+// hits of the same use.
+double CalcContext::magusUses(std::size_t i) {
+    const MainSkill::MinionSkill& ms = s.minions.skills[i];
+    return perSecond[i] * (ms.enhanced ? useHits(ms) / ms.sharedHits : 1.0);
+}
+
+// Frost Release at Stage 4 or higher: "triggers this skill after casting 5 other skills", in no time of its own and past its
+// cooldown. ASSUMED: every use of the Magus' others counts, and its own casts neither count nor restart the count.
+double CalcContext::triggersByUses(std::size_t i) {
+    const int after = s.minions.skills[i].triggerAfterUses;
+    if (after <= 0) return 0.0;
+    double others = 0.0;
+    for (std::size_t j = 0; j < n; ++j)
+        if (j != i) others += magusUses(j);
+    return others / after;
+}
+
+// Vengeance: "When a Minion summoned by the supported skill takes damage, triggers its Empower Skill. Cooldown: 4.5 s". The dummy
+// never hits (owner), so it is off unless Config "seconds between enemy hits" says how often. ASSUMED: the Magus is hit as often as
+// you, and its Cooldown Recovery Speed shortens the cooldown.
+double CalcContext::triggersByDamage(std::size_t i) {
+    const MainSkill::MinionSkill& ms = s.minions.skills[i];
+    const double every = cfg.varOr("seconds between enemy hits", 0.0);
+    double cooldown = magus && ms.empower ? base("MagusEmpowerWhenDamaged") : 0.0;
+    if (cooldown <= 0.0 || every <= 0.0) return 0.0;
+    const EvalContext mc = skillCtx(ms);
+    cooldown /= (1.0 + troopDb.sum(ModType::Increased, {"CooldownRecoverySpeed"}, mc) / 100.0) * troopDb.more({"CooldownRecoverySpeed"}, mc);
+    return 1.0 / (std::ceil(cooldown / every - 1e-9) * every);
+}
+
 // Summon Erosion Magus' canvas supports (owner, 2026-12-07). While the Empower Skill's buff is up (its uses x its duration),
 // Frequent Quake triggers a skill on the dummy every N s, on top of the Magus' own uses and taking none of its time: the
 // Base or Enhanced Skill by the Enhanced chance (a triggered Enhanced lands its card's hits once, not a proc's), or with
@@ -233,6 +272,14 @@ void CalcContext::magusTriggers() {
     magusTriggerHits.assign(n, 0.0);
     magusTriggerBoost.assign(n, 1.0);
     if (!magus) return;
+    for (std::size_t i = 0; i < n; ++i)
+        if (const double uses = triggersByUses(i), damage = triggersByDamage(i); uses + damage > 0.0) {
+            const MainSkill::MinionSkill& ms = s.minions.skills[i];
+            magusTriggered[i] = uses + damage;
+            magusTriggerHits[i] = ms.hits;
+            if (uses > 0.0) r.breakdown.add("Troops", std::format("{} triggered after every {} other uses: {:.3g} a second", ms.name, ms.triggerAfterUses, uses));
+            if (damage > 0.0) r.breakdown.add("Troops", std::format("{} triggered by the damage the Magus takes: {:.3g} a second", ms.name, damage));
+        }
     double interval = 0.0, added = 0.0;
     bool ultimate = false, bySpeed = false;
     for (const Mod& m : db.mods()) {
@@ -360,24 +407,30 @@ void CalcContext::minionHitStacks() {
     }
 }
 
+// Euphoria (Frost Release; owner's clip, 2026-11-04): each use of the Magus' other skills takes a step, x1.81 down to
+// x1.21 at Lv. 20's 81% and 15, so the bonus is the steps' sum over the uses of a cycle. They all land inside its
+// Cold Penetration, which the average buff counts at its uptime: `together` puts that right. Its Stage 4 triggers start the
+// steps again (ASSUMED), so a cycle is then the uses between two triggers; its own casts among them are left out.
 void CalcContext::euphoria() {
     for (std::size_t i = 0; i < n; ++i) {
         const MainSkill::MinionSkill& ms = s.minions.skills[i];
-        if (ms.euphoriaUses <= 0 || perSecond[i] <= 0.0) continue;
-        double othersHitRate = 0.0, pen = 0.0;
+        if (ms.euphoriaUses <= 0 || perSecond[i] + empowerTriggers(i) <= 0.0) continue;
+        double others = 0.0, pen = 0.0;
         for (std::size_t j = 0; j < n; ++j)
-            if (j != i) othersHitRate += perSecond[j] * useHits(s.minions.skills[j]);
-        const int steps = std::min(ms.euphoriaUses, static_cast<int>(othersHitRate * ms.euphoriaSeconds));
+            if (j != i) others += magusUses(j);
+        const double triggers = empowerTriggers(i), starts = triggers > 0.0 ? triggers : perSecond[i];
+        if (others <= 0.0) continue;
+        const int steps = std::min(ms.euphoriaUses, static_cast<int>(others * std::min(ms.euphoriaSeconds, 1.0 / starts) + 1e-9));
         double sum = 0.0;
         for (int k = 0; k < steps; ++k) sum += std::max(0.0, ms.euphoriaPct - ms.euphoriaStep * k);
         for (const Mod& m : ms.buffs)
             if (m.stat == "Penetration") pen += m.value;
-        const double uptime = std::min(1.0, perSecond[i] * ms.euphoriaSeconds);
+        const double uptime = std::min(1.0, (perSecond[i] + triggers) * ms.euphoriaSeconds);
         const double left = 100.0 - build.enemy.resistance;
         const double together = left > 0.0 ? (left + pen) / (left + pen * uptime) : 1.0;
-        const double average = sum / (othersHitRate / perSecond[i]) * together;
-        r.breakdown.add("Troops", std::format("Euphoria: {} hits a cycle take {:g}% of steps: +{:.1f}% additional Hit Damage on average",
-                                              std::lround(othersHitRate / perSecond[i]), sum, average));
+        const double average = sum / (others / starts) * together;
+        r.breakdown.add("Troops", std::format("Euphoria: {} uses a cycle take {:g}% of steps: +{:.1f}% additional Hit Damage on average",
+                                              std::lround(others / starts), sum, average));
         for (std::size_t j = 0; j < n; ++j)
             if (j != i) {
                 Mod m = builtin("HitDamage", ModType::Additional, average, ms.name);

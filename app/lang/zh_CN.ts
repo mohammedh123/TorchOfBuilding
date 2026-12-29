@@ -6541,10 +6541,6 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <translation type="unfinished">%1：平均保有 %2 层：%3（%4）</translation>
     </message>
     <message>
-        <source>%1: %2 hits a cycle take %3 of steps: %4 additional Hit Damage on average</source>
-        <translation type="unfinished">%1：每轮 %2 次击中取 %3 的递减：平均额外 %4 击中伤害</translation>
-    </message>
-    <message>
         <source>Empower Growth up %1 of the time: Growth %2 (Stage %3) %4 DPS; down: Growth %5 (Stage %6) %7 DPS</source>
         <translation type="unfinished">生长增益覆盖率 %1：生长值 %2（%3 阶）%4 DPS；无增益时：生长值 %5（%6 阶）%7 DPS</translation>
     </message>
@@ -7843,6 +7839,30 @@ The App Prediction line stays the app&apos;s DPS.</source>
     <message>
         <source>Magi: up to %1 s of %2 DoT/s, %3 critical hits a second -&gt; %4 DPS</source>
         <translation type="unfinished">魔灵：最多 %1 秒、每秒 %2 的持续伤害，每秒暴击 %3 次 -&gt; %4 DPS</translation>
+    </message>
+    <message>
+        <source>%1 triggered after every %2 other uses: %3 a second</source>
+        <translation type="unfinished">其他技能每使用 %2 次触发%1：每秒 %3 次</translation>
+    </message>
+    <message>
+        <source>%1: a Critical Strike of it in the last 4 s %2 of the time: %3 additional damage on average</source>
+        <translation type="unfinished">%1：%2 的时间内最近 4 秒有其暴击：平均额外 %3 伤害</translation>
+    </message>
+    <message>
+        <source>%1: %2 uses a cycle take %3 of steps: %4 additional Hit Damage on average</source>
+        <translation type="unfinished">%1：每轮 %2 次使用取 %3 的递减：平均额外 %4 击中伤害</translation>
+    </message>
+    <message>
+        <source>%1 triggered by the damage the Magus takes: %2 a second</source>
+        <translation type="unfinished">魔灵受到伤害时触发%1：每秒 %2 次</translation>
+    </message>
+    <message>
+        <source>Vengeance</source>
+        <translation type="unfinished">雪恨</translation>
+    </message>
+    <message>
+        <source>your Cooldown Recovery Speed</source>
+        <translation type="unfinished">你的冷却回复速度</translation>
     </message>
 </context>
 <context>

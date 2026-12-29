@@ -237,6 +237,8 @@ struct MainSkill {
         double euphoriaPct = 0.0;
         double euphoriaStep = 0.0;
         double euphoriaSeconds = 0.0;
+        int triggerAfterUses = 0;        // Frost Release at Stage 4: triggered again after N uses of the Magus' other skills
+        double critRecentlyPct = 0.0;    // Blazing Incineration: +X% additional damage if it dealt a Critical Strike recently
         // A bonus a stack (its value one stack's), a stack for each hit or cast, each `seconds` long, at most `max` (Magi.cpp
         // minionHitStacks): Blazing Spin's Crit Damage, Bleak Grass' Erosion taken, Firebird's Cold as Fire.
         struct HitStacks {

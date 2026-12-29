@@ -529,7 +529,7 @@ void CalcContext::troopRotation() {
     // The skills' buffs on the troop, up min(1, uses a second x duration) of the time.
     for (std::size_t i = 0; i < n; ++i)
         for (Mod m : s.minions.skills[i].buffs) {
-            const double uptime = std::min(1.0, perSecond[i] * m.castBuffSeconds);
+            const double uptime = std::min(1.0, (perSecond[i] + empowerTriggers(i)) * m.castBuffSeconds);
             m.value *= uptime;
             // A Magus' Empower Skill buff (Gold Rush's Euphoria) takes the Magi's Empower Skill Effect (Source, owner 2026-11-07).
             double effect = 1.0;
@@ -646,6 +646,7 @@ for (std::size_t i = 0; i < n; ++i) {
         perSecond[i] = selfDestructRate(report);
         continue;
     }
+    if (ms.empower && flagSet("MagusNoActiveEmpower")) continue;   // Vengeance: only its triggers (Magi.cpp empowerTriggers)
     if (ms.triggeredOnly) continue;   // Malignant's Ultimate: only its Empower Skill's triggers (magusTriggers)
     if (ms.ultimate && (tango || cannotUseUltimate)) continue;   // set below
     if (ms.cooldown <= 0.0) continue;
@@ -960,6 +961,14 @@ void CalcContext::troopHits() {
         const bool triple = own.flag("TroopDoubleDamageBecomesTriple", mc);
         const double multipleDamage = 1.0 + doubleChance * (triple ? 2.0 : 1.0);
         hit *= levelFactor * mainStatFactor(ms) * ((1.0 - chance) + chance * critMultiplier * luckyRoll) * multipleDamage;
+        if (ms.critRecentlyPct > 0.0) {   // Blazing Incineration: up while one of its own hits crit in the last 4 s
+            double hits = perSecond[i] * useRolls(ms);
+            if (i < magusTriggered.size()) hits += magusTriggered[i] * magusTriggerHits[i];
+            const double up = 1.0 - std::pow(1.0 - chance, hits * kRecentlySeconds);
+            hit *= 1.0 + ms.critRecentlyPct / 100.0 * up;
+            r.breakdown.add("Troops", std::format("{}: a Critical Strike of it in the last 4 s {:.0f}% of the time: +{:.1f}% additional damage on average",
+                                                  ms.name, up * 100.0, ms.critRecentlyPct * up));
+        }
         sheetHit[i] = hit;
         sheetCritChance[i] = chance;
         sheetCritMultiplier[i] = critMultiplier;

@@ -2292,6 +2292,11 @@ static void addCoverageRules12(std::vector<Rule>& r) {
     flag(R"(^replaces the ultimate of minions summoned by the supported skill with melting explosion$)", "MagusMeltingExplosion");
     value(R"(^minions summoned by the supported skill reap ([\d.]+) ?s of damage over time on critical strikes for every 30% (?:of )?their critical strike damage$)",
           "MagusReapPerCritDamage");
+    // Summon Frost Magus: Vengeance (Magi.cpp magusTraits, empowerTriggers).
+    flag(R"(^minions summoned by the supported skill can no longer actively use empower skills$)", "MagusNoActiveEmpower");
+    value(R"(^([\d.]+)% of the bonus and additional bonus to cooldown recovery speed is also applied to the cooldown recovery speed of minions summoned by the supported skill$)",
+          "MagusOwnerCooldownRecovery");
+    value(R"(^when a minion summoned by the supported skill takes damage, triggers its empower skill\. cooldown: ([\d.]+) ?s$)", "MagusEmpowerWhenDamaged");
     // Summon Spider Tank: Steamroll (Troops.cpp).
     value(R"(^pulse damage is ([\d.]+)% of projectile damage$)", "SteamrollPulse");
     // A Vorax neck: Terra Charges on using any Terra Skill, as Swift Action gives its own (Terra.cpp).

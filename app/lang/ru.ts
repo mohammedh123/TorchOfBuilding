@@ -6541,10 +6541,6 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <translation type="unfinished">%1: слоев в среднем %2: %3 (%4)</translation>
     </message>
     <message>
-        <source>%1: %2 hits a cycle take %3 of steps: %4 additional Hit Damage on average</source>
-        <translation type="unfinished">%1: ударов за цикл %2, сумма шагов %3: в среднем %4 доп. урона от удара</translation>
-    </message>
-    <message>
         <source>Empower Growth up %1 of the time: Growth %2 (Stage %3) %4 DPS; down: Growth %5 (Stage %6) %7 DPS</source>
         <translation type="unfinished">Бафф развития действует %1 времени: развитие %2 (ранг %3), DPS %4; без него: развитие %5 (ранг %6), DPS %7</translation>
     </message>
@@ -7843,6 +7839,30 @@ The App Prediction line stays the app&apos;s DPS.</source>
     <message>
         <source>Magi: up to %1 s of %2 DoT/s, %3 critical hits a second -&gt; %4 DPS</source>
         <translation type="unfinished">Маги духов: до %1 с постепенного урона %2/с, критических ударов в секунду %3 -&gt; DPS %4</translation>
+    </message>
+    <message>
+        <source>%1 triggered after every %2 other uses: %3 a second</source>
+        <translation type="unfinished">%1 срабатывает после каждых %2 применений других навыков: %3 в секунду</translation>
+    </message>
+    <message>
+        <source>%1: a Critical Strike of it in the last 4 s %2 of the time: %3 additional damage on average</source>
+        <translation type="unfinished">%1: его критический удар за последние 4 с есть %2 времени: в среднем %3 доп. урона</translation>
+    </message>
+    <message>
+        <source>%1: %2 uses a cycle take %3 of steps: %4 additional Hit Damage on average</source>
+        <translation type="unfinished">%1: применений за цикл %2, сумма шагов %3: в среднем %4 доп. урона от удара</translation>
+    </message>
+    <message>
+        <source>%1 triggered by the damage the Magus takes: %2 a second</source>
+        <translation type="unfinished">%1 срабатывает от урона, получаемого магом духов: %2 в секунду</translation>
+    </message>
+    <message>
+        <source>Vengeance</source>
+        <translation type="unfinished">Месть</translation>
+    </message>
+    <message>
+        <source>your Cooldown Recovery Speed</source>
+        <translation type="unfinished">ваша скорость перезарядки</translation>
     </message>
 </context>
 <context>

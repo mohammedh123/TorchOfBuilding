@@ -456,7 +456,7 @@ TEST_CASE("Spirit Magi deal their skills' damage (owner, 2026-11-04)") {
     const double cycle = 11.0;
     CHECK(said(one, "(cooldown 10 s): 0.0909 a second"));
     CHECK(said(magus("Summon Frost Magus", 100.0, {"+54% Minion Cast Speed"}), "(cooldown 10 s): 0.0949 a second"));
-    CHECK(said(one, "Euphoria: 13 hits a cycle take 255% of steps"));
+    CHECK(said(one, "Euphoria: 13 uses a cycle take 255% of steps"));
     // The owner's dummy clips (2026-11-04): a hit is Base Damage x card %, so Lv. 16 (124, Shattered Stone 102%) against Lv. 20
     // (300, 107%); increased damage adds up (81%, then 27% more: 1.81 to 2.08).
     CHECK(magus("Summon Rock Magus", 100.0, {}, nlohmann::json::array(), 16).dps == Approx(magus("Summon Rock Magus", 100.0).dps * (124.0 * 102.0) / (300.0 * 107.0)));
@@ -1317,6 +1317,100 @@ TEST_CASE("Ice Crusher, Agility, Flowing Flames and Engulfing Flames on Spirit M
     runs.seconds = 60.0;
     runs.runs = 100;
     CHECK(simulateDummy({&reaping}, runs).span.mean == Approx(reaping.dps).epsilon(0.02));
+}
+
+TEST_CASE("Frost Release's Stage 4 trigger and Blazing Incineration's own lines (2026-12-29)") {
+    auto load = [](const char* name, double growth, std::initializer_list<const char*> lines = {}, bool crusher = false) {
+        nlohmann::json skill = {{"name", name}, {"level", 20}, {"supports", nlohmann::json::array()}};
+        if (crusher)
+            skill["supports"] = {nullptr, nullptr, {{"name", "Summon Frost Magus: Ice Crusher (Magnificent)"}, {"stars", 1},
+                                 {"lines", {"The Enhanced Skill of Minions summoned by the supported skill will generate 2 additional explosion(s)"}}}};
+        nlohmann::json ring = nlohmann::json::array();
+        for (const char* l : lines) ring.push_back(l);
+        return loadBuild(gameData(), {{"name", "magus"}, {"items", {{{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", ring}}}},
+                                      {"skills", {{"main", name}, {"active", {skill}}}}, {"config", {{"vars", {{"spirit magus growth", growth}}}}}});
+    };
+    auto said = [](const SkillDpsResult& r, const std::string& text) {
+        return std::ranges::any_of(r.breakdown.sections.at("Troops"), [&](const std::string& l) { return l.find(text) != std::string::npos; });
+    };
+    // Glacier Ripples alone: 13 uses of 0.8 s and Frost Release's 0.6 s, a cycle of 11 s. From Stage 4 every 5 uses trigger
+    // Frost Release again: its hit, its Penetration always up and Euphoria's steps from the start (255% over 5 uses, not 13).
+    const char* noEnhanced = "The chance for Spirit Magi to use an Enhanced Skill is fixed at 0%";
+    const SkillDpsResult three = calculateMainSkillDps(load("Summon Frost Magus", 300.0, {noEnhanced}));
+    const SkillDpsResult four = calculateMainSkillDps(load("Summon Frost Magus", 400.0, {noEnhanced}));
+    CHECK(said(three, "Euphoria: 13 uses a cycle take 255% of steps"));
+    CHECK_FALSE(said(three, "Frost Release triggered"));
+    CHECK(said(four, "Frost Release triggered after every 5 other uses: 0.236 a second"));
+    CHECK(said(four, "Euphoria: 5 uses a cycle take 255% of steps: +51.0%"));
+    CHECK(said(four, "Frost Release buff (Penetration) up 100%"));
+    const double uses = 13.0 / 11.0, own = 1.0 / 11.0;
+    CHECK(four.dps == Approx(four.averageHit * (uses + (own + uses / 5.0) * 72.0 / 110.0 / 1.51)));
+    // Ice Crusher's three explosions are hits of one use: Euphoria's steps go no faster.
+    {
+        const SkillDpsResult plain = calculateMainSkillDps(load("Summon Frost Magus", 300.0)), crushed = calculateMainSkillDps(load("Summon Frost Magus", 300.0, {}, true));
+        auto line = [&](const SkillDpsResult& r) {
+            for (const std::string& l : r.breakdown.sections.at("Troops")) if (l.find("Euphoria: ") != std::string::npos) return l;
+            return std::string();
+        };
+        CHECK_FALSE(line(plain).empty());
+        CHECK(line(crushed) == line(plain));
+    }
+    // Blazing Incineration: +30% additional damage from Stage 3, +10% while one of its hits crit in the last 4 s.
+    auto incineration = [](const BuildState& b) {
+        for (const auto& m : b.main.minions.skills)
+            if (m.name == "Blazing Incineration") return m;
+        return MainSkill::MinionSkill{};
+    };
+    auto thirty = [](const MainSkill::MinionSkill& m) {
+        return std::ranges::any_of(m.own, [](const Mod& o) { return o.stat == "Damage" && o.type == ModType::Additional && o.value == 30.0; });
+    };
+    CHECK_FALSE(thirty(incineration(load("Summon Fire Magus", 200.0))));
+    CHECK(thirty(incineration(load("Summon Fire Magus", 300.0))));
+    CHECK(incineration(load("Summon Fire Magus", 200.0)).critRecentlyPct == 10.0);
+    const SkillDpsResult always = calculateMainSkillDps(load("Summon Fire Magus", 300.0, {"+100000 Minion Critical Strike Rating"}));
+    CHECK(said(always, "Blazing Incineration: a Critical Strike of it in the last 4 s 100% of the time: +10.0%"));
+    const SkillDpsResult seldom = calculateMainSkillDps(load("Summon Fire Magus", 300.0));
+    CHECK(said(seldom, "Blazing Incineration: a Critical Strike of it in the last 4 s"));
+    CHECK_FALSE(said(seldom, "Blazing Incineration: a Critical Strike of it in the last 4 s 100%"));
+}
+
+TEST_CASE("Summon Frost Magus: Vengeance: no Empower Skill of its own, your Cooldown Recovery Speed (2026-12-29)") {
+    auto run = [](double growth, bool vengeance, std::initializer_list<const char*> gear = {}, double hitEvery = 0.0) {
+        nlohmann::json skill = {{"name", "Summon Frost Magus"}, {"level", 20}, {"supports", {nullptr, nullptr, nullptr, nullptr, nullptr}}};
+        if (vengeance)
+            skill["supports"][4] = {{"name", "Summon Frost Magus: Vengeance (Noble)"}, {"stars", 1},
+                                    {"lines", {"Minions summoned by the supported skill can no longer actively use Empower Skills",
+                                               "100% of the bonus and additional bonus to Cooldown Recovery Speed is also applied to the Cooldown Recovery Speed of Minions summoned by the supported skill",
+                                               "When a Minion summoned by the supported skill takes damage, triggers its Empower Skill. Cooldown: 4.5 s"}}};
+        nlohmann::json ring = {"The chance for Spirit Magi to use an Enhanced Skill is fixed at 0%"};
+        for (const char* l : gear) ring.push_back(l);
+        nlohmann::json vars = {{"spirit magus growth", growth}};
+        if (hitEvery > 0.0) vars["seconds between enemy hits"] = hitEvery;
+        return calculateMainSkillDps(loadBuild(gameData(), {{"name", "magus"}, {"items", {{{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", ring}}}},
+                                                            {"skills", {{"main", "Summon Frost Magus"}, {"active", {skill}}}}, {"config", {{"vars", vars}}}}));
+    };
+    auto said = [](const SkillDpsResult& r, const std::string& text) {
+        return std::ranges::any_of(r.breakdown.sections.at("Troops"), [&](const std::string& l) { return l.find(text) != std::string::npos; });
+    };
+    // On the dummy, below Stage 4, Frost Release never comes: no Euphoria, no Penetration.
+    const SkillDpsResult three = run(300.0, true);
+    CHECK_FALSE(said(three, "Frost Release whenever ready"));
+    CHECK_FALSE(said(three, "Euphoria"));
+    CHECK(said(three, "Frost Release buff (Penetration) up 0%"));
+    CHECK(three.dps == Approx(three.averageHit * 1.25));
+    CHECK(said(run(300.0, false), "Frost Release whenever ready"));
+    // From Stage 4 its 5-use trigger still comes, with all the Magus' time on Glacier Ripples: 1.25 uses a second.
+    const SkillDpsResult four = run(400.0, true);
+    CHECK(said(four, "Frost Release triggered after every 5 other uses: 0.25 a second"));
+    CHECK(said(four, "Euphoria: 5 uses a cycle take 255% of steps: +51.0%"));
+    // Hit once a second (Config): every 5 s, 4.5 s waiting for the next hit; +50% Cooldown Recovery Speed of yours makes it 3 s.
+    CHECK(said(run(300.0, true, {}, 1.0), "Frost Release triggered by the damage the Magus takes: 0.2 a second"));
+    CHECK(said(run(300.0, true, {"+50% Cooldown Recovery Speed"}, 1.0), "Frost Release triggered by the damage the Magus takes: 0.333 a second"));
+    CHECK_FALSE(said(run(300.0, false, {}, 1.0), "triggered by the damage"));
+    // The Ultimate's 8 s take your bonus and additional bonus too.
+    const char* bloom = "After gaining a total of 10 stacks of Nourishment, Spirit Magi enter Full Bloom for 12 s";
+    CHECK(said(run(300.0, true, {bloom, "+50% Cooldown Recovery Speed", "+25% additional Cooldown Recovery Speed"}), "Ice Earthshaker whenever ready (cooldown 4.27 s)"));
+    CHECK(said(run(300.0, false, {bloom, "+50% Cooldown Recovery Speed", "+25% additional Cooldown Recovery Speed"}), "Ice Earthshaker whenever ready (cooldown 8 s)"));
 }
 
 TEST_CASE("Focus Fire and Shriek: a buff on the troops for 2 s after each Dark Gate (2026-12-29)") {

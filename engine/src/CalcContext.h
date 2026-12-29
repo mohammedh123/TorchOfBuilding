@@ -626,6 +626,10 @@ struct CalcContext {
     void fullBloom();
     void euphoria();
     void magusTriggers();
+    double magusUses(std::size_t i);
+    double triggersByUses(std::size_t i);
+    double triggersByDamage(std::size_t i);
+    double empowerTriggers(std::size_t i) { return triggersByUses(i) + triggersByDamage(i); }
     void minionHitStacks();
     void naturesParty(double held, double share, double effect, bool onlyUltimates);
     double deteriorating = 0.0;   // Nature's Party: the share of the Erosion Magus' uses that inflict Deterioration
