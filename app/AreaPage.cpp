@@ -1,0 +1,283 @@
+#include "AreaPage.h"
+
+#include "Lang.h"
+#include "Theme.h"
+
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QPainter>
+#include <QScrollBar>
+#include <QVBoxLayout>
+
+#include <algorithm>
+#include <cmath>
+#include <iterator>
+#include <numbers>
+
+namespace {
+
+constexpr int kMostPixels = 460;   // the diagram's side
+constexpr double kRanges[] = {2, 3, 4, 6, 10, 15, 20, 25, 30, 40, 60, 100, 200, 500};
+
+using Kind = tob::AreaCircle::Kind;
+
+QString metres(double m) { return AreaPage::tr("%1 m").arg(QString::number(std::round(m * 100.0) / 100.0)); }
+
+QString nameOf(const tob::AreaMap::Circle& c) {
+    const QString skill = lang::skill(QString::fromStdString(c.skill));
+    if (c.circle.ownSkill || c.circle.name.empty()) return skill;
+    const QString part = c.circle.name == "Massive Fang"           ? AreaPage::tr("Massive Fang")
+                         : c.circle.name == "Shadow Tracking Area" ? AreaPage::tr("Shadow Tracking Area")
+                                                                   : QString::fromStdString(c.circle.name);
+    return AreaPage::tr("%1: %2").arg(skill, part);
+}
+
+QString namesOf(const std::vector<std::string>& skills) {
+    QStringList out;
+    for (const std::string& s : skills) out << lang::skill(QString::fromStdString(s));
+    return out.join(", ");
+}
+
+QPen penOf(const tob::AreaMap::Circle& c, const QColor& colour, double width) {
+    QPen pen(colour, width);
+    if (c.circle.kind == Kind::Reach) pen.setDashPattern({5.0, 3.0});
+    return pen;
+}
+
+// A circle's line in its row, drawn as on the diagram.
+class Swatch : public QWidget {
+public:
+    Swatch(const tob::AreaMap::Circle& c, int index) : circle_(c), index_(index) { setFixedSize(26, 18); }
+
+protected:
+    void paintEvent(QPaintEvent*) override {
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing);
+        p.setPen(penOf(circle_, AreaDiagram::colour(index_), 2.5));
+        p.drawLine(QPointF(2, height() / 2.0), QPointF(width() - 2, height() / 2.0));
+    }
+
+private:
+    tob::AreaMap::Circle circle_;
+    int index_;
+};
+
+QLabel* wrapped(const char* name) {
+    auto* l = new QLabel;
+    l->setObjectName(name);
+    l->setWordWrap(true);
+    l->setTextFormat(Qt::PlainText);
+    return l;
+}
+
+} // namespace
+
+// --- AreaDiagram -------------------------------------------------------------------------------------------------
+
+AreaDiagram::AreaDiagram(QWidget* parent) : QWidget(parent) {
+    setObjectName("areaDiagram");
+    setMinimumWidth(180);
+    setFixedHeight(kMostPixels + rangemap::kRuler);
+    setAccessibleName(tr("Skill areas"));
+    theme::onChange(this, [this] { update(); });
+}
+
+void AreaDiagram::setCircles(std::vector<tob::AreaMap::Circle> circles) {
+    circles_ = std::move(circles);
+    update();
+}
+
+QColor AreaDiagram::colour(int index) {
+    static const QColor kColours[] = {{74, 158, 255}, {255, 150, 50},  {90, 200, 110}, {230, 100, 190},
+                                      {235, 205, 70}, {70, 205, 215}, {240, 95, 85},  {165, 125, 245}};
+    return theme::readable(kColours[index % std::size(kColours)], theme::current().base);
+}
+
+rangemap::Scale AreaDiagram::scale() const {
+    const double side = std::min(width(), height() - rangemap::kRuler);
+    const double most = circles_.empty() ? 0.0 : circles_.front().circle.radius * 1.05;   // room for its line
+    const auto range = std::ranges::find_if(kRanges, [most](double r) { return r >= most; });
+    return {QRectF((width() - side) / 2.0, 0, side, side).adjusted(1, 1, -1, -1), range != std::end(kRanges) ? *range : most, font()};
+}
+
+void AreaDiagram::paintEvent(QPaintEvent*) {
+    QPainter p(this);
+    p.setRenderHint(QPainter::Antialiasing);
+    const rangemap::Scale s = scale();
+    rangemap::panel(p, s);
+    p.save();
+    p.setClipRect(s.square);
+    rangemap::circles(p, s);
+    drawCircles(p);
+    drawRadii(p);
+    p.restore();
+    rangemap::ruler(p, s);
+}
+
+// The biggest first, each lightly filled, so a small one stays visible inside. Circles of the same size: the one below
+// gets a wider line, which shows on both sides of the one above.
+void AreaDiagram::drawCircles(QPainter& p) const {
+    const rangemap::Scale s = scale();
+    const QPointF c = s.square.center();
+    for (std::size_t i = 0; i < circles_.size(); ++i) {
+        const double r = circles_[i].circle.radius * s.pixelsPerMetre();
+        int above = 0;
+        for (std::size_t k = i + 1; k < circles_.size(); ++k)
+            if (r - circles_[k].circle.radius * s.pixelsPerMetre() < 2.0) ++above;
+        const QColor line = colour(static_cast<int>(i));
+        QColor fill = line;
+        fill.setAlpha(circles_[i].circle.kind == Kind::Reach ? 0 : 30);
+        p.setPen(penOf(circles_[i], line, 2.0 + 4.0 * above));
+        p.setBrush(fill);
+        p.drawEllipse(c, r, r);
+    }
+    p.setPen(Qt::NoPen);
+    p.setBrush(theme::current().textStrong);
+    p.drawEllipse(c, 3.0, 3.0);
+}
+
+void AreaDiagram::drawRadii(QPainter& p) const {
+    const theme::Tokens& t = theme::current();
+    const rangemap::Scale s = scale();
+    const QPointF c = s.square.center();
+    const QRectF inside = s.square.adjusted(3, 3, -3, -3);
+    QFont bold = s.small();
+    bold.setBold(true);
+    p.setFont(bold);
+    std::vector<QRectF> taken{QRectF(c - QPointF(5, 5), QSizeF(10, 10))};
+    for (std::size_t i = 0; i < circles_.size(); ++i) {
+        const double r = circles_[i].circle.radius * s.pixelsPerMetre();
+        const QString text = metres(circles_[i].circle.radius);
+        const QSizeF size = QFontMetricsF(bold).size(0, text) + QSizeF(8, 2);
+        QRectF best;
+        double least = 1e18;
+        for (int k = 0; k < 24 && least > 0.0; ++k) {   // round the circle from the lower right, each start further on
+            const double a = (-40.0 + 75.0 * static_cast<double>(i) + 15.0 * k) * std::numbers::pi / 180.0;
+            QRectF box(QPointF(0, 0), size);
+            box.moveCenter(c + QPointF(std::cos(a), -std::sin(a)) * r);
+            box.moveLeft(std::clamp(box.left(), inside.left(), inside.right() - box.width()));
+            box.moveTop(std::clamp(box.top(), inside.top(), inside.bottom() - box.height()));
+            double covered = 0.0;
+            for (const QRectF& o : taken) {
+                const QRectF both = o.intersected(box);
+                if (!both.isEmpty()) covered += both.width() * both.height();
+            }
+            if (covered < least) {
+                least = covered;
+                best = box;
+            }
+        }
+        taken.push_back(best);
+        QColor back = t.window;
+        back.setAlpha(225);
+        p.setPen(QPen(colour(static_cast<int>(i)), 1));
+        p.setBrush(back);
+        p.drawRoundedRect(best, theme::radiusSmall(), theme::radiusSmall());
+        p.setPen(t.textStrong);
+        p.drawText(best, Qt::AlignCenter, text);
+    }
+}
+
+// --- AreaPage ----------------------------------------------------------------------------------------------------
+
+AreaPage::AreaPage(QWidget* parent) : QScrollArea(parent) {
+    setObjectName("areaPage");
+    setWidgetResizable(true);
+    setFrameShape(QFrame::NoFrame);
+    setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    auto* page = new QWidget;
+    page->setObjectName("areaBody");
+    auto* v = new QVBoxLayout(page);
+    v->setContentsMargins(8, 8, 8, 8);
+    v->setSpacing(8);
+    message_ = wrapped("areaMessage");
+    v->addWidget(message_);
+    diagram_ = new AreaDiagram;
+    v->addWidget(diagram_);
+    rows_ = new QWidget;
+    rowsLayout_ = new QVBoxLayout(rows_);
+    rowsLayout_->setContentsMargins(0, 0, 0, 0);
+    rowsLayout_->setSpacing(4);
+    v->addWidget(rows_);
+    unknown_ = wrapped("areaUnknown");
+    v->addWidget(unknown_);
+    hint_ = wrapped("areaHint");
+    v->addWidget(hint_);
+    v->addStretch(1);
+    setWidget(page);
+    restyle();
+    theme::onChange(this, [this] { restyle(); });
+    setMap({}, false);
+}
+
+// The diagram is as tall as it is wide. Its side comes from the page's outer width, always with room for the scroll bar:
+// taken from its own width, the bar it brings up would narrow it, hide again, and so on without end.
+void AreaPage::resizeEvent(QResizeEvent* event) {
+    const QMargins m = widget()->layout()->contentsMargins();
+    const int side = width() - verticalScrollBar()->sizeHint().width() - m.left() - m.right();
+    diagram_->setFixedHeight(std::clamp(side, diagram_->minimumWidth(), kMostPixels) + rangemap::kRuler);
+    QScrollArea::resizeEvent(event);
+}
+
+void AreaPage::restyle() {
+    const theme::Tokens& t = theme::current();
+    setStyleSheet(QString("#areaPage, #areaBody { background: transparent; }"
+                          "#areaRow { background: %1; border: 1px solid %2; border-radius: %3px; }"
+                          "#areaRow QLabel { background: transparent; }"
+                          "#areaName { color: %4; } #areaRadius { color: %5; font-weight: 600; }"
+                          "#areaBase, #areaHint { color: %6; } #areaMessage, #areaUnknown { color: %4; }")
+                      .arg(theme::css(t.panel), theme::css(t.border))
+                      .arg(theme::radiusSmall())
+                      .arg(theme::css(t.text), theme::css(t.textStrong), theme::css(t.muted)));
+}
+
+void AreaPage::fillRows() {
+    while (QLayoutItem* item = rowsLayout_->takeAt(0)) {
+        delete item->widget();
+        delete item;
+    }
+    int index = 0;
+    for (const tob::AreaMap::Circle& c : map_.circles) {
+        auto* row = new QFrame;
+        row->setObjectName("areaRow");
+        auto* h = new QHBoxLayout(row);
+        h->setContentsMargins(8, 5, 8, 5);
+        h->setSpacing(8);
+        h->addWidget(new Swatch(c, index++), 0, Qt::AlignVCenter);
+        auto* words = new QVBoxLayout;
+        words->setSpacing(0);
+        auto* name = wrapped("areaName");
+        name->setText(nameOf(c));
+        words->addWidget(name);
+        auto* base = wrapped("areaBase");
+        const double times = c.circle.base > 0.0 ? c.circle.radius / c.circle.base : 1.0;
+        base->setText(tr("Base %1 x %2").arg(metres(c.circle.base)).arg(times, 0, 'f', 2));
+        words->addWidget(base);
+        h->addLayout(words, 1);
+        auto* radius = new QLabel(metres(c.circle.radius));
+        radius->setObjectName("areaRadius");
+        h->addWidget(radius, 0, Qt::AlignVCenter);
+        rowsLayout_->addWidget(row);
+    }
+}
+
+void AreaPage::setMap(const tob::AreaMap& map, bool anySkill) {
+    map_ = map;
+    const bool drawn = !map_.circles.empty();
+    diagram_->setCircles(map_.circles);
+    diagram_->setVisible(drawn);
+    fillRows();
+    rows_->setVisible(drawn);
+    message_->setVisible(!drawn);
+    message_->setText(!anySkill              ? tr("Choose a main skill on the Skills tab to see its area here.")
+                      : map_.unknown.empty() ? tr("None of your Full DPS skills has an area.")
+                                             : tr("Nothing to draw: the radius of your Full DPS skills is not known."));
+    unknown_->setVisible(!map_.unknown.empty());
+    unknown_->setText(tr("Radius not known: %1").arg(namesOf(map_.unknown)));
+    const bool reach = std::ranges::any_of(map_.circles, [](const auto& c) { return c.circle.kind == Kind::Reach; });
+    QStringList hints;
+    if (map_.circles.size() > 1) hints << tr("All circles share one centre so you can compare their sizes. In game, each has its own.");
+    if (reach) hints << tr("Dashed: how far around you the skill looks for enemies, not the area it hits.");
+    hint_->setText(hints.join("\n"));
+    hint_->setVisible(!hints.isEmpty());
+}

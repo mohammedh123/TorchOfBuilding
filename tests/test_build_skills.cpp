@@ -1,6 +1,7 @@
 // Build tests: skill mechanics (spells, channels, projectiles, sentries, Terra, Tangles, Spell Burst and Ripple, triggers, Mobility and Focus skills, Energy).
 #include "build_fixtures.h"
 
+#include "tob/AreaMap.h"
 #include "tob/Constants.h"
 #include "tob/Defence.h"
 #include "tob/Dummy.h"
@@ -2667,6 +2668,60 @@ TEST_CASE("Hound's Fangs: a Massive Fang with every 10th cast's Small Fang; Voll
     // Pounce: +115% additional on Massive Fangs (the dummy is an Elite).
     CHECK(run(nullptr, pounce, {"+115% additional Damage for Massive Fangs against Elites"}).hitsPerCast ==
           Approx((10.0 + massive * 2.15) / 10.0));
+}
+
+// The Sheet's Area tab (owner, 2026-12-29): each Full DPS skill's circles at the radius the calculation uses.
+TEST_CASE("Area map: known radii at Skill Area, the others named, never guessed") {
+    auto fangs = [](std::initializer_list<const char*> lines, const char* fifth = nullptr) {
+        nlohmann::json build = attackBuild(false, false);
+        nlohmann::json supports = {nullptr, nullptr, nullptr, nullptr, nullptr};
+        if (fifth) supports[4] = {{"name", fifth}, {"stars", 1}, {"lines", nlohmann::json::array()}};
+        build["skills"]["main"] = "Hound's Fangs";
+        build["skills"]["active"] = {{{"name", "Hound's Fangs"}, {"supports", supports}}};
+        build["extra_lines"] = nlohmann::json::array();
+        for (const char* l : lines) build["extra_lines"].push_back(l);
+        return calculateMainSkillDps(loadBuild(gameData(), build));
+    };
+    // The Massive Fang's "to enemies within 8m"; Skill Area scales the radius directly (owner, 2026-11-08).
+    const SkillDpsResult plain = fangs({});
+    REQUIRE(plain.areas.size() == 1);
+    CHECK(plain.areaSkill);
+    CHECK(plain.areas[0].name == "Massive Fang");
+    CHECK(plain.areas[0].base == Approx(8.0));
+    CHECK(plain.areas[0].radius == Approx(8.0));
+    const SkillDpsResult wide = fangs({"+50% Skill Area", "+20% additional Skill Area"});
+    CHECK(wide.areas.at(0).radius == Approx(8.0 * 1.5 * 1.2));
+    CHECK(fangs({}, "Hound's Fangs: Volley (Noble)").areas.empty());   // no Massive Fang
+
+    // A card with a Radius stat of its own, one with an area and no radius, one with Shadows, one without an area.
+    GameData data = attackData();
+    data.skills["Test Blast"] = data.skills["Test Strike"];
+    data.skills["Test Blast"]["name"] = "Test Blast";
+    data.skills["Test Blast"]["tags"] = {"Attack", "Melee", "Physical", "Area"};
+    data.skills["Test Wave"] = data.skills["Test Blast"];
+    data.skills["Test Wave"]["name"] = "Test Wave";
+    data.skills["Test Blast"]["stats"]["Radius"] = "3 m";
+    nlohmann::json build = attackBuild(false, false);
+    build["skills"]["main"] = "Test Blast";
+    build["skills"]["active"] = {{{"name", "Test Blast"}}, {{"name", "Test Wave"}, {"full_dps", true}},
+                                 {{"name", "Test Spike"}, {"full_dps", true}}, {{"name", "Test Strike"}, {"full_dps", true}}};
+    build["extra_lines"] = {"+100% Skill Area", "+1 Shadow Quantity"};
+    const FullDpsResult full = calculateFullDps(data, build);
+    REQUIRE(full.parts.size() == 4);
+    std::vector<std::pair<std::string, const SkillDpsResult*>> skills;
+    for (const FullDpsPart& p : full.parts) skills.emplace_back(p.skill, &p.result);
+    skills.emplace_back("Hound's Fangs", &plain);
+    const AreaMap map = areaMap(skills);
+    REQUIRE(map.circles.size() == 3);   // the biggest first
+    CHECK(map.circles[0].skill == "Test Spike");
+    CHECK(map.circles[0].circle.kind == AreaCircle::Kind::Reach);
+    CHECK(map.circles[0].circle.radius == Approx(9.5));   // not Skill Area's, without the card's share
+    CHECK(map.circles[1].skill == "Hound's Fangs");
+    CHECK(map.circles[2].skill == "Test Blast");
+    CHECK(map.circles[2].circle.radius == Approx(6.0));
+    CHECK(map.unknown == std::vector<std::string>{"Test Wave"});
+    CHECK(map.noArea == std::vector<std::string>{"Test Spike", "Test Strike"});
+    CHECK(areaMap({}).circles.empty());
 }
 
 TEST_CASE("Ice Lances: Rebound, Bounce, Permafrost and Ice Corrosion") {

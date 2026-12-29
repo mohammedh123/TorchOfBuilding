@@ -285,7 +285,10 @@ SkillDpsResult calc::CalcContext::runSteps() {
     if (r.frostbiteRating > 0.0) condensedFrost();   // EnemyDebuffs.cpp, before First Flake's deemed rating
     if (r.frostbiteRating > 0.0) firstFlake();   // EnemyDebuffs.cpp
     weaponBaseDamage();   // Attacks.cpp
-    if ((s.tags & (bit(SkillTag::SyntheticTroop) | bit(SkillTag::SpiritMagus))) && !s.minions.skills.empty()) return troopsAndMagi();   // Troops.cpp
+    if ((s.tags & (bit(SkillTag::SyntheticTroop) | bit(SkillTag::SpiritMagus))) && !s.minions.skills.empty()) {
+        skillAreas();   // Areas.cpp
+        return troopsAndMagi();   // Troops.cpp
+    }
     alternateCasts();   // Speed.cpp
     everyNthDouble();   // Counts.cpp
     castRate();   // Speed.cpp
@@ -323,6 +326,7 @@ SkillDpsResult calc::CalcContext::runSteps() {
     castWaves();   // Channelling.cpp
     governance();   // Chains.cpp
     if (s.tags & bit(SkillTag::ShadowStrike)) shadowAttacks();   // ShadowStrike.cpp
+    skillAreas();   // Areas.cpp
     ailmentDefs();   // Ailments.cpp
     burningShot();   // Ailments.cpp
     if (base("AfflictionPerSecond") > 0 || cfg.varOr("affliction", 0.0) > 0.0) afflictionEffect();   // Ailments.cpp
@@ -1885,7 +1889,9 @@ static void burstRows(SkillDpsResult& r, const BuildState& build, double bursts,
         burstCfg.flags["burst skill"] = true;
         const EvalContext bctx{bit(SkillTag::Attack) | bit(SkillTag::Melee) | bit(SkillTag::Area), 0, &burstCfg, "Burst", nullptr};
         const double scale = (1.0 + db.sum(ModType::Increased, {"SkillArea", "BurstArea"}, bctx) / 100.0) * db.more({"SkillArea", "BurstArea"}, bctx);
-        row("Burst radius", std::format("{:.2f} m", kBurstRadius * std::max(0.0, scale)),
+        const double radius = kBurstRadius * std::max(0.0, scale);
+        r.areas.push_back({"Burst", kBurstRadius, radius, AreaCircle::Kind::Damage, true});
+        row("Burst radius", std::format("{:.2f} m", radius),
             {{"Base", std::format("{:g} m", kBurstRadius)}, {"Skill Area and Burst Area", std::format("x{:.3f}", scale)}});
     }
 }

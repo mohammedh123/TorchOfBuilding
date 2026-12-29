@@ -174,6 +174,7 @@ void loadMainSkillCard(BuildState& b, const nlohmann::json& card, ReadLines& rea
     MainSkill& s = b.main;
     const auto& stats = obj(card, "stats");
     if (stats.contains("Cast Speed")) s.baseCastSpeed = std::stod(stats["Cast Speed"].get<std::string>());
+    if (stats.contains("Radius")) s.areaRadius = std::stod(stats["Radius"].get<std::string>());
     if (stats.contains("Main Stat")) {
         std::string ms = stats["Main Stat"].get<std::string>();
         static const Re kWord(R"([A-Za-z]+)");
@@ -292,12 +293,15 @@ void loadMainSkillCard(BuildState& b, const nlohmann::json& card, ReadLines& rea
     }
     // Hound's Fangs (its description): "When Bite Charge reaches 10 stacks or higher, casting this skill consumes 10 stacks
     // to fire a Massive Fang".
-    static const Re kBite(R"(when bite charge reaches (\d+) stacks or higher, casting this skill consumes (\d+) stacks to fire a massive fang)");
+    static const Re kBite(R"(when bite charge reaches (\d+) stacks or higher, casting this skill consumes (\d+) stacks to fire a massive fang(?:.*to enemies within ([\d.]+) ?m\b)?)");
     for (const auto& block : arr(card, "description"))
         for (const auto& l : block)
             if (l.is_string()) {
                 const std::string line = normalizeText(l.get<std::string>());
-                if (std::smatch bm; rxSearch(line, bm, kBite)) s.biteThreshold = std::stod(bm[2].str());
+                if (std::smatch bm; rxSearch(line, bm, kBite)) {
+                    s.biteThreshold = std::stod(bm[2].str());
+                    if (bm[3].matched) s.massiveFangRadius = std::stod(bm[3].str());
+                }
             }
     // Flame Slash (its description): "When it launches a Steep Strike, it generates 3 flames".
     static const Re kSteepFlames(R"(when it launches a steep strike, it generates (\d+) flames)");

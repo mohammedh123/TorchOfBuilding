@@ -1,4 +1,5 @@
 #include "MainWindow.h"
+#include "AreaPage.h"
 
 #include "BuildFiles.h"
 #include "Preferences.h"
@@ -86,6 +87,7 @@
 #include <QStatusBar>
 #include <QShortcut>
 #include <QSplitter>
+#include <QStackedWidget>
 #include <QTabBar>
 #include <QTabWidget>
 #include <QIcon>
@@ -466,7 +468,8 @@ QWidget* withSearch(QTreeWidget* tree, const QString& hint) {
 }
 
 // The Sheet's Damage and Defense tabs over its page (owner, 2026-12-29). One tree holds both, so a search finds rows of either.
-QWidget* withSheetTabs(QWidget* page, QTreeWidget* tree) {
+// The third, Area, is a page of its own (AreaPage.h).
+QWidget* withSheetTabs(QWidget* page, QTreeWidget* tree, QWidget* area) {
     auto* wrap = new QWidget;
     auto* layout = new QVBoxLayout(wrap);
     layout->setContentsMargins(0, 0, 0, 0);
@@ -477,10 +480,16 @@ QWidget* withSheetTabs(QWidget* page, QTreeWidget* tree) {
     tabs->setExpanding(true);
     tabs->addTab(MainWindow::tr("Damage"));
     tabs->addTab(MainWindow::tr("Defense"));
+    tabs->addTab(MainWindow::tr("Area"));
     layout->addWidget(tabs);
-    layout->addWidget(page, 1);
+    auto* pages = new QStackedWidget;
+    pages->addWidget(page);
+    pages->addWidget(area);
+    layout->addWidget(pages, 1);
     tree->setProperty("defenseTab", false);
-    QObject::connect(tabs, &QTabBar::currentChanged, tree, [tree](int at) {
+    QObject::connect(tabs, &QTabBar::currentChanged, tree, [tree, pages](int at) {
+        pages->setCurrentIndex(at == 2 ? 1 : 0);
+        if (at == 2) return;
         tree->setProperty("defenseTab", at == 1);
         filterTree(tree);
         if (tree->property("search").toString().trimmed().isEmpty()) tree->verticalScrollBar()->setValue(0);
@@ -943,9 +952,10 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
         v->addWidget(page, 1);
         return wrap;
     };
-    resultTabs->addTab(withSkillPicker(withSheetTabs(withSearch(sheet_, tr("Search stats and sources (e.g. Spell Damage, Helmet)")), sheet_), sheetSkill_,
+    resultTabs->addTab(withSkillPicker(withSheetTabs(withSearch(sheet_, tr("Search stats and sources (e.g. Spell Damage, Helmet)")), sheet_, areaPage_ = new AreaPage), sheetSkill_,
                                        "sheetSkill"),
                        tr("Sheet"));
+    connect(resultTabs->findChild<QTabBar*>("sheetParts"), &QTabBar::currentChanged, this, &MainWindow::showSkillPickers);
     resultTabs->addTab(withSkillPicker(withSearch(calcs_, tr("Search the calculation")), calcsSkill_, "calcsSkill"), tr("Calcs"));
     for (QComboBox* picker : {sheetSkill_, calcsSkill_, dpsSkill_})
         connect(picker, &QComboBox::currentIndexChanged, this, [this, picker](int index) {
@@ -2484,12 +2494,28 @@ void MainWindow::calculateBuild() {
             for (std::size_t i = 1; i < detailResults_.size(); ++i)
                 if (detailResults_[i].second.dps > detailResults_[at].second.dps) at = static_cast<int>(i);
         }
-        for (QComboBox* picker : {sheetSkill_, calcsSkill_, dpsSkill_}) {
-            picker->setCurrentIndex(at);
-            picker->setVisible(detailResults_.size() > 1);
-        }
+        for (QComboBox* picker : {sheetSkill_, calcsSkill_, dpsSkill_}) picker->setCurrentIndex(at);
     }
+    showSkillPickers();
+    showAreas(full, r);
     showSkillDetails();
+}
+
+// The lists to pick a skill from, where there is more than one; the Sheet's Area tab shows every skill at once.
+void MainWindow::showSkillPickers() {
+    const bool several = detailResults_.size() > 1;
+    const auto* parts = findChild<QTabBar*>("sheetParts");
+    sheetSkill_->setVisible(several && !(parts && parts->currentIndex() == 2));
+    calcsSkill_->setVisible(several);
+    dpsSkill_->setVisible(several);
+}
+
+// The Sheet's Area tab: the Full DPS skills, or the main skill alone.
+void MainWindow::showAreas(const FullDpsResult& full, const SkillDpsResult& main) {
+    std::vector<std::pair<std::string, const SkillDpsResult*>> skills;
+    if (full.parts.empty()) skills.emplace_back(state_.main.name, &main);
+    for (const FullDpsPart& part : full.parts) skills.emplace_back(part.skill, &part.result);
+    areaPage_->setMap(tob::areaMap(skills), true);
 }
 
 // The DPS panel's rows for the skill picked above them (the main skill alone, or a Full DPS skill).
@@ -2575,6 +2601,7 @@ void MainWindow::showSkillDetails() {
 // No main skill, or none that could be worked out: nothing on the Sheet, Calcs and Dummy.
 void MainWindow::clearDetails() {
     sheet_->clear();
+    areaPage_->setMap({}, false);
     calcs_->clear();
     sheetStale_ = calcsStale_ = false;
     dummy_->setResults({});

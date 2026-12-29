@@ -1,5 +1,7 @@
 #pragma once
 
+#include "RangeMap.h"
+
 #include <QFrame>
 #include <QStringList>
 
@@ -50,6 +52,7 @@ protected:
 
 private:
     QRectF area() const;          // the square the map is drawn in, above the ruler
+    rangemap::Scale scale() const;
     double pixelsPerMetre() const;
     void moveTo(const QPointF& widgetPoint);
     void drawRings(QPainter& p) const;

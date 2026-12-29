@@ -1,9 +1,13 @@
 // The window check's results area: the numbers Calcs shows, the Sheet's search box and Main's list of affixes left out.
 #include "window_check.h"
 
+#include "AreaPage.h"
+#include "Editors.h"
 #include "MainWindow.h"
+#include "Theme.h"
 
 #include <QApplication>
+#include <QComboBox>
 #include <QDialog>
 #include <QDir>
 #include <QFrame>
@@ -14,12 +18,14 @@
 #include <QRegularExpression>
 #include <QScrollArea>
 #include <QScrollBar>
+#include <QSplitter>
 #include <QTabBar>
 #include <QTabWidget>
 #include <QTableWidget>
 #include <QTreeWidget>
 
 #include <algorithm>
+#include <cmath>
 #include <functional>
 #include <utility>
 
@@ -130,7 +136,7 @@ static void checkSheetTabs(MainWindow& w, const std::function<void(bool, const Q
     auto* tabs = w.findChild<QTabBar*>("sheetParts");
     auto* sheet = w.findChild<QTreeWidget*>("sheetTree");
     QLineEdit* search = windowcheck::searchBox(w, "Search stats");
-    check(tabs && sheet && search && tabs->count() == 2, "the Sheet has a Damage and a Defense tab");
+    check(tabs && sheet && search && tabs->count() == 3, "the Sheet has a Damage, a Defense and an Area tab");
     if (!tabs || !sheet || !search) return;
     auto groups = [sheet] {
         QStringList shown;
@@ -150,6 +156,90 @@ static void checkSheetTabs(MainWindow& w, const std::function<void(bool, const Q
     check(both && groups() == defense, "a search on Defense finds Damage's rows too, and clearing it brings Defense back");
     tabs->setCurrentIndex(0);
     check(groups() == damage, "and back to Damage");
+}
+
+// The Sheet's Area tab (owner, 2026-12-29): the skills whose radius is known drawn, the others named, following the build.
+// TOB_AREA_SHOTS=<folder> saves it in every theme, wide and narrow.
+void checkAreaTab(MainWindow& w, const std::function<void(bool, const QString&)>& check) {
+    openResults(w, "Sheet");
+    auto* tabs = w.findChild<QTabBar*>("sheetParts");
+    auto* page = w.findChild<AreaPage*>("areaPage");
+    auto* picker = w.findChild<QComboBox*>("sheetSkill");
+    if (!tabs || !page || !picker) return check(false, "the Sheet has an Area tab");
+    auto* diagram = page->findChild<QWidget*>("areaDiagram");
+    auto text = [page](const char* name) {
+        QStringList out;
+        for (const QLabel* l : page->findChildren<QLabel*>(name))
+            if (l->isVisibleTo(page)) out << l->text();
+        return out.join(" | ");
+    };
+    auto show = [&w](const nlohmann::json& build) {
+        w.applyBuild(build);
+        windowcheck::wait(50);
+        while (w.recalculationWaits()) QApplication::processEvents(QEventLoop::AllEvents, 20);
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        QApplication::processEvents();
+    };
+    tabs->setCurrentIndex(2);
+    const nlohmann::json before = w.build_;
+    check(!diagram->isVisibleTo(page) && !text("areaMessage").isEmpty() && text("areaUnknown").contains("True Flame Immolation") && text("areaRadius").isEmpty(),
+          "one skill with no known radius: nothing drawn, and it is named: " + text("areaUnknown"));
+    // Three skills: a known radius, a reach alone, and neither.
+    nlohmann::json several = before;
+    for (const char* gear : {"items", "equipped", "inventory"}) several.erase(gear);   // a weapon that puts its own skill in slot 1
+    several["skills"]["main"] = "Hound's Fangs";
+    several["skills"]["active"] = {{{"name", "Hound's Fangs"}, {"level", 20}}, {{"name", "Thunder Spike"}, {"level", 20}, {"full_dps", true}},
+                                   {{"name", "Berserking Blade"}, {"level", 20}, {"full_dps", true}}};
+    several["extra_lines"] = {"+1 Shadow Quantity", "+50% additional Skill Area"};
+    show(several);
+    check(diagram->isVisibleTo(page) && !page->findChild<QLabel*>("areaMessage")->isVisibleTo(page) && page->findChildren<QFrame*>("areaRow").size() == 2 &&
+              text("areaName").contains("Hound's Fangs: Massive Fang") && text("areaName").contains("Thunder Spike: Shadow Tracking Area"),
+          "three Full DPS skills: the known ones are drawn: " + text("areaName") + " (" + text("areaRadius") + ")");
+    check(text("areaUnknown").contains("Thunder Spike") && text("areaUnknown").contains("Berserking Blade") && !text("areaUnknown").contains("Hound"),
+          "and those whose radius is not known are named: " + text("areaUnknown"));
+    check(!picker->isVisibleTo(&w) && (tabs->setCurrentIndex(0), picker->isVisibleTo(&w)), "the skill list hides on Area, which shows them all");
+    tabs->setCurrentIndex(2);
+    // Every size at which the scroll bar comes or goes: the diagram once followed its own width and never settled.
+    AreaPage alone;
+    alone.setMap({{{"Burst", {"Burst", 3.0, 4.5, tob::AreaCircle::Kind::Damage, true}}}, {"Thunder Spike"}, {}}, true);
+    alone.show();
+    bool square = true;
+    for (int width = 220; width <= 520; width += 60)
+        for (int height = width + 20; height <= width + 220; height += 3) {
+            alone.resize(width, height);
+            QApplication::processEvents();
+            const auto s = alone.findChild<AreaDiagram*>("areaDiagram")->scale();
+            square = square && std::abs(s.square.width() - s.square.height()) < 0.5 && s.square.width() > 150.0;
+        }
+    alone.hide();
+    check(square, "the diagram stays square and settles at every size of the panel");
+    if (const QString dir = qEnvironmentVariable("TOB_AREA_SHOTS"); !dir.isEmpty()) {
+        auto* splitter = qobject_cast<QSplitter*>(w.centralWidget());
+        const QList<int> sizes = splitter->sizes();
+        const QString was = theme::current().id;
+        for (const theme::Tokens& t : theme::all()) {
+            if (auto* b = windowcheck::setting(w, "theme_" + t.id)) b->click();
+            for (const int width : {420, 300}) {
+                splitter->setSizes({width, 1280 - width});
+                windowcheck::wait(30);
+                w.findChild<QTabWidget*>("resultTabs")->grab().save(QDir(dir).filePath(QString("area_%1_%2.png").arg(t.id).arg(width)));
+            }
+        }
+        if (auto* b = windowcheck::setting(w, "theme_" + was)) b->click();
+        splitter->setSizes(sizes);
+    }
+    nlohmann::json none = several;
+    none["skills"]["main"] = "Homing Frost Bolt";
+    none["skills"]["active"] = {{{"name", "Homing Frost Bolt"}, {"level", 20}}};
+    show(none);
+    check(!diagram->isVisibleTo(page) && text("areaMessage").startsWith("None of") && text("areaUnknown").isEmpty(), "a skill without an area: " + text("areaMessage"));
+    none["skills"]["main"] = "";
+    none["skills"]["active"] = nlohmann::json::array();
+    show(none);
+    check(!diagram->isVisibleTo(page) && text("areaMessage").startsWith("Choose a main skill"), "no main skill: " + text("areaMessage"));
+    show(before);
+    check(text("areaUnknown").contains("True Flame Immolation"), "and the build is back");
+    tabs->setCurrentIndex(0);
 }
 
 static void checkUnsupported(windowcheck::Run& run) {
@@ -273,6 +363,7 @@ void windowcheck::results(Run& run) {
     checkCalcsNumbers(run.w, run.check);
     checkSearches(run.w, run.check);
     checkSheetTabs(run.w, run.check);
+    checkAreaTab(run.w, run.check);
     checkUnsupported(run);
     checkHiddenTabs(run);
 }

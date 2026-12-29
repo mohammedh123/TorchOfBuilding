@@ -428,7 +428,9 @@ TOB_NOINLINE void CalcContext::fillSheet() {
         // Skill Area scales the radius directly (owner, 2026-11-08).
         if (build.vendetta.radius > 0.0) {
             const double scale = (1.0 + total / 100.0) * db.more({"VendettaArea"}, vendetta);
-            SheetStat& radius = add(group, "Vendetta Radius", std::format("{:.2f} m", build.vendetta.radius * std::max(0.0, scale)));
+            const double metres = build.vendetta.radius * std::max(0.0, scale);
+            r.areas.push_back({"Vendetta", build.vendetta.radius, metres, AreaCircle::Kind::Reach, true});
+            SheetStat& radius = add(group, "Vendetta Radius", std::format("{:.2f} m", metres));
             radius.sources.push_back({"Base (Vendetta's card)", std::format("{:g} m", build.vendetta.radius)});
             radius.sources.push_back({"Skill Area", std::format("x{:.3f}", scale)});
         }

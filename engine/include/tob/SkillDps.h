@@ -52,6 +52,16 @@ inline constexpr const char* kSaintsGroup = "The Three Saints";
 
 struct BerserkParts;
 
+// A circle a skill covers, as the calculation works it out (the Sheet's Area tab).
+struct AreaCircle {
+    std::string name;      // the part it is ("Massive Fang"), "" for the skill itself; a skill of its own ("Burst")
+    double base = 0.0;     // metres
+    double radius = 0.0;   // metres, with the bonuses to area
+    // Damage: what it hits. Reach: where it looks for enemies around you (Vendetta, the Shadows' Tracking Area).
+    enum class Kind { Damage, Reach } kind = Kind::Damage;
+    bool ownSkill = false;   // Burst, Vendetta: a skill of its own, the same whichever skill is worked out
+};
+
 // A combat state that builds up from a cold start (the Dummy tab's Cold Start, owner 2026-11-09,
 // docs/review/dummy-simulator-questions.md): the Config value the calculation reads for it, what it held in this
 // calculation, and how fast it comes once you start hitting. Each mechanic that averages such a state adds one.
@@ -156,6 +166,8 @@ public:
 struct SkillDpsResult : OwnDefences {
     std::vector<ComponentDps> components;
     std::vector<SheetStat> sheet;   // character-sheet totals for the main skill, in display order
+    std::vector<AreaCircle> areas;       // the circles with a known base radius
+    bool areaSkill = false;              // the skill (or a skill of its Minions) has the Area tag
     std::vector<SheetStat> gearStats;    // a worn legendary's own figures, shown the same way (kSaintsGroup)
     std::vector<SheetStat> traitStats;   // the hero trait's own figures, for the results panel; the sheet ends with them too
     DamageByType sheetRanges{};     // attacks: the main hand's hit per type at 100% weapon damage, before crit and the enemy
