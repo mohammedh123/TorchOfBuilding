@@ -7345,6 +7345,246 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <source>each Sentry attacks %1 times before it is replaced</source>
         <translation type="unfinished">каждый часовой атакует %1 раз до замены</translation>
     </message>
+    <message>
+        <source>Barrier Burst: a Barrier every %1 s, %2 casts each, a charge every %3 s: %4 casts a second</source>
+        <translation type="unfinished">Разрыв барьера: Барьер каждые %1 с, применений на каждый: %2, заряд каждые %3 с: %4 применений в сек.</translation>
+    </message>
+    <message>
+        <source>Barrier Burst: %1 of a %2 Barrier</source>
+        <translation type="unfinished">Разрыв барьера: %1 от Барьера прочностью %2</translation>
+    </message>
+    <message>
+        <source>Barrier Shield Bonus</source>
+        <translation type="unfinished">Бонус к прочности Барьера</translation>
+    </message>
+    <message>
+        <source>Barrier Shield Additional Bonus</source>
+        <translation type="unfinished">Доп. бонус к прочности Барьера</translation>
+    </message>
+    <message>
+        <source>Barrier</source>
+        <translation>Барьер</translation>
+    </message>
+    <message>
+        <source>Recovery</source>
+        <translation>Восстановление</translation>
+    </message>
+    <message>
+        <source>Armor Physical Damage Mitigation</source>
+        <translation>Снижение физического урона от брони</translation>
+    </message>
+    <message>
+        <source>Armor Non-Physical Damage Mitigation</source>
+        <translation>Снижение нефизического урона от брони</translation>
+    </message>
+    <message>
+        <source>Attack Evasion Rate</source>
+        <translation>Шанс уклониться от атаки</translation>
+    </message>
+    <message>
+        <source>Spell Evasion Chance</source>
+        <translation>Шанс уклониться от заклинания</translation>
+    </message>
+    <message>
+        <source>Sealed Life</source>
+        <translation>Запечатанная жизнь</translation>
+    </message>
+    <message>
+        <source>Sealed Mana</source>
+        <translation>Запечатанная мана</translation>
+    </message>
+    <message>
+        <source>Effective HP before mitigation</source>
+        <translation>Эффективное здоровье до снижения урона</translation>
+    </message>
+    <message>
+        <source>Damage Avoidance Chance</source>
+        <translation>Шанс избежать урона</translation>
+    </message>
+    <message>
+        <source>Spell Damage Avoidance Chance</source>
+        <translation>Шанс избежать урона от заклинаний</translation>
+    </message>
+    <message>
+        <source>Damage Taken</source>
+        <translation>Получаемый урон</translation>
+    </message>
+    <message>
+        <source>Additional Damage Taken</source>
+        <translation>Доп. получаемый урон</translation>
+    </message>
+    <message>
+        <source>Hit Damage Taken</source>
+        <translation>Получаемый урон от ударов</translation>
+    </message>
+    <message>
+        <source>Additional Hit Damage Taken</source>
+        <translation>Доп. получаемый урон от ударов</translation>
+    </message>
+    <message>
+        <source>Damage Over Time Taken</source>
+        <translation>Получаемый постепенный урон</translation>
+    </message>
+    <message>
+        <source>Additional Damage Over Time Taken</source>
+        <translation>Доп. получаемый постепенный урон</translation>
+    </message>
+    <message>
+        <source>Injury Buffer</source>
+        <translation>Смягчение травм</translation>
+    </message>
+    <message>
+        <source>Bulwark</source>
+        <translation>Несокрушимость</translation>
+    </message>
+    <message>
+        <source>Stoneskin</source>
+        <translation>Каменная кожа</translation>
+    </message>
+    <message>
+        <source>Temporary Life</source>
+        <translation>Временная жизнь</translation>
+    </message>
+    <message>
+        <source>Barrier Shield</source>
+        <translation>Прочность Барьера</translation>
+    </message>
+    <message>
+        <source>Barrier Absorption Rate</source>
+        <translation>Коэффициент поглощения Барьером</translation>
+    </message>
+    <message>
+        <source>Effective HP from the Barrier</source>
+        <translation>Эффективное здоровье от Барьера</translation>
+    </message>
+    <message>
+        <source>Barrier sources</source>
+        <translation>Источники Барьера</translation>
+    </message>
+    <message>
+        <source>Barrier gained again after</source>
+        <translation>Барьер появляется снова через</translation>
+    </message>
+    <message>
+        <source>Barrier Burst base damage</source>
+        <translation>Разрыв барьера: базовый урон</translation>
+    </message>
+    <message>
+        <source>Time between Barriers</source>
+        <translation>Время между Барьерами</translation>
+    </message>
+    <message>
+        <source>Barrier Burst casts per Barrier</source>
+        <translation>Разрыв барьера: применений на каждый Барьер</translation>
+    </message>
+    <message>
+        <source>Damages taken per second</source>
+        <translation>Получений урона в секунду</translation>
+    </message>
+    <message>
+        <source>Barrier Burst Max Charges</source>
+        <translation>Разрыв барьера: макс. зарядов</translation>
+    </message>
+    <message>
+        <source>Barrier Burst cooldown</source>
+        <translation>Разрыв барьера: перезарядка</translation>
+    </message>
+    <message>
+        <source>Barrier Burst is limited by</source>
+        <translation>Разрыв барьера ограничивает</translation>
+    </message>
+    <message>
+        <source>Life Regain</source>
+        <translation>Восстановление жизни</translation>
+    </message>
+    <message>
+        <source>Life Regain Interval</source>
+        <translation>Интервал восстановления жизни</translation>
+    </message>
+    <message>
+        <source>Energy Shield Regain</source>
+        <translation>Восстановление энергощита</translation>
+    </message>
+    <message>
+        <source>Energy Shield Regain Interval</source>
+        <translation>Интервал восстановления энергощита</translation>
+    </message>
+    <message>
+        <source>Life Regeneration per Second</source>
+        <translation>Регенерация жизни в секунду</translation>
+    </message>
+    <message>
+        <source>Energy Shield Charge per Second</source>
+        <translation>Зарядка энергощита в секунду</translation>
+    </message>
+    <message>
+        <source>Energy Shield Charge starts after</source>
+        <translation>Зарядка энергощита начинается через</translation>
+    </message>
+    <message>
+        <source>every %1 s</source>
+        <translation>каждые %1 с</translation>
+    </message>
+    <message>
+        <source>%1 (%2 of Armor)</source>
+        <translation>%1 (%2 от брони)</translation>
+    </message>
+    <message>
+        <source>Nothing gives you a Barrier</source>
+        <translation>Ничто не дает вам Барьер</translation>
+    </message>
+    <message>
+        <source>Nothing damages you</source>
+        <translation>Вы не получаете урона</translation>
+    </message>
+    <message>
+        <source>Its cooldown</source>
+        <translation>Перезарядка навыка</translation>
+    </message>
+    <message>
+        <source>How often you take damage</source>
+        <translation>Частота получения урона</translation>
+    </message>
+    <message>
+        <source>How often you gain a Barrier</source>
+        <translation>Частота получения Барьера</translation>
+    </message>
+    <message>
+        <source>20% of Max Life</source>
+        <translation>20% от макс. жизни</translation>
+    </message>
+    <message>
+        <source>20% of Max Energy Shield</source>
+        <translation>20% от макс. энергощита</translation>
+    </message>
+    <message>
+        <source>Share of the Barrier</source>
+        <translation>Доля от Барьера</translation>
+    </message>
+    <message>
+        <source>Charges held</source>
+        <translation>Зарядов в запасе</translation>
+    </message>
+    <message>
+        <source>Damages taken before the Barrier goes</source>
+        <translation>Получений урона до исчезновения Барьера</translation>
+    </message>
+    <message>
+        <source>Barrier Burst: limited by: %1</source>
+        <translation>Разрыв барьера: ограничение: %1</translation>
+    </message>
+    <message>
+        <source>Barrier Burst: Nothing gives you a Barrier</source>
+        <translation>Разрыв барьера: ничто не дает вам Барьер</translation>
+    </message>
+    <message>
+        <source>Barrier Burst: Nothing damages you</source>
+        <translation>Разрыв барьера: вы не получаете урона</translation>
+    </message>
+    <message>
+        <source>Barrier: (%1 from Life + %2 from Energy Shield + %3 from Armor) %4 %5 = %6</source>
+        <translation>Барьер: (%1 от жизни + %2 от энергощита + %3 от брони) %4 %5 = %6</translation>
+    </message>
 </context>
 <context>
     <name>Feedback</name>
@@ -10224,6 +10464,14 @@ Recover them?</source>
         <source>Block chance</source>
         <translation type="unfinished">Шанс блока</translation>
     </message>
+    <message>
+        <source>Damage</source>
+        <translation>Урон</translation>
+    </message>
+    <message>
+        <source>Defense</source>
+        <translation>Защита</translation>
+    </message>
 </context>
 <context>
     <name>MobTable</name>
@@ -12464,6 +12712,10 @@ gives the shot that consumes it its support.</source>
     <message>
         <source>Supports for %1</source>
         <translation type="unfinished">Поддержка для «%1»</translation>
+    </message>
+    <message>
+        <source>Only %1 casts this skill: you cannot cast it yourself.</source>
+        <translation>Этот навык применяет только %1: вы не можете применить его сами.</translation>
     </message>
 </context>
 <context>

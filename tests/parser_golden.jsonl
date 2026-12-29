@@ -2388,7 +2388,7 @@
 {"in":"100% chance to gain Agility Blessing on Critical Strike","mods":[{"group":"crit|0|1","stat":"AgilityBlessingSource","type":"Flag","value":1.0}],"ok":true}
 {"in":"100% chance to gain Agility Blessing on Critical Strike(Max Active Divinity: 1)","mods":[{"group":"crit|0|1","stat":"AgilityBlessingSource","type":"Flag","value":1.0}],"ok":true}
 {"in":"100% chance to gain Blur per 5 m you move","mods":[{"conditions":[{"atLeast":0.0,"flag":"moved recently","negate":false,"var":""}],"stat":"BlurSource","type":"Flag","value":1.0}],"ok":true}
-{"in":"100% chance to gain a Barrier for every 5 m you move","mods":[{"stat":"BarrierSource","type":"Flag","value":1.0}],"ok":true}
+{"in":"100% chance to gain a Barrier for every 5 m you move","mods":[{"stat":"BarrierPerMetre","type":"Base","value":0.2},{"stat":"BarrierSource","type":"Flag","value":1.0}],"ok":true}
 {"in":"100% chance to spread Ignite to Nearby enemies upon inflicting Ignite","inert":true,"ok":true}
 {"in":"100% of Critical Strike Rating and Critical Strike Damage are also applied to Minions","mods":[{"stat":"MinionCritShare","type":"Base","value":100.0}],"ok":true}
 {"in":"100% of bonuses to Cooldown Recovery Speed or Skill Effect Duration also apply to Clockwork Core's additional damage, up to 36%","mods":[{"per":{"exact":false,"limit":36.0,"multiplies":false,"per":1.0,"var":"cooldown recovery speed + skill effect duration"},"requiredTags":8796093022208,"stat":"Damage","type":"Additional","value":1.0}],"ok":true}

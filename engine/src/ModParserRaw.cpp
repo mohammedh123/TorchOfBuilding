@@ -432,10 +432,31 @@ TOB_NOINLINE std::optional<ParseResult> rawRulingLines(const std::string& whole,
         Mod mod = make("BarrierSource", ModType::Flag, 1.0);
         static const Re kEvery = re(R"(gains barrier (?:every|while standing still\. interval:) ([\d.]+) ?s)");   // by itself, each time it is gone
         if (std::smatch em; rxSearch(whole, em, kEvery)) mod.group = em[1].str();
+        // How often the others come, for Barrier Burst (Barrier.cpp).
+        static const Re kMoving = re(R"(([\d.]+)\)?% chance to gain a barrier for every ([\d.]+) ?m you move)");
+        static const Re kDamaged = re(R"(([\d.]+)\)?% chance to gain a barrier when taking damage\. interval: ([\d.]+) ?s)");
+        static const Re kDefensive = re(R"(([\d.]+)\)?% chance to gain a barrier upon casting a defensive skill)");
+        static const Re kMobility = re(R"(recently moved more than \(?(?:[\d.]+–)?([\d.]+)\)? ?m, gains barrier when using a mobility skill)");
+        Mod rate;
+        if (std::smatch em; rxSearch(whole, em, kDefensive)) rate = make("BarrierOnDefensive", ModType::Base, std::stod(em[1].str()));
+        if (std::smatch em; rxSearch(whole, em, kMobility)) rate = make("BarrierOnMobility", ModType::Base, std::stod(em[1].str()));
+        if (std::smatch em; rxSearch(whole, em, kMoving)) rate = make("BarrierPerMetre", ModType::Base, std::stod(em[1].str()) / 100.0 / std::stod(em[2].str()));
+        if (std::smatch em; rxSearch(whole, em, kDamaged)) rate = make("BarrierOnDamage", ModType::Base, std::stod(em[1].str())), rate.group = em[2].str();
+        if (!rate.stat.empty()) {
+            rate.source = std::string(source);
+            result.mods.push_back(std::move(rate));
+        }
         return single(std::move(mod));
     }
-    static const Re kBarrierOnDefeat = re(R"(^\+?\(?(?:[\d.]+–)?[\d.]+\)?% chance to gain a barrier on defeat\.?$)");
-    if (rxMatch(whole, nm, kBarrierOnDefeat)) return single(make("BarrierOnDefeat", ModType::Flag, 1.0));
+    // Necklace of Firebird (barrierBurst).
+    static const Re kBarrierTriggers = re(R"(^when you have a barrier, triggers the main skill upon taking damage, then removes barrier\.?$)");
+    if (rxMatch(whole, nm, kBarrierTriggers)) return single(make("BarrierTriggersMain", ModType::Flag, 1.0));
+    static const Re kBarrierOnDefeat = re(R"(^\+?\(?(?:[\d.]+–)?([\d.]+)\)?% chance to gain a barrier on defeat\.?$)");
+    if (rxMatch(whole, nm, kBarrierOnDefeat)) {
+        Mod mod = make("BarrierOnDefeat", ModType::Flag, 1.0);
+        mod.group = nm[1].str();   // its chance
+        return single(std::move(mod));
+    }
     // A map's "-60% Duration for Damage Over Time effects received by Rare monsters", as readMapLine writes it.
     static const Re kEnemyDotDuration = re(R"(^(-[\d.]+)% additional duration of damage over time on enemies$)");
     if (rxMatch(whole, nm, kEnemyDotDuration)) return single(make("EnemyDotDuration", ModType::Additional, std::stod(nm[1].str())));

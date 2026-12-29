@@ -13,6 +13,7 @@
 #include <QIcon>
 #include <QMenu>
 #include <QPushButton>
+#include <QTabBar>
 #include <QTabWidget>
 #include <QTimer>
 #include <QToolButton>
@@ -178,6 +179,8 @@ int main(int argc, char* argv[]) {
                 if (tabs->objectName() != "resultTabs") continue;
                 for (int i = 0; i < tabs->count(); ++i) {
                     tabs->setCurrentIndex(i);
+                    // TOB_SHOT_SHEET=1 shows the Sheet's Defense tab.
+                    if (auto* parts = tabs->currentWidget()->findChild<QTabBar*>("sheetParts")) parts->setCurrentIndex(qEnvironmentVariableIntValue("TOB_SHOT_SHEET"));
                     // TOB_SHOT_GROUP=<name> opens that Sheet group's stats instead and scrolls to it.
                     const QString group = qEnvironmentVariable("TOB_SHOT_GROUP");
                     if (auto* tree = tabs->currentWidget()->findChild<QTreeWidget*>(); tree && i == 1)   // the Sheet

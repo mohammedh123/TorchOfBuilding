@@ -320,6 +320,7 @@ void load::LoadContext::run() {
     passiveSkills();   // Skills.cpp
     auraCount();   // Skills.cpp
     empowerUptime();   // Skills.cpp
+    guardBarriers();   // CastEffects.cpp
     miraculousGainSkills();   // Skills.cpp
     bond();   // Minions.cpp
     syntheticTroops();   // Minions.cpp

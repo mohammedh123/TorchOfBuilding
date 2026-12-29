@@ -496,7 +496,7 @@ TEST_CASE("EHP: the pool, hit damage taken by type, avoidance, and damage over t
     CHECK(random.physicalEhp.taken == Approx(0.7 + 0.1 + 0.1 * 0.4 + 0.1));
     // Taken conversion applies to every form of damage (tlidb Damage Type Conversion).
     CHECK(random.physicalEhp.dotEhp == Approx(1337 / (0.7 + 0.1 + 0.04 + 0.1)));
-    // Avoidance: evade, Chance to Avoid Damage and Block; spells meet 60% of Evasion (owner).
+    // Avoidance: evade, Damage Avoidance Chance and Block; spells meet 60% of Evasion (owner).
     const Defences avoid = run({"+30000 Evasion", "+40% Attack Block Chance", "+20% Spell Block Chance",
                                 "+10% chance to avoid damage"});
     auto evade = [](double e) { return 1.0 - 680 * 1.15 / (680 + 0.5 * std::pow(e, 0.75)); };
@@ -598,11 +598,26 @@ TEST_CASE("Defences: God's Fall takes a share of what's left at each cast") {
     CHECK(secondShield == Approx(19.0));
 }
 
-TEST_CASE("Sheet: the Defense rows a line in use reads (2026-12-06)") {
-    // None without a line that reads them.
-    const SkillDpsResult plain = skillWith("Test Spark", {"+40% Lightning Resistance", "+1000 Evasion", "+100 Max Mana"});
-    for (const char* name : {"Lightning Resistance", "Total Evasion", "Total Mana", "Total Life", "Damage Block Ratio"})
+TEST_CASE("Sheet: the Defense rows, for every build (owner, 2026-12-29)") {
+    // Whether a damage line reads them or not; what the build has none of is left out.
+    const SkillDpsResult plain = skillWith("Test Spark", {"+40% Lightning Resistance", "+50000 Evasion", "+100 Max Mana", "15% Life Regain", "-10% additional damage taken"});
+    for (const char* name : {"Lightning Resistance", "Total Evasion", "Total Mana", "Total Life", "Attack Evasion Rate", "Additional Damage Taken"}) {
+        INFO(name);
+        REQUIRE(sheetRow(plain, name));
+        CHECK(sheetRow(plain, name)->group == "Defense");
+    }
+    for (const char* name : {"Fire Resistance", "Damage Block Ratio", "Attack Block Chance", "Injury Buffer", "Barrier Shield", "Energy Shield Charge per Second"})
         CHECK_FALSE(sheetRow(plain, name));
+    CHECK(sheetRow(plain, "Additional Damage Taken")->value == "-10%");
+    REQUIRE(sheetRow(plain, "Life Regain"));
+    CHECK(sheetRow(plain, "Life Regain")->group == "Recovery");
+    CHECK(sheetRow(plain, "Life Regain")->value == "15%");
+    CHECK(sheetRow(plain, "Life Regain Interval")->value == "0.5 s");
+    // The defensive part stands before the engine's own rows, each group in one piece.
+    std::vector<std::string> groups;
+    for (const SheetStat& row : plain.sheet)
+        if (groups.empty() || groups.back() != row.group) groups.push_back(row.group);
+    CHECK(std::set<std::string>(groups.begin(), groups.end()).size() == groups.size());
 
     const SkillDpsResult r = skillWith("Test Spark", {"+75% Lightning Resistance", "For every 1% Lightning Resistance, +1% Attack and Cast Speed, up to +275%",
                                                       "+1000 Evasion", "+1% additional Max Damage for every 600 Evasion you have, up to +200%",

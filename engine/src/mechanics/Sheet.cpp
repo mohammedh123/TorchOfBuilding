@@ -297,14 +297,10 @@ TOB_NOINLINE void CalcContext::fillSheet() {
         }
     }
 
-    // Defense and Other: only what a damage line reads.
-    bool readsBlock = false, readsSealedMana = false;
+    // Other: only what a damage line reads. (The defensive part: DefenceSheet.cpp, with the finished defences.)
+    bool readsSealedMana = false;
     for (const Mod& m : db.mods())
-        if (m.per && db.applies(m, ctx)) {
-            readsBlock = readsBlock || m.per->var.find("block chance") != std::string::npos;
-            readsSealedMana = readsSealedMana || m.per->var.find("sealed mana") != std::string::npos;
-        }
-    sheetDefense(w, readsBlock);
+        if (m.per && db.applies(m, ctx)) readsSealedMana = readsSealedMana || m.per->var.find("sealed mana") != std::string::npos;
     sheetAdventure(w, readsSealedMana);
     sheetBattle(w);
 
@@ -505,96 +501,6 @@ bool CalcContext::appliedLineReadsVar(std::string_view name) {
     return std::ranges::any_of(db.mods(), [&](const Mod& m) {
         return modReadsVar(m, name) && std::ranges::any_of(asked, [&](const EvalContext& c) { return db.applies(m, c); });
     });
-}
-
-// The in-game sheet's Defense tab, in its order (resistances; Armor, Evasion, Block; Life, Energy Shield, Mana), each
-// only when a line in use reads it. The values are the defences' (Defence.cpp) and the sources their lines, read as the
-// defences read them (with the Armor and Evasion the resistance lines need); what a line reads is what the Config sets
-// where it sets one.
-TOB_NOINLINE void CalcContext::sheetDefense(SheetRows& w, bool readsBlock) {
-    const std::string group = "Defense";
-    const Defences& d = r.defences;
-    Config defCfg = cfg;
-    defCfg.vars.try_emplace("armor", d.armor);
-    defCfg.vars.try_emplace("evasion", d.evasion);
-    const EvalContext dc{0, 0, &defCfg, "", &resolver};
-    auto num = [](double v) { return std::format("{:.0f}", v); };
-    const bool identicalElemental = appliedLineReadsVar("types of elemental resistance with identical values");
-    const bool identicalAll = appliedLineReadsVar("types of resistance with identical values");
-    for (const auto& [kind, res] : {std::pair{"Fire", &d.fire}, {"Cold", &d.cold}, {"Lightning", &d.lightning}, {"Erosion", &d.erosion}}) {
-        std::string var = std::string(kind) + " resistance";
-        std::ranges::transform(var, var.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-        const bool elemental = std::string_view(kind) != "Erosion";
-        if (!appliedLineReadsVar(var) && !identicalAll && !(identicalElemental && elemental)) continue;
-        SheetStat& row = w.add(group, std::string(kind) + " Resistance", resistanceText(*res));
-        w.sources(row, db, ModType::Base, {std::string(kind) + "Resistance"}, dc, true);
-        row.sources.push_back({"Max Resistance", std::format("{:.0f}%", res->max)});
-    }
-    // A stat scaled as Defence.cpp's: (level base + flat) x (1 + increased) x each additional. The level base is what is
-    // left of the total once the lines are taken out.
-    auto scaledRow = [&](const std::string& name, const char* stat, double total, const char* baseLabel) {
-        SheetStat& row = w.add(group, name, num(total));
-        const double flat = db.sum(ModType::Base, {stat}, dc), inc = db.sum(ModType::Increased, {stat}, dc);
-        const double more = db.more({stat}, dc);
-        const double levelBase = (1.0 + inc / 100.0) * more > 0.0 ? total / ((1.0 + inc / 100.0) * more) - flat : 0.0;
-        if (baseLabel && levelBase > 0.5) row.sources.push_back({baseLabel, num(levelBase)});
-        w.sources(row, db, ModType::Base, {stat}, dc, false);
-        w.sources(row, db, ModType::Increased, {stat}, dc, true);
-        w.sources(row, db, ModType::Additional, {stat}, dc, true);
-        return &row;
-    };
-    // What the lines read, and the Config's value where it sets another.
-    auto configured = [&](SheetStat* row, const char* var, double total) {
-        if (const double read = cfg.varOr(var, total); std::abs(read - total) > 0.5) {
-            row->value = num(read);
-            row->sources.push_back({"Set in Config", num(read)});
-        }
-    };
-    if (appliedLineReadsVar("armor")) configured(scaledRow("Total Armor", "Armor", d.armor, nullptr), "armor", d.armor);
-    if (appliedLineReadsVar("evasion"))
-        configured(scaledRow("Total Evasion", "Evasion", d.evasion, "Character level"), "evasion", d.evasion);
-    if (d.missingPoolsRestoreOnBlock > 0.0) {
-        auto& row = w.add(group, "Missing Life and Energy Shield restored on block", SheetRows::pct(d.missingPoolsRestoreOnBlock));
-        w.sources(row, db, ModType::Base, {"MissingPoolsRestoreOnBlock"}, dc, true);
-    }
-    if (d.maxEnergyShield > 0.0) {
-        for (const auto& [label, stat, multiplier] : {
-                 std::tuple{"Energy Shield Charge Speed Multiplier", "EnergyShieldChargeSpeed", d.energyShieldChargeSpeedMultiplier},
-                 std::tuple{"Energy Shield Charge Interval Multiplier", "EnergyShieldChargeInterval", d.energyShieldChargeIntervalMultiplier}}) {
-            if (multiplier == 1.0) continue;
-            auto& row = w.add(group, label, std::format("{:g}%", multiplier * 100.0));
-            w.sources(row, db, ModType::Increased, {stat}, dc, true);
-            w.sources(row, db, ModType::Additional, {stat}, dc, true);
-        }
-    }
-    if (d.currentPoolsLossOnCast > 0.0) {
-        auto& row = w.add(group, "Current Life and Energy Shield lost per cast", SheetRows::pct(d.currentPoolsLossOnCast));
-        w.sources(row, db, ModType::Base, {"CurrentPoolsLossOnCast"}, dc, true);
-    }
-    if (readsBlock) {
-        w.bonus(group, "Attack Block Chance", db, ModType::Base, {"AttackBlock"}, ctx);
-        w.bonus(group, "Spell Block Chance", db, ModType::Base, {"SpellBlock"}, ctx);
-    }
-    if (appliedLineReadsVar("block ratio")) {
-        SheetStat& row = w.add(group, "Damage Block Ratio", SheetRows::pct(cfg.varOr("block ratio", d.blockRatio)));
-        row.sources.push_back({"Base ratio", "30%"});
-        w.sources(row, db, ModType::Base, {"BlockRatio"}, ctx, true);
-    }
-    if (appliedLineReadsVar("max life") || appliedLineReadsVar("missing life"))
-        configured(scaledRow("Total Life", "MaxLife", d.maxLife, "Character level"), "max life", d.maxLife);
-    if (appliedLineReadsVar("max energy shield")) {
-        SheetStat* row = scaledRow("Total Energy Shield", "MaxEnergyShield", d.maxEnergyShield, nullptr);
-        for (const auto& [stat, from, label] : {std::tuple{"LifeToEnergyShield", d.maxLife, "of Max Life"},
-                                                {"SealedManaToEnergyShield", d.sealedMana, "of Sealed Mana"},
-                                                {"SealedLifeToEnergyShield", d.sealedLife, "of Sealed Life"}})
-            for (const auto& x : db.contributions(ModType::Base, {stat}, dc))
-                row->sources.push_back({x.mod->source, std::format("{:+.0f} ({:g}% {})", from * x.value / 100.0, x.value, label)});
-        for (const auto& x : db.contributions(ModType::Base, {"ManaToEnergyShield"}, dc))
-            row->sources.push_back({x.mod->source, std::format("{:+.0f} ({:g}% of Max Mana)", shieldFromMana(d.maxMana, *x.mod, x.value), x.value)});
-        configured(row, "max energy shield", d.maxEnergyShield);
-    }
-    if (appliedLineReadsVar("max mana"))
-        configured(scaledRow("Total Mana", "MaxMana", d.maxMana, "Character level"), "max mana", d.maxMana);
 }
 
 // Not on the in-game sheet: the other values lines in use read ("for every +1 Charge", "for every Jump", "per 4 Fervor

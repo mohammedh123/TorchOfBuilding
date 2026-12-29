@@ -188,6 +188,13 @@ constexpr int kValueRole = Qt::UserRole;
 // The row's text and value as the engine wrote them, which the app may show in another language (EngineWords.h).
 constexpr int kEnglishRole = Qt::UserRole + 1, kEnglishValueRole = Qt::UserRole + 2;
 
+// Under a stat of your own that a minus improves ("Additional Damage Taken", "Life Regain Interval"): not red.
+bool lessIsBetter(const QModelIndex& index) {
+    for (QModelIndex i = index; i.isValid(); i = i.parent())
+        if (const QString name = i.data(kEnglishRole).toString(); name.endsWith(" Taken") || name.endsWith(" Interval") || name.endsWith(" Interval Multiplier")) return true;
+    return false;
+}
+
 // Paints the Sheet and Calcs trees like the in-game character sheet: group names as muted captions beside a thin rule,
 // stats as rounded dark rows with the value right-aligned in bold, and their sources as lighter lines beside a guide.
 // A row with rows under it, a group caption too, shows a chevron; a click opens it (see makeSheetTree).
@@ -288,7 +295,7 @@ public:
                 p->drawRoundedRect(QRectF(r).adjusted(5, 1, -4, -1), round, round);
             }
         }
-        if (value.startsWith('-')) valueInk = theme::current().loss;
+        if (value.startsWith('-') && !lessIsBetter(index)) valueInk = theme::current().loss;
 
         if (kids) chevron(left + 4, r.center().y() + 0.5, mix(nameInk, window, 0.3));
 
@@ -381,6 +388,12 @@ void fillTree(QTreeWidget* tree, std::vector<TreeNode> groups, const QSet<QStrin
 // Shows only the rows that match the tree's search text (its "search" property; case-insensitive, in a row's text or
 // value, as shown or in English), with the rows above them, opened so the match shows, and everything under a matching row. The rows that
 // were open before a search are open again once it is cleared.
+// The Sheet's groups on its Defense tab; every other one is on Damage (owner, 2026-12-29: as the game's sheet).
+bool onDefenseTab(const QTreeWidgetItem* group) {
+    static const QSet<QString> kDefense{"Defense", "Barrier", "Recovery", "Mana"};
+    return kDefense.contains(group->data(0, kEnglishRole).toString());
+}
+
 void filterTree(QTreeWidget* tree) {
     const QString text = tree->property("search").toString().trimmed();
     std::function<QString(const QTreeWidgetItem*)> pathOf = [&](const QTreeWidgetItem* item) {
@@ -403,6 +416,8 @@ void filterTree(QTreeWidget* tree) {
             item->setHidden(false);
             if (searched) item->setExpanded(before.contains(pathOf(item)));
         });
+        if (const QVariant tab = tree->property("defenseTab"); tab.isValid())   // the Sheet: its open tab's groups
+            for (int g = 0; g < tree->topLevelItemCount(); ++g) tree->topLevelItem(g)->setHidden(onDefenseTab(tree->topLevelItem(g)) != tab.toBool());
         tree->setProperty("searched", false);
     } else {
         if (!tree->property("searched").toBool()) {
@@ -447,6 +462,29 @@ QWidget* withSearch(QTreeWidget* tree, const QString& hint) {
         filterTree(tree);
     });
     return page;
+}
+
+// The Sheet's Damage and Defense tabs over its page (owner, 2026-12-29). One tree holds both, so a search finds rows of either.
+QWidget* withSheetTabs(QWidget* page, QTreeWidget* tree) {
+    auto* wrap = new QWidget;
+    auto* layout = new QVBoxLayout(wrap);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(0);
+    auto* tabs = new QTabBar;
+    tabs->setObjectName("sheetParts");
+    tabs->setDrawBase(false);
+    tabs->setExpanding(true);
+    tabs->addTab(MainWindow::tr("Damage"));
+    tabs->addTab(MainWindow::tr("Defense"));
+    layout->addWidget(tabs);
+    layout->addWidget(page, 1);
+    tree->setProperty("defenseTab", false);
+    QObject::connect(tabs, &QTabBar::currentChanged, tree, [tree](int at) {
+        tree->setProperty("defenseTab", at == 1);
+        filterTree(tree);
+        if (tree->property("search").toString().trimmed().isEmpty()) tree->verticalScrollBar()->setValue(0);
+    });
+    return wrap;
 }
 
 // A stat's sources nested by kind: "Talents: Goddess_of_Knowledge" goes under a "Talents" row, with that kind's total
@@ -904,7 +942,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
         v->addWidget(page, 1);
         return wrap;
     };
-    resultTabs->addTab(withSkillPicker(withSearch(sheet_, tr("Search stats and sources (e.g. Spell Damage, Helmet)")), sheetSkill_,
+    resultTabs->addTab(withSkillPicker(withSheetTabs(withSearch(sheet_, tr("Search stats and sources (e.g. Spell Damage, Helmet)")), sheet_), sheetSkill_,
                                        "sheetSkill"),
                        tr("Sheet"));
     resultTabs->addTab(withSkillPicker(withSearch(calcs_, tr("Search the calculation")), calcsSkill_, "calcsSkill"), tr("Calcs"));

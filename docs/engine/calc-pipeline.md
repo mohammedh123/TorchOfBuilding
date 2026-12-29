@@ -41,6 +41,10 @@ build's DPS, breakdown, Sheet and Config reads compared bit for bit, at 17 digit
   out: the results panel and the Sheet's Hero Trait Effects both list `SkillDpsResult::traitStats`.
   A legendary's (The Three Saints' levels) go in `gearStats`, shown the same way.
 
+The Sheet's defensive part (Defense, Barrier, Recovery) is `defenceSheet` (DefenceSheet.cpp), the last step of `run`: for every
+build, from the finished defences, with the lines `defenceBuild` (Context.cpp) gives. What is defensive stands there also where the
+damage reads it; Barrier Burst's own rows (from `burstPace`, set by `barrierBurst`) stand in Damage (owner, 2026-12-29).
+
 The Mana section of the Sheet is filled after the skill's steps finish. It shows flat
 Mana regeneration per second from the base rate and equipped sources. Both regeneration rows show only when a line in
 use changes them. Instant restoration rows show a rate ceiling
@@ -151,6 +155,7 @@ last. Worked out from the code with a script; a step's helpers are counted with 
   - `troopSheet` (Troops.cpp): writes r.castsPerSecond. after `troopAilments` (perSecond, r.dps, skillDbs); `troopMods` (command, levelFactor, magus, troopDb, troopTags); `troopHits` (critShare, perTroop, sheetCritChance, sheetCritMultiplier, sheetHit, yourCritDamage, yourRating); `magusTraits` (enhancedChance, magusCtx, worldWithin); `troopRotation` (n, speeds); `troopUses` (recasts)
 - `castRate` (Speed.cpp, with `tangleBreakpoint`: Spell Tangles on whole frames): writes Config "explosions recently"; r.castsPerSecond; castInc, castMore. after `troopSheet` (r.castsPerSecond); `channelling` (channelRounds, spendsChannel); `mobilitySkills` (loopShare)
 - `fixedCooldownCasts` (Speed.cpp): writes r.castsPerSecond (a support's set cooldown, Freezing Point: cast on it with no casting action, else capped by it). after `castRate` (r.castsPerSecond)
+- `barrierBurst` (DefenceUses.cpp, Barrier Burst only): writes r.castsPerSecond from the Barriers gained and the damage taken; reads r.defences (barrierShield, losses, enemyHitEvery), "BarrierSource", "MaxCharges". after `castRate`, `defenceStates`
 - `blessingTriggers` (Blessings.cpp): writes r.castsPerSecond; BlessingTriggerTiming, triggerInc, triggerMore, triggerTiming. after `blessingSources` (maxAgility, maxFocus, maxTenacity)
 - `skillBuffStacks` (Buffs.cpp): writes Config "skill buff stacks"; terraCastRate
 - `terra` (Terra.cpp, if): writes Config "terra charges consumed"; built-in mods. after `skillBuffStacks` (terraCastRate)

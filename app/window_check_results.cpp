@@ -14,6 +14,7 @@
 #include <QRegularExpression>
 #include <QScrollArea>
 #include <QScrollBar>
+#include <QTabBar>
 #include <QTabWidget>
 #include <QTableWidget>
 #include <QTreeWidget>
@@ -123,6 +124,34 @@ static void checkSearches(MainWindow& w, const std::function<void(bool, const QS
 }
 
 // Main's note of affixes left out: there only when some are, and its link lists them with their source and reason.
+// The Sheet's Damage and Defense tabs (owner, 2026-12-29): each shows its own groups, a search looks in both.
+static void checkSheetTabs(MainWindow& w, const std::function<void(bool, const QString&)>& check) {
+    openResults(w, "Sheet");
+    auto* tabs = w.findChild<QTabBar*>("sheetParts");
+    auto* sheet = w.findChild<QTreeWidget*>("sheetTree");
+    QLineEdit* search = windowcheck::searchBox(w, "Search stats");
+    check(tabs && sheet && search && tabs->count() == 2, "the Sheet has a Damage and a Defense tab");
+    if (!tabs || !sheet || !search) return;
+    auto groups = [sheet] {
+        QStringList shown;
+        for (int g = 0; g < sheet->topLevelItemCount(); ++g)
+            if (!sheet->topLevelItem(g)->isHidden()) shown << sheet->topLevelItem(g)->text(0);
+        return shown;
+    };
+    const QStringList damage = groups();
+    tabs->setCurrentIndex(1);
+    const QStringList defense = groups();
+    check(damage.contains("Overall") && damage.contains("Damage") && !damage.contains("Defense") && !damage.contains("Barrier"), "Damage leaves the defences out");
+    check(defense.contains("Defense") && defense.contains("Barrier") && !defense.contains("Damage") && damage.size() + defense.size() == sheet->topLevelItemCount(),
+          "Defense has them, and every group is on one of the two: " + defense.join(", "));
+    search->setText("cast speed");
+    const bool both = groups().contains("Damage");
+    search->clear();
+    check(both && groups() == defense, "a search on Defense finds Damage's rows too, and clearing it brings Defense back");
+    tabs->setCurrentIndex(0);
+    check(groups() == damage, "and back to Damage");
+}
+
 static void checkUnsupported(windowcheck::Run& run) {
     MainWindow& w = run.w;
     auto settle = [&w] {
@@ -243,6 +272,7 @@ void windowcheck::results(Run& run) {
     checkMaxHitButton(run.w, run.check);
     checkCalcsNumbers(run.w, run.check);
     checkSearches(run.w, run.check);
+    checkSheetTabs(run.w, run.check);
     checkUnsupported(run);
     checkHiddenTabs(run);
 }

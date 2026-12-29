@@ -1,6 +1,7 @@
 #include "tob/Defence.h"
 #include "tob/SkillDps.h"
 #include "tob/Constants.h"
+#include "Barrier.h"
 #include "Reach.h"
 
 #include <algorithm>
@@ -418,23 +419,23 @@ std::string resistanceText(const Defences::Resistance& res) {
 }
 
 // Barrier (Defence.h). Its Shield takes "+25% Barrier Shield" and "Adds 0.5% of Armor to Barrier Shield"; ASSUMED: "+8% Barrier
-// Absorption Rate" adds points to the 50%, and "additional Barrier Shield while the skill lasts" is left out.
+// Absorption Rate" adds points to the 50%. Reform's additional Barrier Shield counts at its uptime (load/Skills.cpp empowerUptime).
 static void setBarrier(Defences& d, const ModDB& db, const Config& config, const EvalContext& ctx) {
-    constexpr double kShare = 0.2;
     // Webbed Arcane Headscarf: "creates a Barrier that absorbs 63% damage". ASSUMED: in place of the 50%.
-    double kAbsorbs = 50.0;
+    double absorbs = kBarrierAbsorbs;
     for (const Mod& m : db.mods())
-        if (m.stat == "BarrierAbsorbs" && db.applies(m, ctx)) kAbsorbs = std::max(kAbsorbs, m.value);
+        if (m.stat == "BarrierAbsorbs" && db.applies(m, ctx)) absorbs = std::max(absorbs, m.value);
     if (!config.flag("barrier is active") || db.flag("BarrierAbsorbsNothing", ctx)) return;   // on with a source of it (load/Config.cpp)
-    d.barrierShield = std::max(0.0, (kShare * (d.maxLife + d.maxEnergyShield) + d.armor * db.sum(ModType::Base, {"ArmorToBarrier"}, ctx) / 100.0) *
+    d.barrierShield = std::max(0.0, (kBarrierShare * (d.maxLife + d.maxEnergyShield) + d.armor * db.sum(ModType::Base, {"ArmorToBarrier"}, ctx) / 100.0) *
                                         (1.0 + db.sum(ModType::Increased, {"BarrierShield"}, ctx) / 100.0) * db.more({"BarrierShield"}, ctx));
-    d.barrierEvery = d.barrierBreaks = d.barrierBreaksBelow = 0.0;
-    for (const Mod& m : db.mods()) {
-        if (m.stat == "BarrierSource" && !m.group.empty() && db.applies(m, ctx))
-            d.barrierEvery = d.barrierEvery > 0.0 ? std::min(d.barrierEvery, std::stod(m.group)) : std::stod(m.group);
+    d.barrierBreaks = d.barrierBreaksBelow = 0.0;
+    d.barrierEvery = barrierGains(db, config, ctx, d.enemyHitEvery > 0.0 ? 1.0 / d.enemyHitEvery : 0.0).shortest();
+    for (const Mod& m : db.mods())
         if (m.stat == "BarrierBreaks" && db.applies(m, ctx)) d.barrierBreaks = m.value, d.barrierBreaksBelow = std::stod(m.group);
-    }
-    d.barrierAbsorption = std::clamp(kAbsorbs + db.sum(ModType::Base, {"BarrierAbsorption"}, ctx), 0.0, 100.0) / 100.0;
+    // Necklace of Firebird: the damage that finds the Barrier takes it. ASSUMED: it absorbs that hit first; damage you deal yourself
+    // all the time takes it before an enemy hits.
+    if (db.flag("BarrierTriggersMain", ctx)) d.barrierBreaks = 1.0, d.barrierBreaksBelow = std::numeric_limits<double>::infinity();
+    d.barrierAbsorption = db.flag("BarrierTriggersMain", ctx) && damagesYou(db, ctx) ? 0.0 : std::clamp(absorbs + db.sum(ModType::Base, {"BarrierAbsorption"}, ctx), 0.0, 100.0) / 100.0;
 }
 
 // Stoneskin (tlidb: "Absorbs 70% damage taken. Cannot absorb Damage Over Time", 1,500 at level 20, for 6 s every 6 s). ASSUMED: it

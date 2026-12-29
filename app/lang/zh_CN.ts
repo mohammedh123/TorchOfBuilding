@@ -7345,6 +7345,246 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <source>each Sentry attacks %1 times before it is replaced</source>
         <translation type="unfinished">每个哨卫被替换前攻击 %1 次</translation>
     </message>
+    <message>
+        <source>Barrier Burst: a Barrier every %1 s, %2 casts each, a charge every %3 s: %4 casts a second</source>
+        <translation type="unfinished">屏障爆裂：每 %1 秒一个屏障，每个施放 %2 次，每 %3 秒恢复一次充能：每秒施放 %4 次</translation>
+    </message>
+    <message>
+        <source>Barrier Burst: %1 of a %2 Barrier</source>
+        <translation type="unfinished">屏障爆裂：%2 屏障值的 %1</translation>
+    </message>
+    <message>
+        <source>Barrier Shield Bonus</source>
+        <translation type="unfinished">屏障吸收量加成</translation>
+    </message>
+    <message>
+        <source>Barrier Shield Additional Bonus</source>
+        <translation type="unfinished">额外屏障吸收量加成</translation>
+    </message>
+    <message>
+        <source>Barrier</source>
+        <translation>屏障</translation>
+    </message>
+    <message>
+        <source>Recovery</source>
+        <translation>恢复</translation>
+    </message>
+    <message>
+        <source>Armor Physical Damage Mitigation</source>
+        <translation>护甲减免物理伤害</translation>
+    </message>
+    <message>
+        <source>Armor Non-Physical Damage Mitigation</source>
+        <translation>护甲减免非物理伤害</translation>
+    </message>
+    <message>
+        <source>Attack Evasion Rate</source>
+        <translation>攻击闪避率</translation>
+    </message>
+    <message>
+        <source>Spell Evasion Chance</source>
+        <translation>法术闪避率</translation>
+    </message>
+    <message>
+        <source>Sealed Life</source>
+        <translation>已封印生命</translation>
+    </message>
+    <message>
+        <source>Sealed Mana</source>
+        <translation>已封印魔力</translation>
+    </message>
+    <message>
+        <source>Effective HP before mitigation</source>
+        <translation>减伤前的有效生命</translation>
+    </message>
+    <message>
+        <source>Damage Avoidance Chance</source>
+        <translation>避免伤害几率</translation>
+    </message>
+    <message>
+        <source>Spell Damage Avoidance Chance</source>
+        <translation>避免法术伤害几率</translation>
+    </message>
+    <message>
+        <source>Damage Taken</source>
+        <translation>受到的伤害</translation>
+    </message>
+    <message>
+        <source>Additional Damage Taken</source>
+        <translation>额外受到的伤害</translation>
+    </message>
+    <message>
+        <source>Hit Damage Taken</source>
+        <translation>受到的击中伤害</translation>
+    </message>
+    <message>
+        <source>Additional Hit Damage Taken</source>
+        <translation>额外受到的击中伤害</translation>
+    </message>
+    <message>
+        <source>Damage Over Time Taken</source>
+        <translation>受到的持续伤害</translation>
+    </message>
+    <message>
+        <source>Additional Damage Over Time Taken</source>
+        <translation>额外受到的持续伤害</translation>
+    </message>
+    <message>
+        <source>Injury Buffer</source>
+        <translation>受伤缓冲</translation>
+    </message>
+    <message>
+        <source>Bulwark</source>
+        <translation>抵御</translation>
+    </message>
+    <message>
+        <source>Stoneskin</source>
+        <translation>石肤术</translation>
+    </message>
+    <message>
+        <source>Temporary Life</source>
+        <translation>临时生命</translation>
+    </message>
+    <message>
+        <source>Barrier Shield</source>
+        <translation>屏障吸收量</translation>
+    </message>
+    <message>
+        <source>Barrier Absorption Rate</source>
+        <translation>屏障吸收比例</translation>
+    </message>
+    <message>
+        <source>Effective HP from the Barrier</source>
+        <translation>屏障提供的有效生命</translation>
+    </message>
+    <message>
+        <source>Barrier sources</source>
+        <translation>屏障来源</translation>
+    </message>
+    <message>
+        <source>Barrier gained again after</source>
+        <translation>再次获得屏障所需时间</translation>
+    </message>
+    <message>
+        <source>Barrier Burst base damage</source>
+        <translation>屏障爆裂基础伤害</translation>
+    </message>
+    <message>
+        <source>Time between Barriers</source>
+        <translation>两次屏障的间隔</translation>
+    </message>
+    <message>
+        <source>Barrier Burst casts per Barrier</source>
+        <translation>每个屏障触发屏障爆裂次数</translation>
+    </message>
+    <message>
+        <source>Damages taken per second</source>
+        <translation>每秒受到伤害次数</translation>
+    </message>
+    <message>
+        <source>Barrier Burst Max Charges</source>
+        <translation>屏障爆裂充能上限</translation>
+    </message>
+    <message>
+        <source>Barrier Burst cooldown</source>
+        <translation>屏障爆裂冷却时间</translation>
+    </message>
+    <message>
+        <source>Barrier Burst is limited by</source>
+        <translation>屏障爆裂的限制因素</translation>
+    </message>
+    <message>
+        <source>Life Regain</source>
+        <translation>生命返还</translation>
+    </message>
+    <message>
+        <source>Life Regain Interval</source>
+        <translation>生命返还间隔</translation>
+    </message>
+    <message>
+        <source>Energy Shield Regain</source>
+        <translation>护盾返还</translation>
+    </message>
+    <message>
+        <source>Energy Shield Regain Interval</source>
+        <translation>护盾返还间隔</translation>
+    </message>
+    <message>
+        <source>Life Regeneration per Second</source>
+        <translation>每秒生命自然回复</translation>
+    </message>
+    <message>
+        <source>Energy Shield Charge per Second</source>
+        <translation>每秒护盾充能</translation>
+    </message>
+    <message>
+        <source>Energy Shield Charge starts after</source>
+        <translation>护盾充能开始所需时间</translation>
+    </message>
+    <message>
+        <source>every %1 s</source>
+        <translation>每 %1 秒</translation>
+    </message>
+    <message>
+        <source>%1 (%2 of Armor)</source>
+        <translation>%1（护甲的 %2）</translation>
+    </message>
+    <message>
+        <source>Nothing gives you a Barrier</source>
+        <translation>没有获得屏障的来源</translation>
+    </message>
+    <message>
+        <source>Nothing damages you</source>
+        <translation>没有受到伤害的来源</translation>
+    </message>
+    <message>
+        <source>Its cooldown</source>
+        <translation>自身冷却时间</translation>
+    </message>
+    <message>
+        <source>How often you take damage</source>
+        <translation>受到伤害的频率</translation>
+    </message>
+    <message>
+        <source>How often you gain a Barrier</source>
+        <translation>获得屏障的频率</translation>
+    </message>
+    <message>
+        <source>20% of Max Life</source>
+        <translation>最大生命的 20%</translation>
+    </message>
+    <message>
+        <source>20% of Max Energy Shield</source>
+        <translation>最大护盾的 20%</translation>
+    </message>
+    <message>
+        <source>Share of the Barrier</source>
+        <translation>屏障值占比</translation>
+    </message>
+    <message>
+        <source>Charges held</source>
+        <translation>持有充能次数</translation>
+    </message>
+    <message>
+        <source>Damages taken before the Barrier goes</source>
+        <translation>屏障消失前受到伤害次数</translation>
+    </message>
+    <message>
+        <source>Barrier Burst: limited by: %1</source>
+        <translation>屏障爆裂：限制因素：%1</translation>
+    </message>
+    <message>
+        <source>Barrier Burst: Nothing gives you a Barrier</source>
+        <translation>屏障爆裂：没有获得屏障的来源</translation>
+    </message>
+    <message>
+        <source>Barrier Burst: Nothing damages you</source>
+        <translation>屏障爆裂：没有受到伤害的来源</translation>
+    </message>
+    <message>
+        <source>Barrier: (%1 from Life + %2 from Energy Shield + %3 from Armor) %4 %5 = %6</source>
+        <translation>屏障：（生命 %1 + 护盾 %2 + 护甲 %3）%4 %5 = %6</translation>
+    </message>
 </context>
 <context>
     <name>Feedback</name>
@@ -10224,6 +10464,14 @@ Recover them?</source>
         <source>Block chance</source>
         <translation type="unfinished">格挡率</translation>
     </message>
+    <message>
+        <source>Damage</source>
+        <translation>伤害</translation>
+    </message>
+    <message>
+        <source>Defense</source>
+        <translation>防御</translation>
+    </message>
 </context>
 <context>
     <name>MobTable</name>
@@ -12464,6 +12712,10 @@ gives the shot that consumes it its support.</source>
     <message>
         <source>Supports for %1</source>
         <translation type="unfinished">%1 的辅助技能</translation>
+    </message>
+    <message>
+        <source>Only %1 casts this skill: you cannot cast it yourself.</source>
+        <translation>该技能只能由%1触发，无法自行施放。</translation>
     </message>
 </context>
 <context>

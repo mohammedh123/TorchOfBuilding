@@ -73,6 +73,52 @@ void LoadContext::ownCastEffects(const EmpowerBuff& buff, double uptime, double 
     for (Mod& m : given) b.mods.add(std::move(m));
 }
 
+// "+100% chance to gain a Barrier upon casting a Defensive Skill" (an Ethereal Prism): one a cast, at that share of them (Barrier.cpp).
+void LoadContext::barrierOnDefensive(const std::string& name, double cycle) {
+    double chance = 0.0;
+    for (const Mod& m : b.mods.mods())
+        if (m.stat == "BarrierOnDefensive") chance += m.value;
+    if (chance <= 0.0 || cycle <= 0.0) return;
+    Mod clock{};
+    clock.stat = "BarrierClock";
+    clock.type = ModType::Base;
+    clock.value = cycle / std::min(1.0, chance / 100.0);
+    clock.source = name;
+    b.mods.add(std::move(clock));
+}
+
+// Guard: "Every 5 time(s) the supported skill is used, gains a Barrier if there's no Barrier. Interval: 6 s", on whichever slotted
+// Channeled Skill. ASSUMED: that skill is used at least 5 times in its interval, beside the main skill too.
+void LoadContext::guardBarriers() {
+    static const Re kGuard(R"(the supported skill is used, gains a barrier if there's no barrier\. interval: ([\d.]+) ?s)", Re::NoCase);
+    for (const auto& slot : arr(skills, "active")) {
+        if (!slot.is_object() || !slot.value("enabled", true)) continue;
+        const std::string name = slot.value("name", "");
+        const nlohmann::json* card = name.empty() ? nullptr : data.skill(name);
+        if (!card || !(cardTags(*card) & bit(SkillTag::Channeled)) || !slotUsed(slot)) continue;
+        for (const auto& sup : arr(slot, "supports")) {
+            const nlohmann::json* support = sup.is_object() && sup.value("enabled", true) ? data.skill(sup.value("name", "")) : nullptr;
+            if (!support) continue;
+            for (const auto& l : levelText(*support, sup.value("level", kBaseSkillLevel))) {
+                std::smatch m;
+                const std::string line = l.is_string() ? l.get<std::string>() : "";
+                if (!rxSearch(line, m, kGuard)) continue;
+                Mod wait{};
+                wait.stat = "BarrierWait";
+                wait.type = ModType::Base;
+                wait.value = std::stod(m[1].str());
+                wait.source = "Support: " + sup.value("name", "");
+                Mod source = wait;
+                source.stat = "BarrierSource";
+                source.type = ModType::Flag;
+                source.value = 1.0;
+                b.mods.add(std::move(wait));
+                b.mods.add(std::move(source));
+            }
+        }
+    }
+}
+
 // What any Empower Skill's cast gives (Mad Doctor's Silver-Plated Lung), and Full Load's doubled Regain, which an Empower or a
 // Defensive Skill gives at the first cast once its interval is over. The cycles are the shortest ones, 0 with no such skill.
 void LoadContext::anyCastEffects(double empowerCycle, double empowerOrDefensiveCycle) {

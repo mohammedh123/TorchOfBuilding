@@ -165,6 +165,9 @@ struct MainSkill {
     };
     Sentry sentry;
 
+    // Barrier Burst (Necklace of Firebird): its base damage is this share of a whole Barrier's Shield, and damage you take
+    // while you have a Barrier triggers it (mechanics/DefenceUses.cpp barrierBurst).
+    double barrierShare = 0.0;
     // Each level past 20 multiplies the damage by (1 + this), in place of the usual per-level multiplier (0: the usual).
     // Burst (owner, 2026-11-09): +10% additional a level.
     double levelDamageStep = 0.0;

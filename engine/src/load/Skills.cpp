@@ -247,6 +247,14 @@ void loadMainSkillCard(BuildState& b, const nlohmann::json& card, ReadLines& rea
                 if (*mask == bit(t)) s.damageType = t;
         }
     }
+    // Barrier Burst (skills_owner.json; owner's sheet, 2026-12-29). Triggered, never used.
+    static const Re kBarrierShare(R"(deals spell fire damage equal to (\d+(?:\.\d+)?)% of barrier)");
+    if (search(m, kBarrierShare)) {
+        s.barrierShare = std::stod(m[1].str()) / 100.0;
+        s.damageType = DamageType::Fire;
+        s.baseMin = s.baseMax = 1.0;   // times the share of the Barrier (Hit.cpp spellHit)
+        s.autoCast = true;
+    }
     // Attack hit components: a "Name:" line names the component whose "Deals X% Weapon Attack Damage" follows; some
     // cards leave out "Deals" (Berserking Blade's "Sweep Slash:" / "Steep Strike:" then "421% Weapon Attack Damage").
     static const Re kWeaponPct(R"((?:^|deals )(\d+(?:\.\d+)?)% weapon attack damage)");
@@ -2147,6 +2155,7 @@ void LoadContext::empowerUptime() {
                     m.value = uptime > 0.0 && cycle > 0.0 ? m.value / uptime / cycle : 0.0;
                 }
             ownCastEffects(buff, uptime, cycle);
+            if (uptime > 0.0) barrierOnDefensive(buff.name, cycle);
             if (uptime > 0.0 && cycle > 0.0) shortest(empowerOrDefensiveCycle, cycle);
             continue;
         }

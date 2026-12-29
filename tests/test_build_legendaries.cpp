@@ -1606,3 +1606,172 @@ TEST_CASE("Alloy Covenant grants minion damage only at max Bond stacks") {
     CHECK(run({source, cap, grant}, {{"stack of bond", 4}}) == Approx(four * 1.25));
     CHECK(run({source, cap, grant}) == Approx(four * 1.25));
 }
+
+// Necklace of Firebird (owner's sheet and dummy, 2026-12-29): Life 1939, Energy Shield 139, Barrier Shield +50% and +20%
+// additional: a 748 Barrier. 75% of it x2.05 x1.28 on the dummy (Fire x0.7, armor x0.7) is the 721 a hit shown.
+TEST_CASE("Barrier Burst: 75% of the Barrier, triggered by damage you take while it stands (owner, 2026-12-29)") {
+    const std::string triggers = "When you have a Barrier, triggers the Main Skill upon taking damage, then removes Barrier";
+    const std::string replaces = "Replaces the Main Skill with Lv. 20 Barrier Burst", hurts = "Takes 10 True Damage every 0.1s";
+    const std::string timed = "Gains Barrier every 1s", moves = "100% chance to gain a Barrier for every 5 m you move";
+    GameData data = attackData();
+    data.skills["Barrier Burst"] = {{"name", "Barrier Burst"}, {"tags", {"Spell", "Fire", "Area", "Strength", "Intelligence"}},
+                                    {"stats", nlohmann::json::object()},
+                                    {"levels", {{{"level", 20}, {"text", {"Deals Spell Fire Damage equal to 75% of Barrier to nearby enemies."}}}}}};
+    data.indexSkills();
+    auto run = [&](std::vector<std::string> lines, nlohmann::json vars = nlohmann::json::object()) {
+        nlohmann::json build = attackBuild(false, false);
+        for (const std::string& l : lines) build["extra_lines"].push_back(l);
+        for (const auto& [k, v] : vars.items()) build["config"]["vars"][k] = v;
+        return calculateMainSkillDps(loadBuild(data, build));
+    };
+    const SkillDpsResult r = run({triggers, replaces, hurts, timed});
+    CHECK(r.castsPerSecond == Approx(1.0 / 1.17));
+    CHECK(r.hitsPerCast == Approx(1.0));
+    // The owner's clip: with a second charge the next 0.1 s tick casts again.
+    CHECK(run({triggers, replaces, hurts, timed, "+1 Max Charges"}).castsPerSecond == Approx(2.0 / 1.17));
+    CHECK(run({triggers, replaces, hurts, timed, "+5 Max Charges"}).castsPerSecond == Approx(2.0 / 1.17));
+    // Its cooldown holds back Barriers that come faster.
+    const std::string fast = "Gains Barrier while standing still. Interval: 0.3 s.";
+    CHECK(run({triggers, replaces, hurts, fast, "+1 Max Charges"}).castsPerSecond == Approx(2.0));
+    CHECK(run({triggers, replaces, hurts, fast, "+1 Max Charges", "+50% Cooldown Recovery Speed"}).castsPerSecond == Approx(3.0));
+    CHECK(r.dps > 0.0);
+    // Its size, so its damage, follows the Barrier: +50% and +20% additional.
+    CHECK(run({triggers, replaces, hurts, timed, "+50% Barrier Shield", "+20% additional Barrier Shield"}).dps == Approx(r.dps * 1.5 * 1.2));
+    // The owner's numbers: the multipliers of the hit on 75% of the Barrier.
+    double hit = 0.75 * r.defences.barrierShield;
+    for (const DpsFactor& f : r.factors) hit *= f.value;
+    CHECK(r.averageHit == Approx(hit).epsilon(0.05));   // with crits
+    CHECK(0.75 * 0.2 * (1939 + 139) * 1.5 * 1.2 * 2.05 * 1.28 * 0.7 * 0.7 == Approx(721.0).margin(1.0));
+    // Above level 20: the usual level bonus only.
+    CHECK(run({triggers, "Replaces the Main Skill with Lv. 25 Barrier Burst", hurts, timed}).dps == Approx(r.dps * skillLevelDamageMultiplier(25)));
+    CHECK(run({triggers, replaces, hurts, timed, "+100% Cast Speed"}).dps == Approx(r.dps));
+    // Spell Burst (the owner's second clip): 1 Max Spell Burst, a 2 s charge: every other Barrier 3 hits, else 2.
+    const SkillDpsResult two = run({triggers, replaces, hurts, timed, "+1 Max Charges"});
+    const SkillDpsResult burst = run({triggers, replaces, hurts, timed, "+1 Max Charges", "+1 Max Spell Burst"});
+    CHECK(burst.castsPerSecond == Approx(two.castsPerSecond));
+    CHECK(burst.spellBurstsPerSecond == Approx(two.castsPerSecond / 4.0));
+    CHECK(burst.dps == Approx(two.dps * 5.0 / 4.0));
+    // Without "+1 Max Charges" (owner, 2026-12-29): one hit a Barrier, two when Spell Burst is full (every other Barrier).
+    const SkillDpsResult one = run({triggers, replaces, hurts, timed, "+1 Max Spell Burst"});
+    CHECK(one.castsPerSecond == Approx(1.0 / 1.17));
+    CHECK(one.spellBurstCasts == Approx(2.0));
+    CHECK(one.dps == Approx(r.dps * 3.0 / 2.0));
+    // Damage taken: none on the dummy but your own; an enemy's hits by Config, never more than the Barriers.
+    CHECK(run({triggers, replaces, timed}).castsPerSecond == 0.0);
+    CHECK(run({triggers, replaces, timed}, {{"seconds between enemy hits", 2.0}}).castsPerSecond == Approx(1.0 / 2.12));
+    CHECK(run({triggers, replaces, timed}, {{"seconds between enemy hits", 0.5}}).castsPerSecond == Approx(1.0 / 1.37));
+    CHECK(run({triggers, replaces, hurts}).castsPerSecond == 0.0);
+    // Barriers from moving: none standing still.
+    CHECK(run({triggers, replaces, hurts, moves}).castsPerSecond == 0.0);
+    CHECK(run({triggers, replaces, hurts, moves}, {{"metres moved per second", 5.0}}).castsPerSecond == Approx(1.0));
+    CHECK(run({triggers, replaces, hurts, timed, moves}, {{"metres moved per second", 5.0}}).castsPerSecond == Approx(1.0));
+    CHECK(run({triggers, replaces, hurts, "+50% chance to gain a Barrier when taking damage. Interval: 4s."}).castsPerSecond == Approx(1.0 / 4.1));
+    // No Barrier while one stands (owner): a second timer of 1 s adds nothing, a shorter one takes over; metres moved help only
+    // where they come between two of the timer's.
+    CHECK(run({triggers, replaces, hurts, timed, "Gains Barrier every 1s"}).castsPerSecond == Approx(r.castsPerSecond));
+    CHECK(run({triggers, replaces, hurts, timed, "Gains Barrier while standing still. Interval: 0.5 s."}).castsPerSecond == Approx(1.0 / 0.67));
+    const double both = run({triggers, replaces, hurts, timed, moves}, {{"metres moved per second", 2.0}}).castsPerSecond;
+    CHECK(both > 1.01 * r.castsPerSecond);
+    CHECK(both < 0.95 * (r.castsPerSecond + 0.4));
+    // The Sheet: what the damage and the casts come from, and what holds them back.
+    auto row = [](const SkillDpsResult& of, const char* name) {
+        const SheetStat* found = sheetRow(of, name);
+        // The Barrier is defensive, Barrier Burst's own rows stand with the damage (owner, 2026-12-29).
+        const bool burstRow = std::string_view(name).starts_with("Barrier Burst") || std::string_view(name).starts_with("Time between") || std::string_view(name).starts_with("Damages taken");
+        return found && found->group == (burstRow ? "Damage" : "Barrier") ? found->value : std::string("none");
+    };
+    CHECK(row(r, "Barrier Shield") == std::format("{:.0f}", r.defences.barrierShield));
+    CHECK(row(r, "Barrier Burst base damage") == std::format("{:.0f}", 0.75 * r.defences.barrierShield));
+    CHECK(row(r, "Time between Barriers") == "1.17 s");
+    CHECK(row(r, "Barrier Burst casts per Barrier") == "1");
+    CHECK(row(r, "Barrier Burst cooldown") == "0.5 s");
+    CHECK(row(r, "Damages taken per second") == "10 /s");
+    CHECK(row(r, "Barrier Burst is limited by") == "How often you gain a Barrier");
+    CHECK(row(two, "Barrier Burst casts per Barrier") == "2");
+    CHECK(row(two, "Barrier Burst Max Charges") == "2");
+    CHECK(row(run({triggers, replaces, hurts, fast, "+1 Max Charges"}), "Barrier Burst is limited by") == "Its cooldown");
+    CHECK(row(run({triggers, replaces, timed}, {{"seconds between enemy hits", 2.0}}), "Barrier Burst is limited by") == "How often you gain a Barrier");
+    CHECK(row(run({triggers, replaces, hurts, moves}), "Barrier Burst is limited by") == "Nothing gives you a Barrier");
+    CHECK(row(run({triggers, replaces, timed}), "Barrier Burst is limited by") == "Nothing damages you");
+    // Any other build with a Barrier: no Barrier Burst rows.
+    nlohmann::json other = attackBuild(false, false);
+    for (const char* l : {"Gains Barrier every 1s", "+50% Barrier Shield", "+1000 Armor", "Adds 10% of Armor to Barrier Shield"}) other["extra_lines"].push_back(l);
+    const SkillDpsResult plain = calculateMainSkillDps(loadBuild(data, other));
+    CHECK(row(plain, "Barrier Shield") == std::format("{:.0f}", plain.defences.barrierShield));
+    CHECK(row(plain, "Barrier Shield Bonus") == "50%");
+    CHECK(row(plain, "Barrier Absorption Rate") == "50%");
+    CHECK(row(plain, "Barrier gained again after") == "1 s");
+    CHECK(row(plain, "Barrier sources") == "1");
+    CHECK(row(plain, "Barrier Burst cooldown") == "none");
+    // Your own damage spends the Barrier before an enemy's hit; without it one hit meets it, and only one.
+    CHECK(r.defences.barrierAbsorption == 0.0);
+    const Defences d = run({triggers, replaces, timed}).defences;
+    CHECK(d.barrierAbsorption == Approx(0.5));
+    CHECK(d.barrierBreaks == 1.0);
+}
+
+// Every source of a Barrier (owner, 2026-12-29), with Barrier Burst: a Barrier each, damage taken every 0.1 s.
+TEST_CASE("Barrier sources: Guard, Defensive and Mobility Skills, defeats; Reform's and other Barrier Shield") {
+    static const GameData game = GameData::load(TOB_DATA_DIR);
+    auto run = [&](std::vector<std::string> lines, nlohmann::json extra = nullptr, nlohmann::json vars = nlohmann::json::object(),
+                   std::vector<std::string> flags = {}) {
+        nlohmann::json build = {
+            {"character", {{"level", 90}}},
+            {"extra_lines", {"When you have a Barrier, triggers the Main Skill upon taking damage, then removes Barrier",
+                             "Takes 10 True Damage every 0.1s"}},
+            {"config", {{"vars", vars}, {"flags", flags}}},
+            {"skills", {{"main", "Barrier Burst"}, {"active", {{{"name", "Barrier Burst"}, {"level", 20}, {"supports", nlohmann::json::array()}}}}}}};
+        for (const std::string& l : lines) build["extra_lines"].push_back(l);
+        if (!extra.is_null()) build["skills"]["active"].push_back(extra);
+        return calculateMainSkillDps(loadBuild(game, build));
+    };
+    auto skill = [](const char* name, std::vector<std::string> supports = {}) {
+        nlohmann::json slot = {{"name", name}, {"level", 20}, {"supports", nlohmann::json::array()}};
+        for (const std::string& s : supports) slot["supports"].push_back({{"name", s}, {"level", 20}});
+        return slot;
+    };
+    const std::string timed = "Gains Barrier every 1s", defensive = "+100% chance to gain a Barrier upon casting a Defensive Skill";
+    CHECK(run({}).dps == 0.0);
+    // Guard on a slotted Channeled Skill: 6 s after its last one, once there is none.
+    const SkillDpsResult guard = run({}, skill("Path of Flames", {"Guard"}));
+    CHECK(guard.castsPerSecond == Approx(1.0 / 6.0));
+    CHECK(guard.defences.barrierEvery == Approx(6.0));
+    CHECK(run({}, skill("Path of Flames")).castsPerSecond == 0.0);
+    const double both = run({timed}, skill("Path of Flames", {"Guard"})).castsPerSecond, one = run({timed}).castsPerSecond;
+    CHECK(both > one);
+    CHECK(both < one + 1.0 / 6.0);
+    // A Defensive Skill's casts, on its 6 s cooldown; none without the line or the skill.
+    CHECK(run({defensive}, skill("Reform")).castsPerSecond == Approx(1.0 / 6.0));
+    CHECK(run({defensive, "+50% Cooldown Recovery Speed"}, skill("Reform")).castsPerSecond == Approx(1.0 / 4.0));
+    CHECK(run({defensive}).castsPerSecond == 0.0);
+    CHECK(run({}, skill("Reform")).castsPerSecond == 0.0);
+    // Flying Bird: a Mobility Skill every 4 s, once you have moved far enough (none standing on the dummy).
+    const std::string bird = "If you have recently moved more than 20 m, gains Barrier when using a Mobility skill";
+    CHECK(run({bird}, skill("Blink")).castsPerSecond == 0.0);
+    CHECK(run({bird}, skill("Blink"), {{"metres moved per second", 6.0}}).castsPerSecond == Approx(1.0 / 4.0));
+    CHECK(run({bird}, skill("Blink"), {{"metres moved per second", 4.0}}).castsPerSecond == 0.0);
+    CHECK(run({bird}, nullptr, {{"metres moved per second", 6.0}}).castsPerSecond == 0.0);
+    // Defeats, by Config.
+    const std::string defeat = "+20% chance to gain a Barrier on defeat";
+    CHECK(run({defeat}).castsPerSecond == 0.0);
+    CHECK(run({defeat}, nullptr, {{"enemies defeated per second", 2.0}}).castsPerSecond == Approx(0.4));
+    // Barrier Shield, whatever gives it, raises the damage; Armor's share too.
+    const SkillDpsResult plain = run({timed});
+    CHECK(run({timed, "+90% Barrier Shield"}).dps == Approx(plain.dps * 1.9));
+    CHECK(run({timed, "+30% additional Barrier Shield", "-40% additional Barrier Shield"}).dps == Approx(plain.dps * 1.3 * 0.6));
+    const SkillDpsResult armor = run({timed, "+10000 Armor", "Adds 2% Armor to Barrier Shield"});
+    CHECK(armor.dps == Approx(plain.dps * armor.defences.barrierShield / plain.defences.barrierShield));
+    CHECK(armor.defences.barrierShield > plain.defences.barrierShield + 100.0);
+    const double reform = run({timed}, skill("Reform")).dps / plain.dps;   // up all its 6 s cooldown
+    CHECK(reform > 1.05);
+    CHECK(reform < 1.25);
+    // The in-game sheet's rows (owner's screenshot, 2026-12-29).
+    const SkillDpsResult sheet = run({timed, "+50% Barrier Shield", "+20% additional Barrier Shield"});
+    auto row = [&](const char* name) {
+        for (const SheetStat& x : sheet.sheet)
+            if (x.name == name) return x.value;
+        return std::string();
+    };
+    CHECK(row("Barrier Shield Bonus") == "50%");
+    CHECK(row("Barrier Shield Additional Bonus") == "20%");
+}

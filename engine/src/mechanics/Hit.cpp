@@ -286,7 +286,7 @@ void CalcContext::spellHit() {
     addedMin = db.sum(ModType::Base, {"AddedDamageMin"}, hitCtx) * s.addedDamageEffectiveness;
     addedMax = db.sum(ModType::Base, {"AddedDamageMax"}, hitCtx) * s.addedDamageEffectiveness;
     // True Flame Immolation: its base damage per stack consumed. ASSUMED: flat added damage counts once per hit.
-    perHitBase = s.damagePerBlessingConsumed ? blessingsConsumed : 1.0;
+    perHitBase = s.damagePerBlessingConsumed ? blessingsConsumed : s.barrierShare > 0.0 ? s.barrierShare * r.defences.barrierShield : 1.0;
     baseAvg = baseAverage(hitCtx);
     {   // the hit's range, for the Dummy simulator
         double lo = (s.baseMin * perHitBase + addedMin) * db.more({"MinDamage"}, hitCtx);

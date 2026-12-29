@@ -183,6 +183,8 @@ struct LoadContext {
     void empowerUptime();
     // CastEffects.cpp: what a cast gives for a few seconds, averaged; called by empowerUptime with each buff's cycle.
     void ownCastEffects(const EmpowerBuff& buff, double uptime, double cycle);
+    void guardBarriers();
+    void barrierOnDefensive(const std::string& name, double cycle);
     void anyCastEffects(double empowerCycle, double empowerOrDefensiveCycle);
     void focusStrikeSkills();
     void fullBurstTrigger();

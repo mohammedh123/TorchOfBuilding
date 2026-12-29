@@ -102,8 +102,12 @@ void CalcContext::defenceFlag(const std::string& flag) {
     if (reads && defenceFlags.insert(flag).second) laterDefences();
 }
 
-void CalcContext::laterDefences() {
-    if (defenceFlags.empty() && defenceMods.empty() && !defenceStacks && !defenceLifeConsumed) return;
+bool CalcContext::defencesChanged() const {
+    return !defenceFlags.empty() || !defenceMods.empty() || defenceStacks || defenceLifeConsumed;
+}
+
+BuildState CalcContext::defenceBuild() {
+    if (!defencesChanged()) return build;
     BuildState later = build;
     for (const Mod& m : elixirs) later.mods.add(m);
     for (const Mod& m : defenceMods) later.mods.add(m);
@@ -118,7 +122,12 @@ void CalcContext::laterDefences() {
     if (defenceLifeConsumed)
         for (const char* var : {"life consumed recently", "life points consumed recently"})
             if (const auto consumed = cfg.var(var)) later.config.vars[var] = *consumed;
-    r.defences = calculateDefences(later);
+    return later;
+}
+
+void CalcContext::laterDefences() {
+    if (!defencesChanged()) return;
+    r.defences = calculateDefences(defenceBuild());
     r.defences.minionTenacity = minionTenacity;
     if (regenFromStacks) r.defences.lifeRegenPerSecond = lifeRegeneration(db, character, r.defences.maxLife);
     if (chargeKnown) shieldCharge();   // DefenceStates.cpp

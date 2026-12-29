@@ -208,8 +208,8 @@ def module_pairs(fetcher: tlidb.Fetcher) -> tuple[list[tuple[str, str]], list[tu
 
 
 # skills_owner.json's skills have no page of their own: tlidb shows the item or trait that gives one, linking its hover
-# card. Which card it is: the first with this number in its text.
-KEPT_BY_HAND = {"True Flame Immolation": "233", "Burst": "340", "Cold Pulse": "4"}
+# card. Which card it is: the first with this number in its text, or the one with this link id.
+KEPT_BY_HAND = {"True Flame Immolation": "233", "Burst": "340", "Cold Pulse": "4", "Barrier Burst": "id 10146"}
 
 
 def kept_pairs(fetcher: tlidb.Fetcher) -> tuple[list[tuple[str, str]], list[tuple[str, str]], list[str]]:
@@ -217,7 +217,13 @@ def kept_pairs(fetcher: tlidb.Fetcher) -> tuple[list[tuple[str, str]], list[tupl
     named, lines, left = [], [], []
     for name, number in KEPT_BY_HAND.items():
         page = BeautifulSoup(fetcher.get(skills[name]["slug"]), "html.parser").select_one(".popupItem")
-        for link in dict.fromkeys(a["data-hover"] for a in page.select("[data-hover*=Hyperlink]")):
+        links = page.select("[data-hover*=Hyperlink]")
+        if number.startswith("id "):
+            word = next((a for a in links if a.get("id") == number[3:]), None)
+            named += [(name, word.get_text(" ", strip=True))] if word else []
+            left += [] if word else [name]
+            continue
+        for link in dict.fromkeys(a["data-hover"] for a in links):
             hover = BeautifulSoup(fetcher.get(link), "html.parser")
             title, card = hover.select_one(".card-title"), hover.select_one(".card-text")
             if title and card and number in NUMBERS.findall(card.get_text(" ")):

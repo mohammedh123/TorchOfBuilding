@@ -95,6 +95,8 @@ struct CalcContext {
     bool regenFromStacks = false;   // Life Regeneration was worked out again with the Blessing stacks
     void defenceFlag(const std::string& flag);
     bool defenceLifeConsumed = false;   // a defence line reads the Life consumed recently (Crimson King): again once it is known
+    bool defencesChanged() const;   // a step found something the defences read
+    BuildState defenceBuild();   // the build as the defences read it, with what the steps found
     void laterDefences();
 
     // --- DefenceStates.cpp ----------------------------------------------------------------------------------
@@ -115,6 +117,16 @@ struct CalcContext {
     void deflectionGains();
     void deflectionSources();
     void thrillBarrier();
+    void barrierBurst();
+    // What sets Barrier Burst's casts, for the Sheet (DefenceSheet.cpp).
+    struct BarrierBurstPace {
+        double damaged = 0.0;    // times a second you take damage
+        double every = 0.0;      // s between two Barriers; 0: none comes, or nothing takes it
+        double finds = 0.0, charges = 1.0;   // damages that find one Barrier, and charges held: the fewer cast
+        double cooldown = 0.0, baseCooldown = 0.0;
+        std::string limit;
+        std::vector<std::pair<std::string, double>> from;
+    } burstPace;
     double agilityDevoured = 0.0;   // NewGod.cpp: Agility Blessing stacks at each devouring
 
     // --- SpellBurst.cpp -------------------------------------------------------------------------------------
@@ -747,7 +759,14 @@ struct CalcContext {
     std::vector<EvalContext> dealtContexts(const EvalContext& base);   // base, and as each type the skill deals
     bool appliedLineReads(std::string_view name);   // an applied line's "per" or condition names a var with this in it
     bool appliedLineReadsVar(std::string_view name);   // ... names this var exactly (or as a part of a sum)
-    void sheetDefense(SheetRows& w, bool readsBlock);   // Defense: resistances, Armor, Evasion, Block, Life, ES, Mana
+    // --- DefenceSheet.cpp: the Sheet's defensive part, for every build, from the finished defences
+    void defenceSheet(SkillDpsResult& out);
+    void defenseRows(SheetRows& w, const Defences& d, const ModDB& lines, const EvalContext& dc);
+    void blockRows(SheetRows& w, const Defences& d, const ModDB& lines, const EvalContext& dc);
+    void barrierRows(SheetRows& w, SkillDpsResult& out, const ModDB& lines, const EvalContext& dc);
+    void barrierBurstRows(SheetRows& w, const ModDB& lines);
+    void recoveryRows(SheetRows& w, const Defences& d, const ModDB& lines, const EvalContext& dc);
+    // --- Sheet.cpp
     void sheetReadStats(SheetRows& w, const std::string& group);   // Life lost, Charges, Jumps, Knockback, combat states
     bool appliesStat(std::string_view stat);   // an applied line has this stat
 };

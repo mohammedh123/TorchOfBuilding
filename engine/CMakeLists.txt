@@ -25,6 +25,7 @@ add_library(tob_engine_objects OBJECT
     src/ParserRegex.cpp
     src/Calc.cpp
     src/GameData.cpp
+    src/Barrier.cpp
     src/Build.cpp
     src/Talents.cpp
     src/SkillDps.cpp
@@ -73,6 +74,7 @@ add_library(tob_engine_objects OBJECT
     src/mechanics/Rosa.cpp
     src/mechanics/Sentries.cpp
     src/mechanics/ShadowStrike.cpp
+    src/mechanics/DefenceSheet.cpp
     src/mechanics/Sheet.cpp
     src/mechanics/SpacetimeIllusion.cpp
     src/mechanics/Speed.cpp

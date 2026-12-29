@@ -1,6 +1,7 @@
 // Defences that grow with what the calculated skill does: its channelled stacks, Mobility Skills, Combo Finishers, Movement Speed.
 // Steps of CalcContext::runSteps (SkillDps.cpp); CalcContext.h holds what they share.
 
+#include "../Barrier.h"
 #include "../CalcContext.h"
 #include "tob/Defence.h"
 
@@ -142,6 +143,45 @@ void CalcContext::thrillBarrier() {
     damage.damageTypes = bit(DamageType::Fire) | bit(DamageType::Cold) | bit(DamageType::Lightning);
     db.add(damage);
     r.breakdown.add("Buffs", std::format("Thrill Barrier: up {:.0f}% of the time, +{:.3g}% additional Elemental Damage", (1.0 - missed) * 100.0, kThrillDamage * (1.0 - missed)));
+}
+
+// Necklace of Firebird: "When you have a Barrier, triggers the Main Skill upon taking damage, then removes Barrier". Barrier Burst
+// deals a share of the whole Barrier's Shield (owner's sheet, 2026-12-29: 75% of 748), whatever the Cast Speed. The owner's clip
+// (2026-12-29_0848; "Gains Barrier every 1s", damage every 0.1 s, 6 Barriers): the Barrier stands on for a moment after the damage
+// that finds it, so the next tick casts again, each cast spending a charge (2, 1, 0); a new Barrier came every 1.17 s, so the timer
+// waits for the last one to go (1.18 s over the 17 of 2026-12-29_0850); two charges came back in 0.87 s. The character had
+// "+1 Max Charges"; without it a Barrier casts once (owner, same day). Both casts hit for the whole Barrier's share.
+// Its cooldown is 0.5 s before Cooldown Recovery Speed: 0.88 s for two charges at the clip's 13.5% (owner). What gives a Barrier:
+// Barrier.cpp. ASSUMED: damage over time you take counts, a tick each 0.1 s.
+void CalcContext::barrierBurst() {
+    constexpr double kStandsOn = 0.12, kCooldown = 0.5;
+    r.castsPerSecond = 0.0;
+    if (!flagSet("BarrierTriggersMain") || r.defences.barrierShield <= 0.0) return;
+    double damaged = r.defences.enemyHitEvery > 0.0 ? 1.0 / r.defences.enemyHitEvery : 0.0;
+    for (const Defences::Loss& l : r.defences.losses)
+        if (l.pool == Defences::Loss::Pool::Damage && l.need == "Time" && l.interval > 0.0 && l.amount > 0.0) damaged += 1.0 / l.interval;
+    for (const Mod& m : db.mods())
+        if (m.stat == "SelfDamageCurrentLife" && !m.group.empty() && m.value > 0.0 && db.applies(m, ctx)) damaged += 1.0 / std::max(1e-3, std::stod(m.group));
+    const BarrierGains gains = barrierGains(db, cfg, ctx, damaged);
+    burstPace = {damaged, 0.0, 1.0 + std::floor(kStandsOn * damaged + 1e-9), 1.0 + std::floor(std::max(0.0, base("MaxCharges"))), recoveredCooldown(kCooldown), kCooldown, "", gains.from};
+    if (damaged <= 0.0 || gains.none()) {
+        burstPace.limit = gains.none() ? "Nothing gives you a Barrier" : "Nothing damages you";
+        r.breakdown.add("Speed", "Barrier Burst: " + burstPace.limit);
+        return;
+    }
+    // Half a gap between two damages on average, and the moment it stands on.
+    const double every = std::max(gains.every(0.5 / damaged + kStandsOn), 1.0 / damaged);
+    const double each = std::min(burstPace.charges, burstPace.finds);
+    const double cooldown = burstPace.cooldown;
+    burstPace.every = every;
+    burstPace.limit = 1.0 / std::max(cooldown, 1e-3) < each / every ? "Its cooldown"
+                      : every <= 1.0 / damaged + 1e-9               ? "How often you take damage"
+                                                                    : "How often you gain a Barrier";
+    r.castsPerSecond = std::min({kMaxActionsPerSecond, each / every, 1.0 / std::max(cooldown, 1e-3)});
+    r.breakdown.add("Speed", std::format("Barrier Burst: a Barrier every {:.3g} s, {:g} casts each, a charge every {:.3g} s: {:.3g} casts a second",
+                                         every, each, cooldown, r.castsPerSecond));
+    r.breakdown.add("Speed", std::format("Barrier Burst: limited by: {}", burstPace.limit));
+    r.breakdown.add("Hit", std::format("Barrier Burst: {:g}% of a {:.0f} Barrier", s.barrierShare * 100.0, r.defences.barrierShield));
 }
 
 } // namespace tob::calc

@@ -335,7 +335,14 @@ bool SkillsEditor::applyGrantedMain(nlohmann::json& build, const nlohmann::json&
         skills["main"] = "";
         return true;
     }
-    if (granted && first.value("name", "") == skill && first.value("level", 0) == level &&
+    // What the box said for the skill it replaces does not hold for one you cannot cast.
+    const auto* card = cardFor(skillData, skill);
+    const bool stale = card && card->value("trigger_only", false) && first.is_object() && (first.contains("hand_cast") || first.contains("rotation_casts"));
+    if (stale) {
+        first.erase("hand_cast");
+        first.erase("rotation_casts");
+    }
+    if (!stale && granted && first.value("name", "") == skill && first.value("level", 0) == level &&
         first.value("granted_by", "") == item && skills.value("main", "") == skill)
         return false;
     if (!first.is_object()) {
@@ -614,6 +621,18 @@ nlohmann::json* SkillsEditor::ammoEntry(int slot) {
     return &a[slot];
 }
 
+QString SkillsEditor::handCastTip() {
+    return tr("You cast this skill yourself. Off: only an Activation Medium, Preparation or a trigger casts it, so a\n"
+              "hand-cast buff stays off; for the main skill, with a Mobility skill cast by hand, you cast that one all\n"
+              "the time and its triggers cast the main skill.");
+}
+
+// A slot whose skill only its item's trigger casts (Barrier Burst; owner, 2026-12-29): its Hand Cast box is off and locked.
+bool SkillsEditor::triggerOnly(const nlohmann::json& slot) const {
+    const nlohmann::json* card = cardFor(skillData_, slot.value("name", ""));
+    return card && card->value("trigger_only", false);
+}
+
 // The Special Ammo section: the open slots, each with its support, gem level and modified level.
 // Slot i's Full DPS box: a skill that deals the damage without being the main skill (the main skill kept to trigger
 // something, e.g. Kitty Express) adds its DPS, worked out as if it were the main skill.
@@ -638,9 +657,7 @@ void SkillsEditor::addSlotChecks(int i, QGridLayout* activeGrid) {
     // (Banishment: Shadow Strike casting Frost Spike on each Groundshaker jump).
     auto* hand = new QCheckBox(tr("Hand Cast"));
     hand->setObjectName(QString("handCast_%1").arg(i));
-    hand->setToolTip(tr("You cast this skill yourself. Off: only an Activation Medium, Preparation or a trigger casts it, so a\n"
-                     "hand-cast buff stays off; for the main skill, with a Mobility skill cast by hand, you cast that one all\n"
-                     "the time and its triggers cast the main skill."));
+    hand->setToolTip(handCastTip());
     activeGrid->addWidget(hand, i, 4);
     activeHandCast_[i] = hand;
     connect(hand, &QCheckBox::toggled, this, [this, i](bool on) {
@@ -681,7 +698,7 @@ void SkillsEditor::showRotationBoxes() {
     auto inRotation = [&](int i) {
         if (!active || !active->is_array() || i >= static_cast<int>(active->size()) || !(*active)[i].is_object()) return false;
         const nlohmann::json& slot = (*active)[i];
-        return !slot.value("trait", false) && (i == 0 || slot.value("full_dps", false)) && slot.value("hand_cast", true);
+        return !slot.value("trait", false) && !triggerOnly(slot) && (i == 0 || slot.value("full_dps", false)) && slot.value("hand_cast", true);
     };
     int count = 0;
     for (int i = 0; i < kActiveSlots; ++i) count += inRotation(i);
@@ -1438,8 +1455,11 @@ void SkillsEditor::refresh() {
             }
             activeFullDps_[i]->setEnabled(filled && i > 0 && !placed);
             activeFullDps_[i]->setChecked(filled && (i == 0 || active[i].value("full_dps", false)));
-            activeHandCast_[i]->setEnabled(filled && !placed);
-            activeHandCast_[i]->setChecked(filled && active[i].value("hand_cast", true));
+            const bool triggered = filled && triggerOnly(active[i]);
+            activeHandCast_[i]->setEnabled(filled && !placed && !triggered);
+            activeHandCast_[i]->setChecked(filled && !triggered && active[i].value("hand_cast", true));
+            activeHandCast_[i]->setToolTip(triggered ? tr("Only %1 casts this skill: you cannot cast it yourself.").arg(lang::skill(qs(active[i].value("granted_by", ""))))
+                                                     : handCastTip());
             activeRotation_[i]->setEnabled(filled && !placed);
             activeRotation_[i]->setValue(filled ? active[i].value("rotation_casts", 0) : 0);
             if (i == kActiveSlots - 1) showRotationBoxes();

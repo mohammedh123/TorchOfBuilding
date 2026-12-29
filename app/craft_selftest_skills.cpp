@@ -753,6 +753,36 @@ void checkImmolatingWorld(const Selftest& self) {
           "True Flame Immolation is in the skill data (game id 7352), marked as granted by an item");
 }
 
+// Necklace of Firebird puts Barrier Burst in slot 1 the same way, and the build then bursts (owner, 2026-12-29).
+void checkBarrierBurst(const Selftest& self) {
+    const tob::GameData& game = self.game;
+    nlohmann::json build = {
+        {"character", {{"level", 87}}},
+        {"skills", {{"main", ""}, {"active", nlohmann::json::array()}}},
+        {"extra_lines", {"Takes 10 True Damage every 0.1s", "Gains Barrier every 1s"}},
+        {"items", {{{"slot", "Amulet"}, {"name", "Necklace of Firebird"},
+                    {"lines", {"When you have a Barrier, triggers the Main Skill upon taking damage, then removes Barrier",
+                               "Replaces the Main Skill with Lv. 20 Barrier Burst"}}}}}};
+    SkillsEditor::normalize(build, game.skills);
+    const auto& first = build["skills"]["active"][0];
+    check(first.value("name", "") == "Barrier Burst" && first.value("level", 0) == 20 && first.value("granted_by", "") == "Necklace of Firebird",
+          "Necklace of Firebird puts Barrier Burst in slot 1");
+    check(tob::calculateMainSkillDps(tob::loadBuild(game, build)).dps > 0.0, "Barrier Burst deals damage from the skill data's own card");
+    // Only the necklace's trigger casts it: its Hand Cast box is off and greyed out, also where the skill before it had the box off,
+    // and comes back with a skill you cast (owner, 2026-12-29).
+    build["skills"]["active"][0]["hand_cast"] = false;
+    SkillsEditor::normalize(build, game.skills);
+    check(!build["skills"]["active"][0].contains("hand_cast"), "Barrier Burst drops the Hand Cast box's old setting");
+    SkillsEditor tab(game.skills, game.traits);
+    tab.setBuild(&build);
+    auto* hand = tab.findChild<QCheckBox*>("handCast_0");
+    check(hand && !hand->isEnabled() && !hand->isChecked() && hand->toolTip().contains("Necklace of Firebird"), "Barrier Burst's Hand Cast box is off and greyed out");
+    nlohmann::json plain = {{"skills", {{"main", "Homing Frost Bolt"}, {"active", {{{"name", "Homing Frost Bolt"}}}}}}};
+    SkillsEditor::normalize(plain, game.skills);
+    tab.setBuild(&plain);
+    check(hand && hand->isEnabled() && hand->isChecked(), "another main skill's Hand Cast box works as before");
+}
+
 // The Scent Bottles' Ingredients (Sage), on the Hero page's Scent Bottle tab (owner, 2026-10-31): two from Licorice
 // Note and one from Pungent Stimulant Salt on the Basic Scent Bottle (the second active slot's Elixir); the engine
 // reads their effects at the trait levels.
@@ -1044,6 +1074,7 @@ void selftestSkills(const Selftest& self) {
     checkSkillHoverCards(self);
     checkDragAndDrop(self);
     checkImmolatingWorld(self);
+    checkBarrierBurst(self);
     checkScentBottles(self);
     checkModuleAffixes(self);
     checkSharedCanvasSupports(self);

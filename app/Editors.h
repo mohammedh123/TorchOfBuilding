@@ -185,6 +185,8 @@ private:
     void setPickedLevel(nlohmann::json& sup, int level) const;   // a picked support's base gem level   // passive slot i's dropdown handler
     void openSupportPicker(int slot);
     void refreshAmmo();
+    static QString handCastTip();
+    bool triggerOnly(const nlohmann::json& slot) const;   // only its item's trigger casts it (Barrier Burst)
     void addSlotChecks(int i, QGridLayout* activeGrid);   // slot i's Full DPS and Hand Cast boxes
     void showRotationBoxes();   // the rotation boxes only where a rotation counts
     void selectAmmo(int slot);   // -1: none (a skill or support slot is selected)

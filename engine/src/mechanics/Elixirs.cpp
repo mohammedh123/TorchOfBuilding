@@ -1,6 +1,7 @@
 // Elixir skills (Sage).
 // Steps of CalcContext::run (SkillDps.cpp), in its order; CalcContext.h holds what they share.
 
+#include "Barrier.h"
 #include "CalcContext.h"
 #include "CastAverage.h"
 #include "Restoration.h"
@@ -41,11 +42,7 @@ std::vector<Mod> elixirEffects(const BuildState& build, Config& cfg, Breakdown& 
         // standing still. Config "constantly moving" moves the whole fight at the Movement Speed (6.5 m/s base);
         // "metres moved per second" sets the pace.
         if (e.moveProgress > 0.0 && e.moveMetres > 0.0) {
-            const double pace = cfg.varOr("metres moved per second",
-                                          cfg.flag("constantly moving")
-                                              ? 6.5 * (1.0 + db.sum(ModType::Increased, {"MovementSpeed"}, character) / 100.0) *
-                                                    db.more({"MovementSpeed"}, character)
-                                              : 0.0);
+            const double pace = movePace(cfg, db, character);
             double steps = pace / e.moveMetres;
             if (e.moveInterval > 0.0) steps = std::min(steps, 1.0 / e.moveInterval);
             progress += e.moveProgress * steps;
