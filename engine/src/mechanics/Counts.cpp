@@ -44,6 +44,14 @@ void CalcContext::havingDeflection() {
     cfg.flags["having deflection"] = held;
 }
 
+// "For every 1 Evasion(s) in the last 10s" (Rat King's Escape Show) and 60 s (an Illusory Chimera): the dummy never hits you; with Config
+// "seconds between enemy hits", the hits you evade. ASSUMED: at the lower of the Attack and Spell chances, as Obscure's Blur.
+void CalcContext::evasionsRecently() {
+    const Defences& d = r.defences;
+    const double perSecond = d.enemyHitEvery > 0.0 ? std::min(d.evadeChance, d.spellEvadeChance) / d.enemyHitEvery : 0.0;
+    for (const double seconds : {10.0, 60.0}) cfg.vars.try_emplace(std::format("evasions in the last {:g} s", seconds), perSecond * seconds);
+}
+
 // "At max stacks, this skill is guaranteed to deal Double Damage after every 6 cast(s) of the Main Attack Skill (except Sentry and
 // Channeled Skills)": every 6th cast, the other five at your own chance.
 void CalcContext::everyNthDouble() {
@@ -82,6 +90,16 @@ void CalcContext::summonerCounts() {
     }
 }
 
+// Whether a line counts something primeCounts fills in, so a second pass is needed.
+bool readsPrimedCount(const Mod& m) {
+    static constexpr std::string_view kCounts[] = {"main spell skill casts recently", "main attack skill casts recently", "minion critical strikes recently",
+                                                   "numbed inflicted recently", "non-critical strikes recently", "wilt inflicted recently",
+                                                   "ignite inflicted recently"};
+    auto primed = [](const std::string& var) { return std::ranges::find(kCounts, var) != std::end(kCounts); };
+    return (m.per && primed(m.per->var)) ||
+           std::ranges::any_of(m.conditions, [&](const Condition& c) { return primed(c.var) || c.flag == "inflicted numbed recently" || c.flag == "caused reaping recently"; });
+}
+
 // The next pass's counts from this one's rates: the main skill's casts of the last 4 s (Spell Burst's too) and its Minions' crits.
 void primeCounts(BuildState& again, const SkillDpsResult& prev) {
     const TagMask tags = again.main.tags;
@@ -89,8 +107,13 @@ void primeCounts(BuildState& again, const SkillDpsResult& prev) {
     if (tags & bit(SkillTag::Main))
         again.config.vars.try_emplace((tags & bit(SkillTag::Attack)) ? "main attack skill casts recently" : "main spell skill casts recently",
                                       casts * constants::kRecentlySeconds);
+    const double hits = prev.castsPerSecond * prev.hitsPerCast * constants::kRecentlySeconds;
+    again.config.vars.try_emplace("non-critical strikes recently", hits * (1.0 - std::clamp(prev.critChance, 0.0, 1.0)));
+    again.config.vars.try_emplace("wilt inflicted recently", hits * prev.wiltPerHit);
     again.config.vars.try_emplace("numbed inflicted recently", prev.numbInflictsPerSecond * constants::kRecentlySeconds);
     again.config.flags.try_emplace("inflicted numbed recently", prev.numbInflictsPerSecond > 0.0);
+    again.config.vars.try_emplace("ignite inflicted recently", prev.igniteInflictsPerSecond * constants::kRecentlySeconds);
+    again.config.flags.try_emplace("caused reaping recently", prev.reapsPerSecond * constants::kRecentlySeconds >= 1.0 - 1e-9);   // one in the last 4 s
     again.config.vars.try_emplace("minion critical strikes recently", prev.minionCritsPerSecond * constants::kRecentlySeconds);
 }
 

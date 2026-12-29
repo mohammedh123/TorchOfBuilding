@@ -95,6 +95,12 @@ const Row kRows[] = {
     {"empower or defensive skills cast recently", QT_TRANSLATE_NOOP("ConfigPage", "Empower or Defensive Skills cast recently"), G::Combat, K::Count, true},
     {"spell projectiles generated recently", QT_TRANSLATE_NOOP("ConfigPage", "Spell Projectiles generated recently"), G::Combat, K::Count, true},
     {"numbed inflicted recently", QT_TRANSLATE_NOOP("ConfigPage", "Numbed inflicted recently"), G::Combat, K::Count, true},
+    {"ignite inflicted recently", QT_TRANSLATE_NOOP("ConfigPage", "Ignite inflicted recently"), G::Combat, K::Count, true},
+    {"channeled skill uses recently", QT_TRANSLATE_NOOP("ConfigPage", "Channeled Skill uses recently"), G::Combat, K::Count},
+    {"this effect is ready or triggered", QT_TRANSLATE_NOOP("ConfigPage", "Indomitable ready or triggered"), G::Combat, K::Flag},
+    {"non-critical strikes recently", QT_TRANSLATE_NOOP("ConfigPage", "Non-Critical Strikes recently"), G::Combat, K::Count, true},
+    {"wilt inflicted recently", QT_TRANSLATE_NOOP("ConfigPage", "Wilt stacks inflicted recently"), G::Combat, K::Count, true},
+    {"minions you have", QT_TRANSLATE_NOOP("ConfigPage", "Minions you have"), G::Skills, K::Count},
     {"minion critical strikes recently", QT_TRANSLATE_NOOP("ConfigPage", "Minion Critical Strikes recently"), G::Combat, K::Count, true},
     {"skill casts recently", QT_TRANSLATE_NOOP("ConfigPage", "Skills cast recently"), G::Combat, K::Count, true},
     {"hits recently", QT_TRANSLATE_NOOP("ConfigPage", "Hits recently"), G::Combat, K::Count, true},
@@ -117,6 +123,7 @@ const Row kRows[] = {
     {"pure heart stacks", QT_TRANSLATE_NOOP("ConfigPage", "Pure Heart stacks"), G::Combat, K::Count},
     {"feline stimulant stacks", QT_TRANSLATE_NOOP("ConfigPage", "Feline Stimulant stacks"), G::Combat, K::Count},
     {"evasions in the last 10 s", QT_TRANSLATE_NOOP("ConfigPage", "Evasions in the last 10 s"), G::Combat, K::Count},
+    {"evasions in the last 60 s", QT_TRANSLATE_NOOP("ConfigPage", "Evasions in the last 60 s"), G::Combat, K::Count},
     {"reconjuring life restoration", QT_TRANSLATE_NOOP("ConfigPage", "Reconjuring Life restored (% a second)"), G::Skills, K::Percent},
 
     // The enemy
@@ -323,6 +330,8 @@ const Row kRows[] = {
 const std::set<std::string, std::less<>> kInternalFlags = {
     "distant",   // from the Position box (setReach, Defence.cpp)
     "dazzling bloom cast", "used a warcry skill in the last 8s", "landed a critical strike or reaped in the last 8s",
+    "triggered life regain in the last 8s", "triggered shield regain in the last 8s", "a defensive skill effect is active",
+    "cast an elixir skill, an empower skill, and a defensive skill recently", "caused reaping recently",
     "frostbitten", "frozen", "focus blessing active", "tenacity blessing active", "night feather", "blur", "spell aggression", "attack or spell aggression",
     "affected by ailments", "cast by spell burst", "consuming demolisher charge", "agility blessing active", "focus blessing at max",
     "agility blessing at max", "tenacity blessing at max", "focus blessing max highest", "agility blessing max highest",
@@ -336,14 +345,14 @@ const std::set<std::string, std::less<>> kInternalFlags = {
 };
 const std::set<std::string, std::less<>> kInternalVars = {
     "spirit magi growth", "sealed mana points", "total skill area bonus", "frostbite rating above 100",
-    "stacks", "forked small fireballs", "ice storm seconds", "your hits in the last 2 s", "activated tangles", "ailment types", "ailment types without freeze", "projectile speed", "attack or spell block chance",
+    "stacks", "forked small fireballs", "ice storm seconds", "your hits in the last 2 s", "activated tangles", "ailment types", "ailment types without freeze", "projectile speed", "attack or spell block chance", "spell block chance", "affliction effect",
     "cooldown recovery speed", "skill effect duration", "sealed mana compensation", "skill effect duration scale",
     "knockback distance", "additional max channeled stacks", "seconds channeling", "excess min channeled stacks", "explosions recently",
     "energy", "energy spent", "remaining energy", "own projectile quantity",
     "heat up stacks", "special ammo consumed", "rage", "night feather", "purgatory seconds", "ill omen stacks", "holy domain up",
     "frostfire rampage up", "frostfire radiance", "affliction on the enemy", "incisive uptime", "mechanical part recently uptime",
     "dark gate recently uptime", "ultimates used recently", "own ultimates in the last 6 s", "synthetic troops in map", "movement speed of base",
-    "legendary medium talents allocated", "minion skill area", "spell skill level bonus",
+    "links under the maximum", "legendary medium talents allocated", "minion skill area", "spell skill level bonus",
     "closeness to the enemy", "enemies defeated a focus strike",
 };
 

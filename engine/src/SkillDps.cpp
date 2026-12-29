@@ -997,7 +997,9 @@ static bool readsRegained(const ModDB& db) {
     return std::ranges::any_of(db.mods(), [](const Mod& m) {
         return (m.per && m.per->var == "time you have regained in the last 8s") ||
                (m.stat.find("BlessingSource") != std::string::npos && m.group.starts_with("regain|")) ||
-               std::ranges::any_of(m.conditions, [](const Condition& c) { return c.flag == "regained in the last 8s"; });
+               std::ranges::any_of(m.conditions, [](const Condition& c) {
+                   return c.flag == "regained in the last 8s" || c.flag == kLifeRegainTriggered || c.flag == kShieldRegainTriggered;
+               });
     });
 }
 
@@ -1043,10 +1045,7 @@ static SkillDpsResult firingPasses(const BuildState& build) {
                      m.stat == "AuraBuffGain" ||   // Cruelty's stacks come from uses a second
                      (m.per && m.per->var == "double damage hits recently") ||
                      (m.per && m.per->var == "critical strike dealt recently") ||
-                     (m.per && (m.per->var == "casts per second" || m.per->var == "main spell skill casts recently" ||
-                                m.per->var == "main attack skill casts recently" || m.per->var == "minion critical strikes recently" ||
-                                m.per->var == "numbed inflicted recently")) ||
-                     std::ranges::any_of(m.conditions, [](const Condition& c) { return c.flag == "inflicted numbed recently"; }) ||
+                     (m.per && m.per->var == "casts per second") || readsPrimedCount(m) ||
                      m.stat == "CritRetrigger" || m.stat == "CritDoublesProjectiles" ||   // the first pass's crit chance (J7)   // stacks gained a use (Relentless, owner 2026-12-04)
                      std::ranges::any_of(m.conditions, [](const Condition& c) { return c.var.starts_with("deterioration stacks in "); });
     }

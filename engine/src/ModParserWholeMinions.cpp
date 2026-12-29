@@ -2292,6 +2292,21 @@ static void addCoverageRules12(std::vector<Rule>& r) {
     flag(R"(^replaces the ultimate of minions summoned by the supported skill with melting explosion$)", "MagusMeltingExplosion");
     value(R"(^minions summoned by the supported skill reap ([\d.]+) ?s of damage over time on critical strikes for every 30% (?:of )?their critical strike damage$)",
           "MagusReapPerCritDamage");
+    // A gear affix: "+35% additional Minion Damage when you have 6 Minion(s)", the count rolling 1 to 8. ASSUMED: that many or more.
+    r.push_back(Rule{re(R"(^\+?([\d.]+)% additional minion damage when you have (\d+) minions?$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("Damage", ModType::Additional, std::stod(m[1].str())));
+                         out.back().requiredTags = bit(SkillTag::Minion);
+                         out.back().conditions.push_back({"", false, "minions you have", std::stod(m[2].str())});
+                         return true;
+                     }});
+    // "+20% Critical Strike Damage per recent non-Critical Strike, up to 4 stacks" (Nether King).
+    r.push_back(Rule{re(R"(^\+?([\d.]+)% critical strike damage per recent non-critical strike, up to (\d+) stacks?$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("CritDamage", ModType::Base, std::stod(m[1].str())));
+                         out.back().per = PerStat{.var = "non-critical strikes recently", .maxSteps = std::stod(m[2].str()), .exact = true, .random = true};
+                         return true;
+                     }});
     // The Minions' Skill Area (Module: Punisher counts it).
     r.push_back(Rule{re(R"(^([+-]?[\d.]+)% (additional )?(?:minion skill area|skill area (?:of|for) minions)$)"),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {

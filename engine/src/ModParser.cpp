@@ -416,6 +416,15 @@ std::string canonicalVar(std::string v) {
     if (v == "steep strike chance the summoner has") return "steep strike chance";
     if (v == "ailment on enemies") return "ailment types";   // tlidb /cn/: each kind of ailment on the enemy
     if (v == "time you inflict numbed recently") return "numbed inflicted recently";
+    if (v == "time you inflict ignite recently" || v == "time you inflictignite recently") return "ignite inflicted recently";   // the second as tlidb has it
+    if (v == "time channeled skill is used recently") return "channeled skill uses recently";
+    if (v == "max life consumed recently") return "life consumed recently";   // Vigor Restitution: % of Max Life
+    if (v == "evasion in the last 60s") return "evasions in the last 60 s";
+    if (v == "minion" || v == "minion you have") return "minions you have";   // mechanics/Troops.cpp troopMods
+    if (v == "jump remaining") return "jumps";   // Chain Lightning: Augmentation: on one dummy the hit comes before any Jump
+    if (v == "link less than maximum links") return "links under the maximum";   // Mind Control (Channelling.cpp)
+    if (v == "recent non-critical strike") return "non-critical strikes recently";
+    if (v == "stack of wilt inflicted" || v == "stack of wilt inflicted recently") return "wilt inflicted recently";   // tlidb /cn/: both "recently"
     if (v == "to spell skill level") return "spell skill level bonus";
     if (v == "legendary medium talent allocated") return "legendary medium talents allocated";   // load/Talents.cpp
     if (v == "hit by the supported skill recently") return "hits recently";
@@ -637,6 +646,8 @@ ParseResult parseModLine(std::string_view line, const std::string& source) {
         // affecting them (owner, 2026-11-04; ASSUMED: the auras affecting you).
         if (const std::string text = normalizeText(key); result.ok && !result.inert &&
                                                           (text.find("you and your minions") != std::string::npos ||
+                                                           text.find("% damage and minion damage") != std::string::npos ||
+                                                           text.find("% additional damage and minion damage") != std::string::npos ||
                                                            text.find("you or your minions") != std::string::npos)) {
             const std::size_t n = result.mods.size();
             for (std::size_t i = 0; i < n; ++i) {

@@ -104,6 +104,12 @@ void LoadContext::situationFlags() {
             return std::ranges::any_of(m.conditions, [](const Condition& c) { return c.flag == "sentry skill cast recently"; });
         }))
         b.config.flags.try_emplace("sentry skill cast recently", true);
+    // The Nether King's Indomitable: "+10% additional damage and Minion Damage while this effect is ready or triggered". The dummy never deals
+    // Fatal Damage, so its interval is never running.
+    if (std::ranges::any_of(b.mods.mods(), [](const Mod& m) {
+            return std::ranges::any_of(m.conditions, [](const Condition& c) { return c.flag == "this effect is ready or triggered"; });
+        }))
+        b.config.flags.try_emplace("this effect is ready or triggered", true);
     // Curses on the dummy (Clinging Curse's "for each Curse affecting them"): every Curse the build puts on it.
     b.config.vars.try_emplace("curses on enemy", static_cast<double>(b.curses.size()));
     if (std::ranges::any_of(b.mods.mods(), [](const Mod& m) {

@@ -405,11 +405,6 @@ std::vector<std::pair<Re, std::string>> skillAndRulingRewrites() {
         // movement made recently. Stacks up to 3 time(s)": the condition read as it is elsewhere.
         {re(R"(^when you have hasten, (.+?)\. (stacks up to .+)$)"), "$1 when having hasten. $2"},
         {re(R"(^when you have hasten, (.+)$)"), "$1 when having hasten"},
-        // Block to speed: "+1% Attack Speed and Movement Speed for every 5% of Attack or Spell Block", "+1% Cast Speed and
-        // Skill Area for every 2% of Spell Block" (the Movement Speed and Skill Area do nothing here).
-        {re(R"(^\+?([\d.]+)% attack speed and movement speed for every ([\d.]+)% of attack or spell block$)"),
-         "+$1% attack speed for every $2% of attack or spell block"},
-        {re(R"(^\+?([\d.]+)% cast speed and skill area for every ([\d.]+)% of spell block$)"), "+$1% cast speed for every $2% of spell block"},
         // "50% of the increase/decrease on Skill Area is also applied to Area Damage, up to +200%" (any share: Pale Mist's
         // Embrace 25%, Illusory Chimera 60%).
         {re(R"(^([\d.]+)% of the increase/decrease on skill area is also applied to area damage, up to \+ ?([\d.]+)%$)"),

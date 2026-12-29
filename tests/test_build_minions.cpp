@@ -2172,3 +2172,57 @@ TEST_CASE("What the Modules count of you and of their Minions (coverage, 2026-12
     // More than its crits alone are worth: each of the last 4 s is +3% Attack Speed.
     CHECK(swords.minionCritsPerSecond / none.minionCritsPerSecond > swords.critChance / none.critChance * 1.1);
 }
+
+TEST_CASE("The Minions you have: Miniature Void Sea and the gear affix for a number of Minions (coverage, 2026-12-29)") {
+    auto run = [](std::vector<const char*> skills, std::vector<std::string> lines) {
+        nlohmann::json active = nlohmann::json::array();
+        for (const char* s : skills) active.push_back({{"name", s}, {"level", 20}});
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"] = {{"main", skills.front()}, {"active", active}};
+        build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}});
+        return calculateMainSkillDps(loadBuild(gameData(), build)).dps;
+    };
+    const char* tyrant = "Module: Tyrant";   // 4 troops
+    const double plain = run({tyrant}, {});
+    REQUIRE(plain > 0.0);
+    CHECK(run({tyrant}, {"+20% additional Minion Damage for every Minion you have. Stacks up to 6 times"}) == Approx(plain * 1.8));
+    CHECK(run({tyrant}, {"+36% additional Minion Damage when you have 4 Minion(s)"}) == Approx(plain * 1.36));
+    CHECK(run({tyrant}, {"+36% additional Minion Damage when you have 1 Minion(s)"}) == Approx(plain * 1.36));   // ASSUMED: or more
+    CHECK(run({tyrant}, {"+36% additional Minion Damage when you have 5 Minion(s)"}) == Approx(plain));
+    // Another troop skill's count too, 6 in the map at most.
+    const double both = run({tyrant, "Module: Punisher"}, {});
+    CHECK(run({tyrant, "Module: Punisher"}, {"+20% additional Minion Damage for every Minion you have. Stacks up to 6 times"}) == Approx(both * 2.2));
+}
+
+TEST_CASE("\"Damage and Minion Damage\" lines reach your Minions (coverage, 2026-12-29)") {
+    auto run = [](const char* skill, std::vector<std::string> lines) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"] = {{"main", skill}, {"active", {{{"name", skill}, {"level", 20}}}}};
+        build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}});
+        return calculateMainSkillDps(loadBuild(gameData(), build)).dps;
+    };
+    // Indomitable: always ready on the dummy, which never deals Fatal Damage.
+    const char* indomitable = "+10% additional damage and Minion Damage while this effect is ready or triggered";
+    for (const char* skill : {"Module: Tyrant", "Berserking Blade"}) {
+        const double plain = run(skill, {});
+        REQUIRE(plain > 0.0);
+        CHECK(run(skill, {"+20% additional damage and Minion Damage"}) == Approx(plain * 1.2));   // once
+        CHECK(run(skill, {indomitable}) == Approx(plain * 1.1));
+    }
+}
+
+TEST_CASE("Channeled Skill used recently: each round of the channel (owner, 2026-12-29)") {
+    auto load = [](bool channel, double castSpeed) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"] = {{"main", "Module: Tyrant"}, {"active", {{{"name", "Module: Tyrant"}, {"level", 20}}}}};
+        if (channel) build["skills"]["active"].push_back({{"name", "Path of Flames"}, {"level", 20}});
+        build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"},
+                                  {"lines", {std::format("+{:g}% Cast Speed", castSpeed),
+                                             "+20% Minion Spell Burst Charge Speed for each time Channeled Skill is used recently, up to 300%."}}});
+        return loadBuild(gameData(), build).config.varOr("channeled skill uses recently", -1.0);
+    };
+    CHECK(load(false, 0.0) == Approx(0.0));
+    const double slow = load(true, 0.0);
+    CHECK(slow > 1.0);
+    CHECK(load(true, 100.0) == Approx(slow * 2.0));
+}

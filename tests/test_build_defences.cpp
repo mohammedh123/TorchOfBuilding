@@ -2674,3 +2674,23 @@ TEST_CASE("A source of a Barrier turns damage lines on too, unless Config switch
     CHECK(run({tenacity, moves}).defences.physicalEhp.taken < run({moves}).defences.physicalEhp.taken);
     CHECK(run({tenacity}).defences.physicalEhp.taken == Approx(run({}).defences.physicalEhp.taken));
 }
+
+TEST_CASE("Lines while a Defensive Skill is up and per evaded hit (coverage, 2026-12-29)") {
+    const auto run = [](bool shield, std::vector<std::string> lines, nlohmann::json vars = nlohmann::json::object()) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"] = {{"main", "Berserking Blade"}, {"active", {{{"name", "Berserking Blade"}, {"level", 20}}}}};
+        if (shield) build["skills"]["active"].push_back({{"name", "Frost Shield"}, {"level", 20}});
+        build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}});
+        for (const auto& [k, v] : vars.items()) build["config"]["vars"][k] = v;
+        return calculateMainSkillDps(loadBuild(gameData(), build));
+    };
+    const char* evasion = "+10000 Evasion while a Defensive Skill Effect is active";
+    const double plain = run(true, {}).defences.evasion, with = run(true, {evasion}).defences.evasion;
+    CHECK(with > plain + 1000.0);
+    CHECK(run(false, {evasion}).defences.evasion == Approx(run(false, {}).defences.evasion));
+    // An Illusory Chimera: no hits by default, so nothing evaded; hit twice a second, 5 are evaded within the 60 s.
+    const char* chimera = "-5% Physique and +10% additional damage (multiplies) for every 1 Evasion(s) in the last 60s. Stacks up to 5 times";
+    const double base = run(false, {"+20000 Evasion"}).dps;
+    CHECK(run(false, {"+20000 Evasion", chimera}).dps == Approx(base));
+    CHECK(run(false, {"+20000 Evasion", chimera}, {{"seconds between enemy hits", 0.5}}).dps == Approx(base * std::pow(1.1, 5)));
+}

@@ -336,7 +336,7 @@ TOB_NOINLINE void addMercuryAndElixirRules(std::vector<Rule>& r) {
     r.push_back(Rule{re(R"(^gains blur per (\d+) stacks? of wilt inflicted$)"),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
                          Mod mod = make("BlurSource", ModType::Flag, 1.0);
-                         mod.conditions.push_back({"", false, "wilt stacks recently", std::stod(m[1].str())});
+                         mod.conditions.push_back({"", false, "wilt inflicted recently", std::stod(m[1].str())});
                          out.push_back(std::move(mod));
                          return true;
                      }});
@@ -630,6 +630,18 @@ TOB_NOINLINE void addMercuryAndElixirRules(std::vector<Rule>& r) {
 
 // Coverage Set 3 (owner, 2026-12-04).
 TOB_NOINLINE void addSet3GearRules(std::vector<Rule>& r) {
+    // The Shields' Block to speed: "+1% Attack Speed and Movement Speed for every 5% of Attack or Spell Block" (the two added together, as
+    // Crosser's), "+1% Cast Speed and Skill Area for every 2% of Spell Block". Steps of X% count fractions (owner).
+    r.push_back(Rule{re(R"(^\+?([\d.]+)% (attack speed and movement speed|cast speed and skill area) for every ([\d.]+)% of (attack or spell|spell) block$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         const bool attack = m[2].str().starts_with("attack");
+                         for (const char* stat : {attack ? "AttackSpeed" : "CastSpeed", attack ? "MovementSpeed" : "SkillArea"}) {
+                             Mod mod = make(stat, ModType::Increased, std::stod(m[1].str()));
+                             mod.per = PerStat{.var = m[4].str() + " block chance", .per = std::stod(m[3].str()), .exact = true};
+                             out.push_back(std::move(mod));
+                         }
+                         return true;
+                     }});
     // Followers' curses (owner, 2026-12-04): on the monster, so they count for you, and they take slots in its one curse
     // limit, shared with yours. "Followers can inflict 4 additional Curse(s)" raises that shared limit (ASSUMED: else the
     // line would do nothing). Origin Tartarus: Safeguard Ring's Brand of Agony: "Can inflict 1 additional Curse(s), and

@@ -334,6 +334,7 @@ void load::LoadContext::run() {
     fullBurstTrigger();   // Skills.cpp
     spellBurstSkillUses();   // Skills.cpp
     fullDpsNumbed();   // Skills.cpp
+    channeledSkillUses();   // Skills.cpp
     otherSentries();   // Skills.cpp
     instructions();   // Skills.cpp
     recentlyLines();   // Config.cpp

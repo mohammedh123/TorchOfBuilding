@@ -702,6 +702,9 @@ void CalcContext::ailmentDefs() {
         return std::nullopt;
     };
     explosion = findExplosion();
+    // "per stack of Wilt inflicted": each hit's chance and stacks, for the next pass (Counts.cpp).
+    if (!flagSet("CannotInflictWilt"))
+        r.wiltPerHit = std::clamp(groupSum("AilmentChance", "wilt") / 100.0, 0.0, 1.0) * (1.0 + groupSum("AilmentExtraStacks", "wilt"));
 }
 
 double CalcContext::rampAverage(double rampTime) {
@@ -894,6 +897,7 @@ TOB_NOINLINE void CalcContext::addAilments(double hitsPerSec, double flatAddedAv
         const double perApplication = 1.0 + groupSum("AilmentExtraStacks", a.name);
         const double applied = hitsPerSec * chance * perApplication * a.duration * durationInc;
         inflictRate[a.name] = hitsPerSec * chance;
+        if (std::string_view(a.name) == "ignite") r.igniteInflictsPerSecond = hitsPerSec * chance;
         // One instance at a time (Trauma): only a higher roll or a fresh one after it runs out is inflicted
         // (singleInstanceReapRate).
         if (maxStacks <= 1.0) singleInstance[a.name] = a.duration * durationInc;

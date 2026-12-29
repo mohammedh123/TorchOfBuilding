@@ -126,7 +126,7 @@
 {"in":"+1.2% additional damage for the summoner when there is at least 1 Minion summoned by the supported skill","mods":[{"stat":"Damage","type":"Additional","value":1.2}],"ok":true,"playerBuff":true}
 {"in":"+1.25% Energy Shield Regain","mods":[{"stat":"ShieldRegain","type":"Base","value":1.25}],"ok":true}
 {"in":"+1.25% Life Regain","mods":[{"stat":"LifeRegain","type":"Base","value":1.25}],"ok":true}
-{"in":"+1.4% additional Minion Damage for each Minion. Stacks up to 6 time(s)","mods":[{"per":{"exact":false,"maxSteps":6.0,"multiplies":false,"per":1.0,"var":"minion"},"requiredTags":35184372088832,"stat":"Damage","type":"Additional","value":1.4}],"ok":true}
+{"in":"+1.4% additional Minion Damage for each Minion. Stacks up to 6 time(s)","mods":[{"per":{"exact":false,"maxSteps":6.0,"multiplies":false,"per":1.0,"var":"minions you have"},"requiredTags":35184372088832,"stat":"Damage","type":"Additional","value":1.4}],"ok":true}
 {"in":"+10 Affliction inflicted per second","mods":[{"stat":"AfflictionPerSecond","type":"Base","value":10.0}],"ok":true}
 {"in":"+10 Dexterity","mods":[{"stat":"Dexterity","type":"Base","value":10.0}],"ok":true}
 {"in":"+10 Max Life","mods":[{"stat":"MaxLife","type":"Base","value":10.0}],"ok":true}
@@ -195,7 +195,7 @@
 {"in":"+10% additional Regain Interval","mods":[{"stat":"RegainInterval","type":"Additional","value":10.0}],"ok":true}
 {"in":"+10% additional Sentry Damage if Sentry Skill is not used in the last 1 s","mods":[{"conditions":[{"atLeast":0.0,"flag":"sentry skill used in the last second","negate":true,"var":""}],"requiredTags":1024,"stat":"Damage","type":"Additional","value":10.0}],"ok":true}
 {"in":"+10% additional Shadow Strike Damage","mods":[{"requiredTags":274877906944,"stat":"Damage","type":"Additional","value":10.0}],"ok":true}
-{"in":"+10% additional Skill Area for this skill for each time you inflict Ignite recently. Stacks up to 6 time(s)","mods":[{"per":{"exact":false,"maxSteps":6.0,"multiplies":false,"per":1.0,"var":"time you inflict ignite recently"},"stat":"SkillArea","type":"Additional","value":10.0}],"ok":true,"selfScoped":true}
+{"in":"+10% additional Skill Area for this skill for each time you inflict Ignite recently. Stacks up to 6 time(s)","mods":[{"per":{"exact":false,"maxSteps":6.0,"multiplies":false,"per":1.0,"var":"ignite inflicted recently"},"stat":"SkillArea","type":"Additional","value":10.0}],"ok":true,"selfScoped":true}
 {"in":"+10% additional Spell Damage (multiplies)","mods":[{"requiredTags":2,"stat":"Damage","type":"Additional","value":10.0}],"multiplies":true,"ok":true}
 {"in":"+10% additional Spell Damage at Max Focus Blessings","mods":[{"conditions":[{"atLeast":0.0,"flag":"focus blessing at max","negate":false,"var":""}],"requiredTags":2,"stat":"Damage","type":"Additional","value":10.0}],"ok":true}
 {"in":"+10% additional Warcry Effect","mods":[{"stat":"WarcryEffect","type":"Additional","value":10.0}],"ok":true}
@@ -1667,7 +1667,7 @@
 {"in":"+5% additional Minion Damage while having Bond","mods":[{"conditions":[{"atLeast":0.0,"flag":"having bond","negate":false,"var":""}],"requiredTags":35184372088832,"stat":"Damage","type":"Additional","value":5.0}],"ok":true}
 {"in":"+5% additional Shadow Strike Skill Damage for 4s after casting an Attack Mobility Skill","mods":[{"conditions":[{"atLeast":0.0,"flag":"used attack mobility skill recently","negate":false,"var":""}],"requiredTags":274877906944,"stat":"Damage","type":"Additional","value":5.0}],"ok":true}
 {"in":"+5% additional damage","mods":[{"stat":"Damage","type":"Additional","value":5.0}],"ok":true}
-{"in":"+5% additional damage and Minion Damage","mods":[{"stat":"Damage","type":"Additional","value":5.0}],"ok":true}
+{"in":"+5% additional damage and Minion Damage","mods":[{"stat":"Damage","type":"Additional","value":5.0},{"requiredTags":35184372088832,"stat":"Damage","type":"Additional","value":5.0}],"ok":true}
 {"in":"+5% additional damage for Minions summoned by this skill for every 20 Command","mods":[{"per":{"exact":false,"multiplies":false,"per":20.0,"var":"command"},"requiredTags":35184372088832,"stat":"Damage","type":"Additional","value":5.0}],"ok":true}
 {"in":"+5% additional damage for every +1 projectile quantity of this skill","mods":[{"per":{"exact":false,"multiplies":false,"per":1.0,"var":"own projectile quantity"},"stat":"Damage","type":"Additional","value":5.0}],"ok":true}
 {"in":"+5% additional damage for every Special Ammo consumed","mods":[{"per":{"exact":false,"multiplies":false,"per":1.0,"var":"special ammo consumed"},"stat":"Damage","type":"Additional","value":5.0}],"ok":true}
@@ -2075,7 +2075,7 @@
 {"in":"+8% additional Spell Damage(Max Active Divinity: 1)","mods":[{"requiredTags":2,"stat":"Damage","type":"Additional","value":8.0}],"ok":true}
 {"in":"+8% additional damage","mods":[{"stat":"Damage","type":"Additional","value":8.0}],"ok":true}
 {"in":"+8% additional damage against Cursed enemies","mods":[{"conditions":[{"atLeast":0.0,"flag":"cursed","negate":false,"var":""}],"stat":"Damage","type":"Additional","value":8.0}],"ok":true}
-{"in":"+8% additional damage and Minion Damage while an Elixir Skill is active","mods":[{"conditions":[{"atLeast":0.0,"flag":"elixir skill active","negate":false,"var":""}],"stat":"Damage","type":"Additional","value":8.0}],"ok":true}
+{"in":"+8% additional damage and Minion Damage while an Elixir Skill is active","mods":[{"conditions":[{"atLeast":0.0,"flag":"elixir skill active","negate":false,"var":""}],"stat":"Damage","type":"Additional","value":8.0},{"conditions":[{"atLeast":0.0,"flag":"elixir skill active","negate":false,"var":""}],"requiredTags":35184372088832,"stat":"Damage","type":"Additional","value":8.0}],"ok":true}
 {"in":"+8% additional damage for every Aura affecting you and your Minions","mods":[{"per":{"exact":false,"multiplies":false,"per":1.0,"var":"auras"},"stat":"Damage","type":"Additional","value":8.0},{"per":{"exact":false,"multiplies":false,"per":1.0,"var":"auras"},"requiredTags":35184372088832,"stat":"Damage","type":"Additional","value":8.0}],"ok":true}
 {"in":"+8% additional damage for the supported skill","mods":[{"stat":"Damage","type":"Additional","value":8.0}],"ok":true,"supportScoped":true}
 {"in":"+8% additional damage if you have lost Life recently","mods":[{"conditions":[{"atLeast":0.0,"flag":"lost life recently","negate":false,"var":""}],"stat":"Damage","type":"Additional","value":8.0}],"ok":true}
@@ -3192,7 +3192,7 @@
 {"in":"Gains Attack Aggression when casting an Attack Skill","mods":[{"stat":"GainAttackAggression","type":"Flag","value":1.0}],"ok":true}
 {"in":"Gains Blazing Sun","mods":[{"per":{"exact":true,"multiplies":false,"per":6.0,"var":"steep strike chance"},"requiredTags":137438953472,"stat":"SkillArea","type":"Increased","value":1.0},{"per":{"exact":true,"multiplies":false,"per":6.0,"var":"steep strike chance"},"stat":"SteepStrikeDamage","type":"Additional","value":1.0}],"ok":true}
 {"in":"Gains Blur for 1 s after losing Blur","mods":[{"stat":"BlurRegainAfterLoss","type":"Base","value":1.0}],"ok":true}
-{"in":"Gains Blur per 5 stacks of Wilt inflicted","mods":[{"conditions":[{"atLeast":5.0,"flag":"","negate":false,"var":"wilt stacks recently"}],"stat":"BlurSource","type":"Flag","value":1.0}],"ok":true}
+{"in":"Gains Blur per 5 stacks of Wilt inflicted","mods":[{"conditions":[{"atLeast":5.0,"flag":"","negate":false,"var":"wilt inflicted recently"}],"stat":"BlurSource","type":"Flag","value":1.0}],"ok":true}
 {"in":"Gains Blur when Energy Shield starts to Charge","mods":[{"stat":"BlurOnShieldCharge","type":"Flag","value":1.0}],"ok":true}
 {"in":"Gains Blur when the supported skill deals Damage Over Time","mods":[{"stat":"BlurSource","type":"Flag","value":1.0}],"ok":true}
 {"in":"Gains Demolisher Charge when using Sentry Skills. Interval: 0.25s","mods":[{"stat":"SentryDemolisherInterval","type":"Base","value":0.25}],"ok":true}

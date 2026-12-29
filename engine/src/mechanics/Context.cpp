@@ -57,6 +57,7 @@ void CalcContext::situationDefaults() {
                                      {"mana sealed", r.defences.sealedManaPercent},
                                      {"sealed mana points", r.defences.sealedMana}})   // Lunar Eclipse's "every 100 Mana sealed"
         if (!cfg.var(var)) cfg.vars[var] = value;
+    evasionsRecently();   // Counts.cpp
     // "For every 1% Fire Resistance, ...": the uncapped total (owner, 2026-11-02).
     for (const auto& [var, res] : {std::pair{"fire resistance", &r.defences.fire}, {"cold resistance", &r.defences.cold},
                                    {"lightning resistance", &r.defences.lightning}, {"erosion resistance", &r.defences.erosion}})
@@ -160,6 +161,13 @@ void CalcContext::regainedRecently() {
     const auto [lifeMissing, shieldMissing] = poolsMissing(build, cfg, d);
     const bool life = d.lifeRegain + d.lifeRegainAsRestoration > 0.0 && (lifeMissing || (d.lifeRegainFromShield && shieldMissing));
     const bool shield = d.shieldRegain + d.shieldRegainAsRestoration > 0.0 && (shieldMissing || (d.shieldRegainFromLife && lifeMissing));
+    // Each kind on its own, for "if you have triggered Life / Shield Regain in the last 8s": one interval is well within the 8 s.
+    const bool passive = db.flag("PassiveLifeRegain", ctx), hits = !(s.tags & bit(SkillTag::Minion)) && cfg.varOr("hits per second", 1.0) > 0.0;
+    for (const auto& [flag, on] : {std::pair{kLifeRegainTriggered, life && (passive || hits)}, std::pair{kShieldRegainTriggered, shield && hits}}) {
+        if (cfg.flags.contains(flag)) continue;
+        cfg.flags[flag] = on;
+        if (on) defenceFlag(flag);
+    }
     double interval = 0.0;
     if (life) interval = regainSeconds(d.lifeRegainInterval);
     if (shield) interval = interval > 0.0 ? std::min(interval, regainSeconds(d.shieldRegainInterval)) : regainSeconds(d.shieldRegainInterval);
@@ -214,6 +222,8 @@ void CalcContext::varResolver() {
         if (name == "attack or spell block chance") return db.sum(ModType::Base, {"AttackBlock", "SpellBlock"}, ctx);
         if (name == "attack block chance") return db.sum(ModType::Base, {"AttackBlock"}, ctx);
         if (name == "spell block chance") return db.sum(ModType::Base, {"SpellBlock"}, ctx);
+        // Torturer's Touch and Magmaskull: "Affliction Per Second for every +10% Affliction Effect". ASSUMED: additional lines are left out.
+        if (name == "affliction effect") return db.sum(ModType::Increased, {"AfflictionEffect"}, ctx);
         if (name == "cooldown recovery speed") return db.sum(ModType::Increased, {"CooldownRecoverySpeed"}, ctx);
         if (name == "skill effect duration") return db.sum(ModType::Increased, {"SkillEffectDuration"}, ctx);
         if (name == "spell burst charge speed") return db.sum(ModType::Increased, {"SpellBurstChargeSpeed"}, ctx);

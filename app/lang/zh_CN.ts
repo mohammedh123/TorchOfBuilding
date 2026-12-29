@@ -2656,6 +2656,30 @@
         <source>Numbed inflicted recently</source>
         <translation type="unfinished">最近造成麻痹次数</translation>
     </message>
+    <message>
+        <source>Non-Critical Strikes recently</source>
+        <translation type="unfinished">最近非暴击次数</translation>
+    </message>
+    <message>
+        <source>Wilt stacks inflicted recently</source>
+        <translation type="unfinished">最近造成的凋零层数</translation>
+    </message>
+    <message>
+        <source>Ignite inflicted recently</source>
+        <translation type="unfinished">最近造成的点燃次数</translation>
+    </message>
+    <message>
+        <source>Channeled Skill uses recently</source>
+        <translation type="unfinished">最近使用引导技能的次数</translation>
+    </message>
+    <message>
+        <source>Indomitable ready or triggered</source>
+        <translation type="unfinished">不屈处于就绪或触发状态</translation>
+    </message>
+    <message>
+        <source>Evasions in the last 60 s</source>
+        <translation type="unfinished">最近 60 秒内的闪避次数</translation>
+    </message>
 </context>
 <context>
     <name>CraftDialog</name>

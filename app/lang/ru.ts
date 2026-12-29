@@ -2656,6 +2656,30 @@
         <source>Numbed inflicted recently</source>
         <translation type="unfinished">Недавние наложения оцепенения</translation>
     </message>
+    <message>
+        <source>Non-Critical Strikes recently</source>
+        <translation type="unfinished">Недавние некритические удары</translation>
+    </message>
+    <message>
+        <source>Wilt stacks inflicted recently</source>
+        <translation type="unfinished">Недавно наложенные слои увядания</translation>
+    </message>
+    <message>
+        <source>Ignite inflicted recently</source>
+        <translation type="unfinished">Недавно наложенные поджоги</translation>
+    </message>
+    <message>
+        <source>Channeled Skill uses recently</source>
+        <translation type="unfinished">Недавние применения поддерживаемых умений</translation>
+    </message>
+    <message>
+        <source>Indomitable ready or triggered</source>
+        <translation type="unfinished">«Неукротимость» готова или сработала</translation>
+    </message>
+    <message>
+        <source>Evasions in the last 60 s</source>
+        <translation type="unfinished">Уклонения за последние 60 с</translation>
+    </message>
 </context>
 <context>
     <name>CraftDialog</name>

@@ -189,6 +189,7 @@ struct LoadContext {
     void anyCastEffects(double empowerCycle, double empowerOrDefensiveCycle);
     void focusStrikeSkills();
     void fullBurstTrigger();
+    void channeledSkillUses();
     void spellBurstSkillUses();
     void fullDpsNumbed();
     void otherSkillsHits();

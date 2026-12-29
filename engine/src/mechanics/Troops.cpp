@@ -126,12 +126,12 @@ void CalcContext::minionStates() {
 void CalcContext::troopMods() {
     magus = s.minions.magusStage > 0;
     // "Spirit Magus Skill Damage" lines (Whirlwind Tango's -60%, the Alchemist's) are the Magi's own, Minion words or not.
-    // Wicked's "for each Minion you have" (owner, 2026-12-07): the Spirit Magi in the map, every summon skill's; Config sets it.
-    // ASSUMED: Synthetic Troops of other skills are not counted (only this skill's own troops).
+    // Wicked's "for each Minion you have" (owner, 2026-12-07), Miniature Void Sea's, a gear affix's "when you have N Minion(s)": the
+    // Spirit Magi and the Synthetic Troops in the map, every summon skill's; Config sets it. ASSUMED: no other Minions are counted.
     {
-        double have = 0.0;
-        if (magus) for (const auto& [name, count] : build.magi.inMap) have += count;
-        cfg.vars.try_emplace("minions you have", have > 0.0 ? have : static_cast<double>(s.minions.troops));
+        double have = cfg.varOr("synthetic troops in map", 0.0);
+        for (const auto& [name, count] : build.magi.inMap) have += count;
+        cfg.vars.try_emplace("minions you have", std::max(have, static_cast<double>(s.minions.troops)));
     }
     for (const Mod& m : db.mods())
         if (m.stat == "ProjectileSpeed" && m.per && m.per->var == "projectile speed" && (m.requiredTags & bit(SkillTag::Minion))) {

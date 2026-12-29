@@ -65,6 +65,8 @@ SkillDpsResult calculateFiring(const BuildState& build);
 void chargeStartRates(SkillDpsResult& r, const BuildState& build);   // mechanics/DefenceStates.cpp
 // What takes your Life or Energy Shield, for the "Regained in the last 8s" lines (Context.cpp poolsMissing): the first pass's
 // own costs and lines, and Seething Silhouette's Life swing.
+inline constexpr const char* kLifeRegainTriggered = "triggered life regain in the last 8s";
+inline constexpr const char* kShieldRegainTriggered = "triggered shield regain in the last 8s";
 inline constexpr const char* kFirstPassLifeLost = "first pass life lost";
 inline constexpr const char* kFirstPassShieldLost = "first pass energy shield lost";
 inline constexpr const char* kSwingLosesLife = "life swing loses life";
@@ -145,5 +147,6 @@ inline constexpr auto burstsFor = [](double recharge, double casts) {
 
 // Counts.cpp: the next pass's "recently" counts from this one's rates.
 void primeCounts(BuildState& again, const SkillDpsResult& prev);
+bool readsPrimedCount(const Mod& m);   // a line that reads one of them
 
 } // namespace tob::calc

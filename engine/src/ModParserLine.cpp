@@ -1432,7 +1432,9 @@ TOB_NOINLINE void readParts(std::string& s, ParseResult& result, const std::stri
         // "for each Critical Strike dealt recently" (Aeterna Martyr): the crits of 4 s come at random, so the steps are
         // averaged over their spread, capped (owner, 2026-12-05: the 3-stack gloves read 6.76B, the plain average 7.40B).
         // God of Swords' "for every Critical Strike landed by Minions" the same way.
-        if (p.var == "critical strike dealt recently" || p.var == "minion critical strikes recently") p.exact = p.random = true;
+        if (p.var == "critical strike dealt recently" || p.var == "minion critical strikes recently" || p.var == "non-critical strikes recently")
+            p.exact = p.random = true;
+        if (p.var == "wilt inflicted recently") p.exact = true;
         // Ralph's Journey (its sheet reads +10% per 10 Dexterity with the Dexterity's fractions) and Magnus' Scar's Fire
         // Damage per 10 Strength (owner, 2026-11-24). Other attribute steps count whole.
         if ((p.var == "dexterity" && m[1].str().ends_with("additional lightning damage")) ||

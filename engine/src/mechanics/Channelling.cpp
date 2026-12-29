@@ -59,6 +59,9 @@ void CalcContext::channelling() {
         const double first = std::min(maxChannel, 1.0 + minChannel);
         cfg.vars["channeled stacks"] = spendsChannel ? (first + maxChannel) / 2.0 : maxChannel;
     }
+    // Mind Control's card: 3 maximum links and one more a channeled stack; one of them on the dummy.
+    constexpr double kMindControlLinks = 3.0;
+    if (s.is("Mind Control")) cfg.vars.try_emplace("links under the maximum", kMindControlLinks + *cfg.var("channeled stacks") - 1.0);
     if (channelled)
         r.breakdown.add("Channelling", std::format("Max {:g}, Min {:g} channeled stacks; {}, {:.2f} on average", maxChannel,
                                                    minChannel,

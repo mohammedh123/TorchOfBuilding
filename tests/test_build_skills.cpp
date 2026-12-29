@@ -4954,3 +4954,67 @@ TEST_CASE("Having Deflection: held on the dummy with a source that needs no enem
     CHECK(dps({line, "Gains max stacks of Deflection if you haven't been hit recently"}) == Approx(plain * 1.5));
     CHECK(dps({line, "Gains max stacks of Deflection on Evade"}) == Approx(plain));   // the dummy never hits you
 }
+
+TEST_CASE("Non-crits, Wilt inflicted, Jumps and links left: counts the build settles (coverage, 2026-12-29)") {
+    const auto run = [](const char* skill, std::initializer_list<const char*> lines) { return quickSupport(skill, nullptr, 0, {}, lines); };
+    // Nether King: 4 non-crits in 4 s are nearly always there at +300% speed; none when every hit crits.
+    const char* nonCrit = "+20% Critical Strike Damage per recent non-Critical Strike, up to 4 stacks";
+    const double fast = run("Chromatic Shot", {"+300% Cast Speed"}).critMultiplier;
+    CHECK(run("Chromatic Shot", {"+300% Cast Speed", nonCrit}).critMultiplier > fast + 0.7);
+    CHECK(run("Chromatic Shot", {"+300% Cast Speed", nonCrit}).critMultiplier <= fast + 0.8 + 1e-9);
+    const char* always = "+100000 Spell Critical Strike Rating";
+    CHECK(run("Chromatic Shot", {always, nonCrit}).critMultiplier == Approx(run("Chromatic Shot", {always}).critMultiplier));
+    // Shadowmaster: only with a chance to Wilt.
+    const char* wilt = "1.2% Erosion Damage per stack of Wilt inflicted, stacking up to 60 times";
+    CHECK(run("Wilt Spike", {"+200% Attack Speed", wilt, "+100% Wilt Chance"}).dps > run("Wilt Spike", {"+200% Attack Speed", "+100% Wilt Chance"}).dps * 1.05);
+    // Chain Lightning: 2 Jumps still to come when it hits the one dummy.
+    CHECK(run("Chain Lightning", {"+5% additional damage for every 1 Jump(s) remaining of the supported skill (multiplies)"}).dps ==
+          Approx(run("Chain Lightning", {}).dps * 1.05 * 1.05));
+    // Mind Control: 3 links and one a channeled stack (5), one on the dummy: 7 fewer.
+    CHECK(run("Mind Control", {"+6% additional damage for this skill for every link less than maximum links"}).dps ==
+          Approx(run("Mind Control", {}).dps * 1.42));
+}
+
+TEST_CASE("Shield Block to speed, Life consumed, Ignite and Reaping recently, Affliction Effect (coverage, 2026-12-29)") {
+    const auto run = [](const char* skill, std::initializer_list<const char*> lines) { return quickSupport(skill, nullptr, 0, {}, lines); };
+    // The Shields' affixes: both Block Chances together, fractions of a step too; the second speed of each line counts as well.
+    const char* block = "+1% Attack Speed and Movement Speed for every 5% of Attack or Spell Block";
+    const ParseResult parsed = parseModLine(block);
+    REQUIRE(parsed.mods.size() == 2);
+    CHECK(parsed.mods[1].stat == "MovementSpeed");
+    const double attacks = run("Berserking Blade", {}).castsPerSecond;
+    CHECK(run("Berserking Blade", {block}).castsPerSecond == Approx(attacks));
+    CHECK(run("Berserking Blade", {block, "+40% Attack Block Chance", "+12% Spell Block Chance"}).castsPerSecond == Approx(attacks * 1.104));
+    CHECK(run("Chromatic Shot", {"+1% Cast Speed and Skill Area for every 2% of Spell Block", "+20% Spell Block Chance"}).castsPerSecond ==
+          Approx(run("Chromatic Shot", {}).castsPerSecond * 1.1));
+    // Vigor Restitution: per 15% of Max Life consumed in 4 s, up to 20.
+    const auto vigor = [](double consumed) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"] = {{"main", "Berserking Blade"}, {"active", {{{"name", "Berserking Blade"}, {"level", 20}}}}};
+        build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"},
+                                  {"lines", {"+1% additional damage (multiplies) for every 15% Max Life consumed recently, up to 20 time(s)"}}});
+        build["config"]["vars"]["life consumed recently"] = consumed;
+        return calculateMainSkillDps(loadBuild(gameData(), build)).dps;
+    };
+    CHECK(vigor(150.0) == Approx(vigor(0.0) * std::pow(1.01, 10)));
+    CHECK(vigor(900.0) == Approx(vigor(0.0) * std::pow(1.01, 20)));
+    // Ignite inflicted: only the hits that Ignite, up to 6 of the last 4 s.
+    const char* area = "+10% additional Skill Area for this skill for each time you inflict Ignite recently. Stacks up to 6 time(s)";
+    CHECK(parseModLine(area).mods.at(0).per->var == "ignite inflicted recently");
+    CHECK(run("Berserking Blade", {"Adds 50 - 50 Base Ignite Damage", "+100% Ignite Chance"}).igniteInflictsPerSecond > 0.0);
+    CHECK(run("Berserking Blade", {}).igniteInflictsPerSecond == Approx(0.0));
+    // Magmaskull: -6 a second for every +10% Affliction Effect; at 0 or less the dummy is not at max Affliction.
+    const char* magma = "-6 Affliction Per Second for every +10% Affliction Effect";
+    const std::initializer_list<const char*> dot = {"Adds 100 - 100 Base Trauma Damage", "+100% Trauma Chance", "+30 Affliction inflicted per second", "+60% Affliction Effect"};
+    std::vector<std::string> with(dot.begin(), dot.end());
+    const auto trauma = [&](std::vector<std::string> lines) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"] = {{"main", "Berserking Blade"}, {"active", {{{"name", "Berserking Blade"}, {"level", 20}}}}};
+        build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}});
+        const SkillDpsResult r = calculateMainSkillDps(loadBuild(gameData(), build));
+        return r.ailments.empty() ? 0.0 : r.ailments.front().dps;
+    };
+    const double full = trauma(with);
+    with.push_back(magma);
+    CHECK(full > trauma(with) * 1.2);
+}

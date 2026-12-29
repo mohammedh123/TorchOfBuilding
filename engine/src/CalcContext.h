@@ -194,6 +194,7 @@ struct CalcContext {
     void situationDefaults();
     // Counts.cpp: what "recently" and "for each" lines count that the build itself settles.
     void levelAndCritCounts();
+    void evasionsRecently();
     void havingDeflection();
     void everyNthDouble();
     void spellProjectilesRecently();

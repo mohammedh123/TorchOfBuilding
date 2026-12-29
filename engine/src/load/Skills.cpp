@@ -2103,6 +2103,8 @@ void LoadContext::countAtShare(const std::string& flag, double share) {
 // counts at that share of its value (the time-averaged effect). Config var "<skill> uptime" overrides it.
 void LoadContext::empowerUptime() {
     double warcriesRecently = 0.0, empowerOrDefensiveRecently = 0.0;
+    double noDefensive = 1.0;   // without a Defensive Skill Effect. ASSUMED: each up on its own share, whatever the others do
+    double defensiveCycle = 0.0;
     double noWarcry = 1.0;   // the share of the time without a Warcry in the last 8 s
     std::map<std::string, double> empowersUp;   // each Empower Skill's share of the time (Empowered Insight)
     double empowerCycle = 0.0, empowerOrDefensiveCycle = 0.0;   // the shortest (anyCastEffects)
@@ -2170,6 +2172,8 @@ void LoadContext::empowerUptime() {
                 }
             ownCastEffects(buff, uptime, cycle);
             if (uptime > 0.0) barrierOnDefensive(buff.name, cycle);
+            noDefensive *= 1.0 - uptime;
+            if (uptime > 0.0 && cycle > 0.0) shortest(defensiveCycle, cycle);
             if (uptime > 0.0 && cycle > 0.0) {
                 shortest(empowerOrDefensiveCycle, cycle);
                 empowerOrDefensiveRecently += constants::kRecentlySeconds / cycle;
@@ -2265,6 +2269,11 @@ void LoadContext::empowerUptime() {
     // The Nether King's "for each Empower or Defensive Skill cast recently": the casts of the last 4 s, each on its own cycle.
     b.config.vars.try_emplace("empower or defensive skills cast recently", empowerOrDefensiveRecently);
     countAtShare("used a warcry skill in the last 8s", 1.0 - noWarcry);
+    countAtShare("a defensive skill effect is active", 1.0 - noDefensive);
+    // "if you have cast an Elixir Skill, an Empower Skill, and a Defensive Skill recently". ASSUMED: held as long as the rarer of the last
+    // two is recent, with any Elixir in the build.
+    if (const double slower = std::max(empowerCycle, defensiveCycle); empowerCycle > 0.0 && defensiveCycle > 0.0 && !b.elixirs.empty())
+        countAtShare("cast an elixir skill, an empower skill, and a defensive skill recently", std::min(1.0, constants::kRecentlySeconds / slower));
 
     // The main skill's Mana Cost, for "consumed ... of Max Life recently" (Awakening Skull).
     for (const auto& s : arr(skills, "active")) {
@@ -2393,6 +2402,28 @@ void LoadContext::fullDpsNumbed() {
         const std::lock_guard lock(passes->mutex);
         passes->known.emplace(name + slots, std::move(pass));
     }
+}
+
+// "+20% Minion Spell Burst Charge Speed for each time Channeled Skill is used recently": each round of the channel, where it gains a stack,
+// is a use (owner, 2026-12-29). ASSUMED: with several Channeled Skills in active slots you channel the fastest, without a break; one on an
+// Activation Medium is left out. Config "channeled skill uses recently" sets the count.
+void LoadContext::channeledSkillUses() {
+    constexpr const char* kUses = "channeled skill uses recently";
+    if (skills.value("debuffs_only", false) || skills.value("uses_only", false) || b.config.var(kUses) ||
+        std::ranges::none_of(b.mods.mods(), [&](const Mod& m) { return m.per && m.per->var == kUses; }))
+        return;
+    double fastest = 0.0;
+    for (const auto& slot : arr(skills, "active")) {
+        const nlohmann::json* card = slot.is_object() && slot.value("enabled", true) ? data.skill(slot.value("name", "")) : nullptr;
+        if (!card || !(cardTags(*card) & bit(SkillTag::Channeled)) || !mediumOf(arr(slot, "supports")).empty()) continue;
+        nlohmann::json other = build;
+        other["skills"] = skills;
+        other["skills"]["main"] = slot.value("name", "");
+        other["skills"]["real_main"] = realMain.empty() ? b.main.name : realMain;
+        other["skills"]["uses_only"] = true;
+        fastest = std::max(fastest, calculateMainSkillDps(loadBuild(data, other)).castsPerSecond);
+    }
+    b.config.vars[kUses] = fastest * constants::kRecentlySeconds;
 }
 
 // BuildState::otherUsedTags: Fortitude is gained by any skill in use with the tag its line names (owner, 2026-12-25).
