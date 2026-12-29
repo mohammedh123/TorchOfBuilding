@@ -34,6 +34,7 @@ public:
         std::function<void()> chooseGameFolder;
         std::function<void()> defaultRollChanged;
         std::function<QString()> buildsFolder;   // where builds are saved now
+        std::function<bool()> openBackups;       // the build browser on the backups; true when one was opened
         std::function<void()> autosaveChanged, watchChanged;
         std::function<void(const prefs::Dummy& before)> dummyChanged;
         std::function<void()> resetSummary;      // the Summary's folded and hidden sections

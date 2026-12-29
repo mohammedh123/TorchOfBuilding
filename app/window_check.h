@@ -62,6 +62,7 @@ void results(Run& run);
 void upgrades(Run& run);
 void autodps(Run& run);
 void settings(Run& run);
+void builds(Run& run);
 void wording(Run& run);
 void keywordCards(Run& run);   // "keywords" (the namespace's name)
 

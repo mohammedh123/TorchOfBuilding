@@ -9,6 +9,233 @@
     </message>
 </context>
 <context>
+    <name>BuildBrowser</name>
+    <message>
+        <source>Open build</source>
+        <translation type="unfinished">打开构筑</translation>
+    </message>
+    <message>
+        <source>Save build</source>
+        <translation type="unfinished">保存构筑</translation>
+    </message>
+    <message>
+        <source>My builds</source>
+        <translation type="unfinished">我的构筑</translation>
+    </message>
+    <message>
+        <source>Example builds</source>
+        <translation type="unfinished">示例构筑</translation>
+    </message>
+    <message>
+        <source>Backups</source>
+        <translation type="unfinished">备份</translation>
+    </message>
+    <message>
+        <source>Search builds...</source>
+        <translation type="unfinished">搜索构筑...</translation>
+    </message>
+    <message>
+        <source>New folder...</source>
+        <translation type="unfinished">新建文件夹...</translation>
+    </message>
+    <message>
+        <source>Build</source>
+        <translation type="unfinished">构筑</translation>
+    </message>
+    <message>
+        <source>Hero</source>
+        <translation type="unfinished">英雄</translation>
+    </message>
+    <message>
+        <source>Level</source>
+        <translation type="unfinished">等级</translation>
+    </message>
+    <message>
+        <source>Last edited</source>
+        <translation type="unfinished">最后修改</translation>
+    </message>
+    <message>
+        <source>Build name:</source>
+        <translation type="unfinished">构筑名称：</translation>
+    </message>
+    <message>
+        <source>Rename...</source>
+        <translation type="unfinished">重命名...</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation type="unfinished">复制</translation>
+    </message>
+    <message>
+        <source>Move to</source>
+        <translation type="unfinished">移动到</translation>
+    </message>
+    <message>
+        <source>Delete...</source>
+        <translation type="unfinished">删除...</translation>
+    </message>
+    <message>
+        <source>Other folder...</source>
+        <translation type="unfinished">其他文件夹...</translation>
+    </message>
+    <message>
+        <source>Pick a file anywhere on this PC. Opens a Windows window, which shows your folders and their names.</source>
+        <translation type="unfinished">选择此电脑上任意位置的文件。会打开 Windows 窗口，其中会显示你的文件夹及其名称。</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation type="unfinished">取消</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation type="unfinished">打开</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation type="unfinished">保存</translation>
+    </message>
+    <message>
+        <source>No build matches the search.</source>
+        <translation type="unfinished">没有符合搜索的构筑。</translation>
+    </message>
+    <message>
+        <source>No backups yet: Save keeps the version it replaces here.</source>
+        <translation type="unfinished">还没有备份：保存时，被替换的版本会留在这里。</translation>
+    </message>
+    <message>
+        <source>No builds in this folder.</source>
+        <translation type="unfinished">此文件夹中没有构筑。</translation>
+    </message>
+    <message>
+        <source>Versions: %1</source>
+        <translation type="unfinished">版本：%1</translation>
+    </message>
+    <message>
+        <source>Builds: %1</source>
+        <translation type="unfinished">构筑：%1</translation>
+    </message>
+    <message>
+        <source>Replaced %1</source>
+        <translation type="unfinished">替换于 %1</translation>
+    </message>
+    <message>
+        <source>The build open now</source>
+        <translation type="unfinished">当前打开的构筑</translation>
+    </message>
+    <message>
+        <source>No hero chosen</source>
+        <translation type="unfinished">未选择英雄</translation>
+    </message>
+    <message>
+        <source>Not a build</source>
+        <translation type="unfinished">不是构筑</translation>
+    </message>
+    <message>
+        <source>There is already a build named &quot;%1&quot; in this folder. Replace it?</source>
+        <translation type="unfinished">此文件夹中已有名为“%1”的构筑。要替换它吗？</translation>
+    </message>
+    <message>
+        <source>Build files (*.json)</source>
+        <translation type="unfinished">构筑文件 (*.json)</translation>
+    </message>
+    <message>
+        <source>Type a name first.</source>
+        <translation type="unfinished">请先输入名称。</translation>
+    </message>
+    <message>
+        <source>A name cannot have any of these: %1</source>
+        <translation type="unfinished">名称不能包含以下字符：%1</translation>
+    </message>
+    <message>
+        <source>A name cannot end with a dot or start or end with a space.</source>
+        <translation type="unfinished">名称不能以句点结尾，也不能以空格开头或结尾。</translation>
+    </message>
+    <message>
+        <source>Windows keeps the name &quot;%1&quot; for itself. Pick another.</source>
+        <translation type="unfinished">名称“%1”由 Windows 保留。请换一个。</translation>
+    </message>
+    <message>
+        <source>That name is too long.</source>
+        <translation type="unfinished">名称太长。</translation>
+    </message>
+    <message>
+        <source>There is already a folder named &quot;%1&quot; there.</source>
+        <translation type="unfinished">那里已有名为“%1”的文件夹。</translation>
+    </message>
+    <message>
+        <source>There is already a build named &quot;%1&quot; there.</source>
+        <translation type="unfinished">那里已有名为“%1”的构筑。</translation>
+    </message>
+    <message>
+        <source>Windows could not rename or move &quot;%1&quot;. Another program may be using it.</source>
+        <translation type="unfinished">Windows 无法重命名或移动“%1”。可能有其他程序正在使用它。</translation>
+    </message>
+    <message>
+        <source>%1 (copy)</source>
+        <translation type="unfinished">%1（副本）</translation>
+    </message>
+    <message>
+        <source>%1 (copy %2)</source>
+        <translation type="unfinished">%1（副本 %2）</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; could not be copied.</source>
+        <translation type="unfinished">无法复制“%1”。</translation>
+    </message>
+    <message>
+        <source>The folder could not be made.</source>
+        <translation type="unfinished">无法创建文件夹。</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; could not be moved to the Recycle Bin.</source>
+        <translation type="unfinished">无法将“%1”移到回收站。</translation>
+    </message>
+    <message>
+        <source>Rename</source>
+        <translation type="unfinished">重命名</translation>
+    </message>
+    <message>
+        <source>New name:</source>
+        <translation type="unfinished">新名称：</translation>
+    </message>
+    <message>
+        <source>New folder</source>
+        <translation type="unfinished">新建文件夹</translation>
+    </message>
+    <message>
+        <source>Folder name:</source>
+        <translation type="unfinished">文件夹名称：</translation>
+    </message>
+    <message>
+        <source>Move the folder &quot;%1&quot; with everything in it to the Recycle Bin? Builds in it: %2</source>
+        <translation type="unfinished">要将文件夹“%1”及其中所有内容移到回收站吗？其中的构筑：%2</translation>
+    </message>
+    <message>
+        <source>Move &quot;%1&quot; to the Recycle Bin?</source>
+        <translation type="unfinished">要将“%1”移到回收站吗？</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation type="unfinished">删除</translation>
+    </message>
+    <message>
+        <source>(Make a folder first)</source>
+        <translation type="unfinished">（请先新建文件夹）</translation>
+    </message>
+    <message>
+        <source>Save over it</source>
+        <translation type="unfinished">覆盖保存</translation>
+    </message>
+    <message>
+        <source>Show in File Explorer</source>
+        <translation type="unfinished">在文件资源管理器中显示</translation>
+    </message>
+    <message>
+        <source>Documents</source>
+        <translation type="unfinished">文档</translation>
+    </message>
+</context>
+<context>
     <name>BuildLinks</name>
     <message>
         <source>There is no build at that link (removed by its author, or a wrong id)</source>
@@ -9535,10 +9762,6 @@ Also without it: Ctrl-click adds or removes one, Shift-click adds a run.</source
         <translation type="unfinished">打开构筑</translation>
     </message>
     <message>
-        <source>Build files (*.json)</source>
-        <translation type="unfinished">构筑文件 (*.json)</translation>
-    </message>
-    <message>
         <source>Could not read the build file:
 </source>
         <translation type="unfinished">无法读取构筑文件：
@@ -12018,10 +12241,6 @@ This also shows the Summary&apos;s sections as at first and offers a skipped upd
         <translation type="unfinished">使用默认</translation>
     </message>
     <message>
-        <source>Where Open and Save start for a new build. A build you opened is saved where it is.</source>
-        <translation type="unfinished">新构筑在打开和保存时的起始位置。已打开的构筑会保存在原处。</translation>
-    </message>
-    <message>
         <source>Autosave</source>
         <translation type="unfinished">自动保存</translation>
     </message>
@@ -12068,14 +12287,6 @@ This also shows the Summary&apos;s sections as at first and offers a skipped upd
     <message>
         <source>None</source>
         <translation type="unfinished">不保留</translation>
-    </message>
-    <message>
-        <source>Saving over a build keeps the version it replaces. File &gt; Open reads a backup as an unsaved build.</source>
-        <translation type="unfinished">覆盖保存构筑时会保留被替换的版本。通过“文件 &gt; 打开”可将备份作为未保存的构筑打开。</translation>
-    </message>
-    <message>
-        <source>Open backups folder</source>
-        <translation type="unfinished">打开备份文件夹</translation>
     </message>
     <message>
         <source>Interface size</source>
@@ -12290,6 +12501,18 @@ This also shows the Summary&apos;s sections as at first and offers a skipped upd
     <message>
         <source>Light uses up to a quarter of the processor. Normal uses up to three quarters and finds them sooner. It counts from the next search.</source>
         <translation type="unfinished">“低”最多占用处理器的四分之一；“普通”最多占用四分之三，能更快找到提升。下次寻找时生效。</translation>
+    </message>
+    <message>
+        <source>Where Open and Save keep your builds. A build you opened from elsewhere is saved where it is. Choose... opens a Windows window, which shows your folders and their names.</source>
+        <translation type="unfinished">“打开”和“保存”存放构筑的位置。从其他位置打开的构筑会保存在原处。“选择...”会打开 Windows 窗口，其中会显示你的文件夹及其名称。</translation>
+    </message>
+    <message>
+        <source>Saving over a build keeps the version it replaces. File &gt; Open lists them under Backups and opens one as an unsaved build.</source>
+        <translation type="unfinished">覆盖保存构筑时会保留被替换的版本。“文件 &gt; 打开”会在“备份”下列出它们，并将其作为未保存的构筑打开。</translation>
+    </message>
+    <message>
+        <source>Show backups...</source>
+        <translation type="unfinished">显示备份...</translation>
     </message>
 </context>
 <context>

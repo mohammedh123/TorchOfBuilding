@@ -58,6 +58,7 @@ namespace gamelog { struct PriceCheck; enum class CheckKind; }
 
 // Build planner window. The build JSON is the single source of truth: the editors (skills, gear,
 // config) change it in place, the engine recalculates from it, and Save writes it back.
+class BuildBrowser;
 class SettingsDialog;
 
 class MainWindow : public QMainWindow {
@@ -82,6 +83,11 @@ protected:
 private:
     void newBuild();
     void openBuild();
+    // The app's own Open and Save windows (BuildBrowser.h, MainWindowBuilds.cpp).
+    std::unique_ptr<BuildBrowser> buildBrowser(bool saving, QWidget* parent);
+    bool browseBuilds(bool backups, QWidget* parent);   // Open, on the builds or their backups
+    void buildMoved(const QString& from, const QString& to);
+    void buildDeleted(const QString& path);
     enum class GamePart { Gear, Skills, Talents, Hero, Pacts, Slates };
     // "Import from game...": a dialog with a box per tab; the ticked parts are read from the game's log in one go.
     void openGameImport();
@@ -198,9 +204,9 @@ private:
     bool writeResume();         // the build, its file and the open tabs, for the next start
     friend void checkUpdates(QWidget& w, const std::function<void(bool, const QString&)>& check, QStringList& lines);
     bool resumeAfterUpdate();   // true when it reopened a build an update left
-    // Where builds are saved and opened by default: Documents\TorchOfBuilding in a packaged copy (an update replaces
-    // the app's own folder), data/builds otherwise. Opening falls back to the example builds while that is empty.
-    QString buildsFolder(bool forOpening) const;
+    // Where builds are saved and opened: the folder set in Settings > Builds, else Documents\TorchOfBuilding in a packaged copy (an update replaces
+    // the app's own folder), data/builds otherwise.
+    QString buildsFolder() const;
     bool closingForUpdate_ = false;
     // torchofbuilding:// links (MainWindowLinks.cpp, LinkHandler.h): Settings -> Open torchofbuilding:// links, links
     // handed over by a later start and the one this copy started with; each opens as a new, unsaved build.

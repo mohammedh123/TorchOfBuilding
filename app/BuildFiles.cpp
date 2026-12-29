@@ -2,12 +2,15 @@
 
 #include "Preferences.h"
 
+#include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDateTime>
 #include <QDir>
+#include <QDirIterator>
 #include <QFile>
 #include <QFileInfo>
 #include <QSaveFile>
+#include <QStandardPaths>
 
 namespace buildfiles {
 
@@ -46,6 +49,49 @@ bool backUp(const QString& path, const QByteArray& text, int keep) {
     QStringList kept = folder.entryList({"*.json"}, QDir::Files, QDir::Name);
     while (kept.size() > keep) QFile::remove(folder.filePath(kept.takeFirst()));
     return true;
+}
+
+void moveBackups(const QString& from, const QString& to) {
+    auto move = [](const QString& before, const QString& after) {
+        const QDir old(backupsFolderOf(before));
+        const QString now = backupsFolderOf(after);
+        if (!old.exists() || QDir(now) == old) return;
+        if (!QFileInfo::exists(now)) {
+            QDir().rename(old.path(), now);
+            return;
+        }
+        // An earlier build of that name left its own there: they share the folder, each version under its own time.
+        for (const QString& name : old.entryList({"*.json"}, QDir::Files)) QFile::rename(old.filePath(name), QDir(now).filePath(name));
+        QDir().rmdir(old.path());   // only when nothing is left in it
+    };
+    if (!QFileInfo(to).isDir()) {
+        move(from, to);
+        return;
+    }
+    const QDir folder(to);
+    for (QDirIterator it(to, {"*.json"}, QDir::Files, QDirIterator::Subdirectories); it.hasNext();) {
+        const QString file = it.next();
+        move(QDir(from).filePath(folder.relativeFilePath(file)), file);
+    }
+}
+
+bool isIn(const QString& path, const QString& folder) {
+    const QString p = QDir::cleanPath(QFileInfo(path).absoluteFilePath()), f = QDir::cleanPath(QFileInfo(folder).absoluteFilePath());
+    return p.compare(f, Qt::CaseInsensitive) == 0 || p.startsWith(f.endsWith('/') ? f : f + "/", Qt::CaseInsensitive);
+}
+
+QString shown(const QString& path) {
+    const QString full = QDir::cleanPath(QFileInfo(path).absoluteFilePath());
+    const QString documents = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
+    if (!documents.isEmpty() && isIn(full, documents)) {
+        const QString inside = QDir(documents).relativeFilePath(full);
+        const QString name = QCoreApplication::translate("BuildBrowser", "Documents");
+        return QDir::toNativeSeparators(inside == "." ? name : name + "/" + inside);
+    }
+    const QString user = QDir::home().dirName();
+    const bool personal = isIn(full, QDir::homePath()) || full.startsWith("//") ||
+                          (!user.isEmpty() && full.split('/').contains(user, Qt::CaseInsensitive));
+    return personal ? QString("...\\") + QFileInfo(full).fileName() : QDir::toNativeSeparators(full);
 }
 
 }  // namespace buildfiles

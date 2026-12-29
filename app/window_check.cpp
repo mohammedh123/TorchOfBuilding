@@ -74,6 +74,7 @@ constexpr Area kAreas[] = {
     {"results", results},
     {"autodps", autodps},
     {"settings", settings},
+    {"builds", builds},
     {"wording", wording},
     {"upgrades", upgrades},
     {"keywords", keywordCards},

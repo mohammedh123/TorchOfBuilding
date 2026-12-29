@@ -86,12 +86,11 @@ bool MainWindow::resumeAfterUpdate() {
     return true;
 }
 
-QString MainWindow::buildsFolder(bool forOpening) const {
+QString MainWindow::buildsFolder() const {
     if (const QString own = prefs::buildsFolder(); !own.isEmpty() && QDir(own).exists()) return own;   // Settings > Builds
     const QString examples = QDir(dataDir_).filePath("builds");
     if (!updater::isPackaged()) return examples;
     const QString mine = QDir(QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation)).filePath("TorchOfBuilding");
     QDir().mkpath(mine);
-    if (forOpening && QDir(mine).entryList({"*.json"}, QDir::Files).isEmpty()) return examples;
     return mine;
 }

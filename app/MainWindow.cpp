@@ -160,7 +160,7 @@ QString autosavePath() { return QDir(prefs::dataFolder()).filePath("autosave.jso
 
 nlohmann::json readJsonFile(const QString& path) {
     QFile in(path);
-    if (!in.open(QIODevice::ReadOnly)) throw std::runtime_error("cannot open " + path.toStdString());
+    if (!in.open(QIODevice::ReadOnly)) throw std::runtime_error("cannot open " + QFileInfo(path).fileName().toStdString());
     const QByteArray text = in.readAll();   // whole: parsed from a stream it goes character by character
     return nlohmann::json::parse(text.cbegin(), text.cend());
 }
@@ -1368,7 +1368,7 @@ void MainWindow::openGameImport() {
         const QString path = gameLogPath(false);
         folder->setVisible(path.isEmpty());
         logLabel->setText(path.isEmpty() ? "<span style='color:" + theme::css(theme::current().error) + "'>" + tr("Game folder not set.") + "</span>"
-                                         : tr("Log: ") + QDir::toNativeSeparators(path).toHtmlEscaped());
+                                         : tr("Log: ") + buildfiles::shown(path).toHtmlEscaped());
     };
     folderRow->addWidget(logLabel, 1);
     folder->setToolTip(tr("Where Torchlight Infinite is installed (or its Saved\\Logs folder, with UE_game.log)"));
@@ -1604,13 +1604,6 @@ QWidget* MainWindow::withBanner(QWidget* editor, GamePart part) {
     return page;
 }
 
-void MainWindow::openBuild() {
-    if (!confirmDiscard()) return;
-    const QString start = buildPath_.isEmpty() ? buildsFolder(true) : QFileInfo(buildPath_).path();
-    const QString path = QFileDialog::getOpenFileName(this, tr("Open build"), start, tr("Build files (*.json)"));
-    if (!path.isEmpty()) loadBuildPath(path);
-}
-
 void MainWindow::loadBuildPath(const QString& path) {
     nlohmann::json build;
     try {
@@ -1637,7 +1630,7 @@ bool MainWindow::saveBuild() {
     const bool backedUp = buildfiles::backUp(buildPath_, text, prefs::backups());
     if (QString why; !buildfiles::write(buildPath_, text, &why)) {
         QMessageBox::warning(this, tr("Save build"), tr("Could not write %1:\n%2\n\nThe file is as it was, and your changes are still open here.")
-                                                         .arg(QDir::toNativeSeparators(buildPath_), why));
+                                                         .arg(buildfiles::shown(buildPath_), why));
         return false;
     }
     if (!backedUp) statusBar()->showMessage(tr("Saved, but the version before it could not be kept as a backup"), 15000);
@@ -1646,18 +1639,6 @@ bool MainWindow::saveBuild() {
     addRecent(buildPath_);
     shareCurrentBuild();   // only when the player opted in
     return true;
-}
-
-bool MainWindow::saveBuildAs() {
-    const QString start = buildPath_.isEmpty() || buildPath_.startsWith(QDir(dataDir_).filePath("builds"))
-                              ? QDir(buildsFolder(false)).filePath(buildPath_.isEmpty() ? "new_build.json" : QFileInfo(buildPath_).fileName())
-                              : buildPath_;
-    const QString path = QFileDialog::getSaveFileName(this, tr("Save build"), start, tr("Build files (*.json)"));
-    if (path.isEmpty()) return false;
-    const QString before = std::exchange(buildPath_, path);
-    if (saveBuild()) return true;
-    buildPath_ = before;   // not written: still the build it was
-    return false;
 }
 
 void MainWindow::setBuild(nlohmann::json build, bool keepHistory) {
@@ -1805,38 +1786,6 @@ void MainWindow::undoRedo(bool redo) {
 void MainWindow::updateHistoryActions() {
     if (undoAction_) undoAction_->setEnabled(!undo_.empty() || (loaded_ && build_ != committed_));
     if (redoAction_) redoAction_->setEnabled(!redo_.empty());
-}
-
-void MainWindow::addRecent(const QString& path) {
-    QSettings settings;
-    QStringList list = settings.value("recentBuilds").toStringList();
-    const QString full = QFileInfo(path).absoluteFilePath();
-    list.removeAll(full);
-    list.prepend(full);
-    while (list.size() > 10) list.removeLast();
-    settings.setValue("recentBuilds", list);
-}
-
-// Builds that no longer exist are dropped from the list.
-void MainWindow::fillRecentMenu() {
-    recentMenu_->clear();
-    QSettings settings;
-    QStringList list = settings.value("recentBuilds").toStringList();
-    list.erase(std::remove_if(list.begin(), list.end(), [](const QString& p) { return !QFileInfo::exists(p); }), list.end());
-    settings.setValue("recentBuilds", list);
-    if (list.isEmpty()) recentMenu_->addAction(tr("(No recent builds)"))->setEnabled(false);
-    for (const QString& path : list) {
-        QAction* a = recentMenu_->addAction(QFileInfo(path).fileName());
-        a->setToolTip(QDir::toNativeSeparators(path));
-        connect(a, &QAction::triggered, this, [this, path] {
-            if (confirmDiscard()) loadBuildPath(path);
-        });
-    }
-    recentMenu_->setToolTipsVisible(true);
-    if (!list.isEmpty()) {
-        recentMenu_->addSeparator();
-        connect(recentMenu_->addAction(tr("Clear list")), &QAction::triggered, this, [] { QSettings().remove("recentBuilds"); });
-    }
 }
 
 void MainWindow::writeAutosave() {

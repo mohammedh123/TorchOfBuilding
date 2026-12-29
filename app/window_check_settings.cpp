@@ -141,7 +141,8 @@ void checkNewSettings(MainWindow& w, SettingsDialog* dialog, const Check& check)
     QDir().mkpath(own);
     prefs::setBuildsFolder(own);
     dialog->refresh();
-    check(folder->text() == QDir::toNativeSeparators(own), "the builds folder is the one chosen");
+    check(folder->text() == buildfiles::shown(own) && !folder->text().contains(QDir::home().dirName(), Qt::CaseInsensitive),
+          "the builds folder is the one chosen, without the Windows user's name: " + folder->text());
     prefs::setBuildsFolder(own + "/gone");
     dialog->refresh();
     check(folder->text().startsWith("Not found") && folder->text().endsWith(usualFolder), "one that is gone falls back on the usual, and says so");

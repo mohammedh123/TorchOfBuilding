@@ -5,6 +5,7 @@
 // Summary and the results beside the build, is window_check_language_results.cpp.
 #include "window_check_language.h"
 
+#include "BuildBrowser.h"
 #include "ConfigPage.h"
 #include "CraftBoard.h"
 #include "CraftDialog.h"
@@ -74,7 +75,7 @@ QString withoutKnown(QString text) {
         "<[^>]*>|&nbsp;|&middot;|https?://\\S+|torchofbuilding://|Open in TorchOfBuilding|TorchOfBuilding|Torchlight Infinite|TLI Companion|UE_game\\.log|Saved\\\\Logs|"
         "GitHub|Windows|\\bLv ?\\d*\\b|\\bLv $|\\bOK\\b|\\bI{2,3}\\b|OLED|DPS|Ctrl|Shift|Delete|\\bEsc\\b|\\bAlt\\b|F5|\\b\\d+x\\b|\\b\\d+(\\.\\d+)?\\s?[KMBTs]\\b|\\b[LRMO]\\b|English|"
         "Language|draft|issue|\\bID\\b|Custom modifiers|Crafter|TOB1:|tlicompanion\\.com|API|XD Inc|Discord|json|Tab\\b|tlidb|\\b[A-Z]{2}\\d\\b|\\bFE\\b|"
-        "\\b[A-Z]:\\\\\\S*(?: \\S+)*");
+        "\\b[A-Z]:\\\\\\S*(?: \\S+)*|\\\\\\S+");   // a path, whole or from Documents on
     return text.remove(known);
 }
 } // namespace
@@ -1549,6 +1550,18 @@ void windowcheck::language(MainWindow& w, const Check& check, QStringList& lines
     const int now = static_cast<int>(std::find_if(offered.begin(), offered.end(), [](const lang::Language& l) { return l.code == lang::running(); }) - offered.begin());
     check(lang::running() == qEnvironmentVariable("TOB_LANG") && !lang::english(), "the app runs in the language asked for: " + lang::running());
     checkLines(check);
+
+    // Open and Save as: the window's own words, on a folder with no builds.
+    const QString noBuilds = QDir(qEnvironmentVariable("TOB_SETTINGS_DIR")).filePath("none");
+    QDir().mkpath(noBuilds + "/1");
+    for (const auto mode : {BuildBrowser::Mode::Open, BuildBrowser::Mode::Save}) {
+        using Kind = BuildBrowser::Place::Kind;
+        BuildBrowser browser(mode, {{Kind::Mine, noBuilds}, {Kind::Examples, noBuilds}, {Kind::Backups, noBuilds}}, {}, {}, &w);
+        browser.show();
+        checkPage(browser, mode == BuildBrowser::Mode::Open ? "Open" : "Save as", check);
+        if (const QString dir = qEnvironmentVariable("TOB_LANGUAGE_SHOT"); !dir.isEmpty())
+            browser.grab().save(QDir(dir).filePath(mode == BuildBrowser::Mode::Open ? "open.png" : "save.png"));
+    }
 
     // The Settings window.
     setting(w, "settingLanguageRestart");

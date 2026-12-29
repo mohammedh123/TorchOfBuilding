@@ -18,4 +18,14 @@ bool isBackup(const QString& path);
 // Nothing to do (true) for a new file, the same text, or keep = 0. False when the copy could not be made.
 bool backUp(const QString& path, const QByteArray& text, int keep);
 
+// The backups follow a build file, or a folder with all its builds, that was renamed or moved from `from` to `to`.
+void moveBackups(const QString& from, const QString& to);
+
+// Is `path` the folder or something in it?
+bool isIn(const QString& path, const QString& folder);
+
+// A path as the app shows it (owner, 2026-12-29: streamers showed their name with their Windows user folder): from
+// Documents on; anywhere else that names the Windows user, or on another PC, only its last part; other paths whole.
+QString shown(const QString& path);
+
 }  // namespace buildfiles

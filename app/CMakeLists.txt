@@ -178,6 +178,9 @@ add_library(tob_app_main OBJECT
     TranslationReport.cpp
     MainWindowAutoDps.cpp
     MainWindowSettings.cpp
+    MainWindowBuilds.cpp
+    BuildBrowser.h
+    BuildBrowser.cpp
     MainWindowFeedback.cpp
     MainWindowGameItems.cpp
     BuildLinks.h
@@ -193,6 +196,7 @@ add_library(tob_app_main OBJECT
     UpdaterCheck.cpp
     window_check.h
     window_check.cpp
+    window_check_builds.cpp
     window_check_config.cpp
     window_check_dummy.cpp
     window_check_import.cpp
@@ -273,7 +277,7 @@ if(Qt6LinguistTools_FOUND)
     add_custom_target(tob_lupdate COMMAND Qt6::lupdate -no-obsolete -locations none -disable-heuristic sametext -disable-heuristic similartext
         Keywords.cpp SettingsDialog.cpp TranslationReport.cpp GearView.cpp Editors.cpp NewItemWizard.cpp CraftDialog.cpp CraftBoard.cpp
         CraftUndo.cpp DpsStrip.cpp ModDps.cpp Searchable.cpp SkillBoard.cpp SkillCard.cpp SkillPicker.cpp
-        MainWindow.cpp MainWindowAutoDps.cpp MainWindowFeedback.cpp MainWindowGameItems.cpp MainWindowLinks.cpp MainWindowUpdate.cpp
+        MainWindow.cpp MainWindowAutoDps.cpp MainWindowFeedback.cpp MainWindowGameItems.cpp MainWindowLinks.cpp MainWindowUpdate.cpp MainWindowBuilds.cpp BuildBrowser.cpp BuildFiles.cpp
         DefenceGlance.cpp LoadoutBar.cpp GameItemsDialog.cpp BuildLinks.cpp Feedback.cpp Updater.cpp
         HeroEditor.cpp HeroBoard.cpp TraitWords.cpp TalentEditor.cpp PrismDialog.cpp SlateEditor.cpp SlateModDps.cpp PactEditor.cpp PactGives.cpp FollowerEditor.cpp ConfigCatalog.cpp ConfigPage.cpp ConfigWords.cpp PositionBox.cpp
         NotesPage.cpp SummaryPage.cpp EngineWordsSheet.cpp EngineWordsCalcs.cpp EngineWordsUpgrades.cpp EngineWordsDummy.cpp

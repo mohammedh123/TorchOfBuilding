@@ -13,7 +13,6 @@
 #include <QCheckBox>
 #include <QClipboard>
 #include <QComboBox>
-#include <QDesktopServices>
 #include <QDialogButtonBox>
 #include <QDir>
 #include <QFileDialog>
@@ -33,7 +32,6 @@
 #include <QScreen>
 #include <QStackedWidget>
 #include <QStandardItemModel>
-#include <QUrl>
 #include <QVBoxLayout>
 
 #include <algorithm>
@@ -260,7 +258,8 @@ void SettingsDialog::addBuilds() {
     row->addWidget(usualFolder_, 0, Qt::AlignTop);
     pane->addLayout(row);
     theme::onChange(buildsFolder_, [this] { showBuildsFolder(); });
-    addNote(pane, tr("Where Open and Save start for a new build. A build you opened is saved where it is."));
+    addNote(pane, tr("Where Open and Save keep your builds. A build you opened from elsewhere is saved where it is. Choose... opens a "
+                     "Windows window, which shows your folders and their names."));
 
     addHeading(pane, tr("Autosave"));
     addChoice(pane, tr("Save unsaved changes aside"), "settingAutosave",
@@ -274,11 +273,11 @@ void SettingsDialog::addBuilds() {
     addHeading(pane, tr("Backups"));
     auto* keep = addNumber(pane, tr("Versions to keep per build"), "settingBackups", 0, prefs::kMaxBackups, prefs::backups, prefs::setBackups);
     keep->setSpecialValueText(tr("None"));
-    addNote(pane, tr("Saving over a build keeps the version it replaces. File > Open reads a backup as an unsaved build."));
-    auto* open = new QPushButton(tr("Open backups folder"));
-    connect(open, &QPushButton::clicked, this, [] {
-        QDir().mkpath(buildfiles::backupsFolder());
-        QDesktopServices::openUrl(QUrl::fromLocalFile(buildfiles::backupsFolder()));
+    addNote(pane, tr("Saving over a build keeps the version it replaces. File > Open lists them under Backups and opens one as an unsaved build."));
+    auto* open = new QPushButton(tr("Show backups..."));
+    open->setObjectName("settingShowBackups");
+    connect(open, &QPushButton::clicked, this, [this] {
+        if (window_.openBackups()) close();
     });
     pane->addWidget(open, 0, Qt::AlignLeft);
 }
@@ -466,14 +465,14 @@ void SettingsDialog::setDefaultRoll(int percent) {
 
 void SettingsDialog::showGameFolder() {
     const QString log = window_.gameLog();
-    gameFolder_->setText(log.isEmpty() ? tr("Not set") : tr("Log found: %1").arg(QDir::toNativeSeparators(log)));
+    gameFolder_->setText(log.isEmpty() ? tr("Not set") : tr("Log found: %1").arg(buildfiles::shown(log)));
     gameFolder_->setStyleSheet(log.isEmpty() ? "color: " + theme::css(theme::current().error) + ";" : QString());
 }
 
 void SettingsDialog::showBuildsFolder() {
-    const QString own = prefs::buildsFolder(), used = QDir::toNativeSeparators(window_.buildsFolder());
+    const QString own = prefs::buildsFolder(), used = buildfiles::shown(window_.buildsFolder());
     const bool missing = !own.isEmpty() && !QDir(own).exists();
-    buildsFolder_->setText(missing ? tr("Not found: %1. Using %2").arg(QDir::toNativeSeparators(own), used) : used);
+    buildsFolder_->setText(missing ? tr("Not found: %1. Using %2").arg(buildfiles::shown(own), used) : used);
     buildsFolder_->setStyleSheet(missing ? "color: " + theme::css(theme::current().error) + ";" : QString());
     usualFolder_->setEnabled(!own.isEmpty());
 }

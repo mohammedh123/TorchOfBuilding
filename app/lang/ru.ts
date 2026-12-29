@@ -9,6 +9,233 @@
     </message>
 </context>
 <context>
+    <name>BuildBrowser</name>
+    <message>
+        <source>Open build</source>
+        <translation type="unfinished">Открыть сборку</translation>
+    </message>
+    <message>
+        <source>Save build</source>
+        <translation type="unfinished">Сохранить сборку</translation>
+    </message>
+    <message>
+        <source>My builds</source>
+        <translation type="unfinished">Мои сборки</translation>
+    </message>
+    <message>
+        <source>Example builds</source>
+        <translation type="unfinished">Примеры сборок</translation>
+    </message>
+    <message>
+        <source>Backups</source>
+        <translation type="unfinished">Резервные копии</translation>
+    </message>
+    <message>
+        <source>Search builds...</source>
+        <translation type="unfinished">Поиск сборок...</translation>
+    </message>
+    <message>
+        <source>New folder...</source>
+        <translation type="unfinished">Новая папка...</translation>
+    </message>
+    <message>
+        <source>Build</source>
+        <translation type="unfinished">Сборка</translation>
+    </message>
+    <message>
+        <source>Hero</source>
+        <translation type="unfinished">Герой</translation>
+    </message>
+    <message>
+        <source>Level</source>
+        <translation type="unfinished">Уровень</translation>
+    </message>
+    <message>
+        <source>Last edited</source>
+        <translation type="unfinished">Изменено</translation>
+    </message>
+    <message>
+        <source>Build name:</source>
+        <translation type="unfinished">Название сборки:</translation>
+    </message>
+    <message>
+        <source>Rename...</source>
+        <translation type="unfinished">Переименовать...</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation type="unfinished">Копировать</translation>
+    </message>
+    <message>
+        <source>Move to</source>
+        <translation type="unfinished">Переместить в</translation>
+    </message>
+    <message>
+        <source>Delete...</source>
+        <translation type="unfinished">Удалить...</translation>
+    </message>
+    <message>
+        <source>Other folder...</source>
+        <translation type="unfinished">Другая папка...</translation>
+    </message>
+    <message>
+        <source>Pick a file anywhere on this PC. Opens a Windows window, which shows your folders and their names.</source>
+        <translation type="unfinished">Выбрать файл в любом месте компьютера. Откроется окно Windows, в котором видны ваши папки и их названия.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation type="unfinished">Отмена</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation type="unfinished">Открыть</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation type="unfinished">Сохранить</translation>
+    </message>
+    <message>
+        <source>No build matches the search.</source>
+        <translation type="unfinished">По запросу сборок не найдено.</translation>
+    </message>
+    <message>
+        <source>No backups yet: Save keeps the version it replaces here.</source>
+        <translation type="unfinished">Резервных копий пока нет: при сохранении здесь остается замененная версия.</translation>
+    </message>
+    <message>
+        <source>No builds in this folder.</source>
+        <translation type="unfinished">В этой папке нет сборок.</translation>
+    </message>
+    <message>
+        <source>Versions: %1</source>
+        <translation type="unfinished">Версий: %1</translation>
+    </message>
+    <message>
+        <source>Builds: %1</source>
+        <translation type="unfinished">Сборок: %1</translation>
+    </message>
+    <message>
+        <source>Replaced %1</source>
+        <translation type="unfinished">Заменена %1</translation>
+    </message>
+    <message>
+        <source>The build open now</source>
+        <translation type="unfinished">Открытая сейчас сборка</translation>
+    </message>
+    <message>
+        <source>No hero chosen</source>
+        <translation type="unfinished">Герой не выбран</translation>
+    </message>
+    <message>
+        <source>Not a build</source>
+        <translation type="unfinished">Не сборка</translation>
+    </message>
+    <message>
+        <source>There is already a build named &quot;%1&quot; in this folder. Replace it?</source>
+        <translation type="unfinished">В этой папке уже есть сборка «%1». Заменить ее?</translation>
+    </message>
+    <message>
+        <source>Build files (*.json)</source>
+        <translation type="unfinished">Файлы сборок (*.json)</translation>
+    </message>
+    <message>
+        <source>Type a name first.</source>
+        <translation type="unfinished">Сначала введите название.</translation>
+    </message>
+    <message>
+        <source>A name cannot have any of these: %1</source>
+        <translation type="unfinished">В названии не может быть этих знаков: %1</translation>
+    </message>
+    <message>
+        <source>A name cannot end with a dot or start or end with a space.</source>
+        <translation type="unfinished">Название не может заканчиваться точкой, начинаться или заканчиваться пробелом.</translation>
+    </message>
+    <message>
+        <source>Windows keeps the name &quot;%1&quot; for itself. Pick another.</source>
+        <translation type="unfinished">Название «%1» зарезервировано Windows. Выберите другое.</translation>
+    </message>
+    <message>
+        <source>That name is too long.</source>
+        <translation type="unfinished">Название слишком длинное.</translation>
+    </message>
+    <message>
+        <source>There is already a folder named &quot;%1&quot; there.</source>
+        <translation type="unfinished">Там уже есть папка «%1».</translation>
+    </message>
+    <message>
+        <source>There is already a build named &quot;%1&quot; there.</source>
+        <translation type="unfinished">Там уже есть сборка «%1».</translation>
+    </message>
+    <message>
+        <source>Windows could not rename or move &quot;%1&quot;. Another program may be using it.</source>
+        <translation type="unfinished">Windows не удалось переименовать или переместить «%1». Возможно, файл занят другой программой.</translation>
+    </message>
+    <message>
+        <source>%1 (copy)</source>
+        <translation type="unfinished">%1 (копия)</translation>
+    </message>
+    <message>
+        <source>%1 (copy %2)</source>
+        <translation type="unfinished">%1 (копия %2)</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; could not be copied.</source>
+        <translation type="unfinished">Не удалось скопировать «%1».</translation>
+    </message>
+    <message>
+        <source>The folder could not be made.</source>
+        <translation type="unfinished">Не удалось создать папку.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; could not be moved to the Recycle Bin.</source>
+        <translation type="unfinished">Не удалось переместить «%1» в корзину.</translation>
+    </message>
+    <message>
+        <source>Rename</source>
+        <translation type="unfinished">Переименовать</translation>
+    </message>
+    <message>
+        <source>New name:</source>
+        <translation type="unfinished">Новое название:</translation>
+    </message>
+    <message>
+        <source>New folder</source>
+        <translation type="unfinished">Новая папка</translation>
+    </message>
+    <message>
+        <source>Folder name:</source>
+        <translation type="unfinished">Название папки:</translation>
+    </message>
+    <message>
+        <source>Move the folder &quot;%1&quot; with everything in it to the Recycle Bin? Builds in it: %2</source>
+        <translation type="unfinished">Переместить папку «%1» со всем содержимым в корзину? Сборок в ней: %2</translation>
+    </message>
+    <message>
+        <source>Move &quot;%1&quot; to the Recycle Bin?</source>
+        <translation type="unfinished">Переместить «%1» в корзину?</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation type="unfinished">Удалить</translation>
+    </message>
+    <message>
+        <source>(Make a folder first)</source>
+        <translation type="unfinished">(Сначала создайте папку)</translation>
+    </message>
+    <message>
+        <source>Save over it</source>
+        <translation type="unfinished">Сохранить поверх</translation>
+    </message>
+    <message>
+        <source>Show in File Explorer</source>
+        <translation type="unfinished">Показать в Проводнике</translation>
+    </message>
+    <message>
+        <source>Documents</source>
+        <translation type="unfinished">Документы</translation>
+    </message>
+</context>
+<context>
     <name>BuildLinks</name>
     <message>
         <source>There is no build at that link (removed by its author, or a wrong id)</source>
@@ -9535,10 +9762,6 @@ Also without it: Ctrl-click adds or removes one, Shift-click adds a run.</source
         <translation type="unfinished">Открыть сборку</translation>
     </message>
     <message>
-        <source>Build files (*.json)</source>
-        <translation type="unfinished">Файлы сборок (*.json)</translation>
-    </message>
-    <message>
         <source>Could not read the build file:
 </source>
         <translation type="unfinished">Не удалось прочитать файл сборки:
@@ -12018,10 +12241,6 @@ This also shows the Summary&apos;s sections as at first and offers a skipped upd
         <translation type="unfinished">По умолчанию</translation>
     </message>
     <message>
-        <source>Where Open and Save start for a new build. A build you opened is saved where it is.</source>
-        <translation type="unfinished">С этой папки начинаются открытие и сохранение новой сборки. Открытая сборка сохраняется там, где лежит.</translation>
-    </message>
-    <message>
         <source>Autosave</source>
         <translation type="unfinished">Автосохранение</translation>
     </message>
@@ -12068,14 +12287,6 @@ This also shows the Summary&apos;s sections as at first and offers a skipped upd
     <message>
         <source>None</source>
         <translation type="unfinished">Нисколько</translation>
-    </message>
-    <message>
-        <source>Saving over a build keeps the version it replaces. File &gt; Open reads a backup as an unsaved build.</source>
-        <translation type="unfinished">При сохранении поверх сборки заменяемая версия остается. «Файл &gt; Открыть» открывает резервную копию как несохраненную сборку.</translation>
-    </message>
-    <message>
-        <source>Open backups folder</source>
-        <translation type="unfinished">Открыть папку копий</translation>
     </message>
     <message>
         <source>Interface size</source>
@@ -12290,6 +12501,18 @@ This also shows the Summary&apos;s sections as at first and offers a skipped upd
     <message>
         <source>Light uses up to a quarter of the processor. Normal uses up to three quarters and finds them sooner. It counts from the next search.</source>
         <translation type="unfinished">«Низкая» занимает до четверти процессора, «Обычная» — до трёх четвертей и находит улучшения быстрее. Действует со следующего поиска.</translation>
+    </message>
+    <message>
+        <source>Where Open and Save keep your builds. A build you opened from elsewhere is saved where it is. Choose... opens a Windows window, which shows your folders and their names.</source>
+        <translation type="unfinished">Здесь «Открыть» и «Сохранить» хранят ваши сборки. Сборка, открытая из другого места, сохраняется там же. «Выбрать...» открывает окно Windows, в котором видны ваши папки и их названия.</translation>
+    </message>
+    <message>
+        <source>Saving over a build keeps the version it replaces. File &gt; Open lists them under Backups and opens one as an unsaved build.</source>
+        <translation type="unfinished">При сохранении поверх сборки прежняя версия остается. «Файл &gt; Открыть» показывает их в разделе «Резервные копии» и открывает как несохраненную сборку.</translation>
+    </message>
+    <message>
+        <source>Show backups...</source>
+        <translation type="unfinished">Показать резервные копии...</translation>
     </message>
 </context>
 <context>
