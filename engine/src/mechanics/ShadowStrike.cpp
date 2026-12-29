@@ -21,9 +21,10 @@ void CalcContext::shadowTracking() {
         shared += std::min(share, cap);
     }
     const double total = bonus + shared;
+    const double metres = constants::kShadowTrackingRadius * std::max(0.0, 1.0 + total / 100.0);
+    r.areas.push_back({"Shadow Tracking Area", constants::kShadowTrackingRadius, metres, AreaCircle::Kind::Reach});
     r.breakdown.add("Shadows", std::format("Shadow Tracking Area: {:+.4g}% ({:+.4g}% from Skill Area{}, {:+.4g}% from its own bonuses), "
-                                           "{:.4g} m around you", total, shared, capped ? " (max)" : "", bonus,
-                                           constants::kShadowTrackingRadius * std::max(0.0, 1.0 + total / 100.0)));
+                                           "{:.4g} m around you", total, shared, capped ? " (max)" : "", bonus, metres));
 }
 
 // Shadows (tlidb Shadow Strike manual, owner 2026-10-28): Shadow Quantity Shadows (none by default) attack with

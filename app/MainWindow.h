@@ -20,6 +20,7 @@
 
 #include <nlohmann/json.hpp>
 
+class AreaPage;
 class GearEditor;
 class LoadoutBar;
 class NotesPage;
@@ -134,6 +135,7 @@ private:
     // Loads a build into the editors and recalculates; committed_ becomes it. Leaves the undo history alone. `step`: an Undo
     // or Redo step, which reloads only the tabs that show a changed part, each keeping what is selected in it.
     void applyBuild(nlohmann::json build, bool step = false);
+    friend void checkAreaTab(MainWindow& w, const std::function<void(bool, const QString&)>& check);   // window_check_results.cpp
     friend void checkStepReloads(MainWindow& w, int half, const std::function<void(bool, const QString&)>& check, QStringList& lines);
     // Undo / Redo: whole-build snapshots. A click is a step; typing up to its pause (300 ms) is one.
     void commitEdit();
@@ -183,6 +185,8 @@ private:
     void showUnsupported();   // the affixes left out, from the note on Main
     // The Sheet and Calcs of the skill picked above them: the main skill, or a skill ticked "Full DPS".
     void showSkillDetails();
+    void showSkillPickers();
+    void showAreas(const tob::FullDpsResult& full, const tob::SkillDpsResult& main);
     void showSheet();
     void showCalcs();
     void showOpenResults();
@@ -265,6 +269,7 @@ private:
     QTreeWidget* sheet_;    // character sheet: totals by group, each expanding to its sources
     QTreeWidget* calcs_;    // the calculation breakdown, one collapsible section per part
     // Above the Sheet and Calcs: which Full DPS skill they show (hidden with the main skill alone); kept in step.
+    AreaPage* areaPage_ = nullptr;   // the Sheet's Area tab
     QComboBox* sheetSkill_ = nullptr;
     QComboBox* calcsSkill_ = nullptr;
     // The DPS panel: the headline and each Full DPS skill above, a picker, and the picked skill's rows under it.

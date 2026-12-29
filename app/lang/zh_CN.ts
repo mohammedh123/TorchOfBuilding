@@ -9,6 +9,60 @@
     </message>
 </context>
 <context>
+    <name>AreaDiagram</name>
+    <message>
+        <source>Skill areas</source>
+        <translation type="unfinished">技能范围</translation>
+    </message>
+</context>
+<context>
+    <name>AreaPage</name>
+    <message>
+        <source>%1 m</source>
+        <translation type="unfinished">%1 米</translation>
+    </message>
+    <message>
+        <source>Massive Fang</source>
+        <translation type="unfinished">大型獠牙</translation>
+    </message>
+    <message>
+        <source>Shadow Tracking Area</source>
+        <translation type="unfinished">幻影索敌范围</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation type="unfinished">%1：%2</translation>
+    </message>
+    <message>
+        <source>Base %1 x %2</source>
+        <translation type="unfinished">基础 %1 x %2</translation>
+    </message>
+    <message>
+        <source>Choose a main skill on the Skills tab to see its area here.</source>
+        <translation type="unfinished">请在“技能”标签页选择主技能，以在此查看其范围。</translation>
+    </message>
+    <message>
+        <source>None of your Full DPS skills has an area.</source>
+        <translation type="unfinished">计入总 DPS 的技能都没有范围。</translation>
+    </message>
+    <message>
+        <source>Nothing to draw: the radius of your Full DPS skills is not known.</source>
+        <translation type="unfinished">没有可绘制的内容：计入总 DPS 的技能半径未知。</translation>
+    </message>
+    <message>
+        <source>Radius not known: %1</source>
+        <translation type="unfinished">半径未知：%1</translation>
+    </message>
+    <message>
+        <source>All circles share one centre so you can compare their sizes. In game, each has its own.</source>
+        <translation type="unfinished">所有圆共用一个圆心，便于比较大小。游戏中各自有自己的中心。</translation>
+    </message>
+    <message>
+        <source>Dashed: how far around you the skill looks for enemies, not the area it hits.</source>
+        <translation type="unfinished">虚线：技能在你周围搜索敌人的距离，而非命中范围。</translation>
+    </message>
+</context>
+<context>
     <name>BuildBrowser</name>
     <message>
         <source>Open build</source>
@@ -10818,6 +10872,10 @@ Recover them?</source>
     <message>
         <source>Defense</source>
         <translation>防御</translation>
+    </message>
+    <message>
+        <source>Area</source>
+        <translation type="unfinished">范围</translation>
     </message>
 </context>
 <context>

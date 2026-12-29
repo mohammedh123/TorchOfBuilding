@@ -9,6 +9,60 @@
     </message>
 </context>
 <context>
+    <name>AreaDiagram</name>
+    <message>
+        <source>Skill areas</source>
+        <translation type="unfinished">Области навыков</translation>
+    </message>
+</context>
+<context>
+    <name>AreaPage</name>
+    <message>
+        <source>%1 m</source>
+        <translation type="unfinished">%1 м</translation>
+    </message>
+    <message>
+        <source>Massive Fang</source>
+        <translation type="unfinished">Большой клык</translation>
+    </message>
+    <message>
+        <source>Shadow Tracking Area</source>
+        <translation type="unfinished">Область поиска фантомов</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation type="unfinished">%1: %2</translation>
+    </message>
+    <message>
+        <source>Base %1 x %2</source>
+        <translation type="unfinished">База %1 x %2</translation>
+    </message>
+    <message>
+        <source>Choose a main skill on the Skills tab to see its area here.</source>
+        <translation type="unfinished">Выберите основной навык на вкладке «Навыки», чтобы увидеть здесь его область.</translation>
+    </message>
+    <message>
+        <source>None of your Full DPS skills has an area.</source>
+        <translation type="unfinished">Ни у одного из навыков общего DPS нет области.</translation>
+    </message>
+    <message>
+        <source>Nothing to draw: the radius of your Full DPS skills is not known.</source>
+        <translation type="unfinished">Нечего рисовать: радиус навыков общего DPS неизвестен.</translation>
+    </message>
+    <message>
+        <source>Radius not known: %1</source>
+        <translation type="unfinished">Радиус неизвестен: %1</translation>
+    </message>
+    <message>
+        <source>All circles share one centre so you can compare their sizes. In game, each has its own.</source>
+        <translation type="unfinished">Все круги нарисованы из одного центра, чтобы сравнивать размеры. В игре у каждого свой центр.</translation>
+    </message>
+    <message>
+        <source>Dashed: how far around you the skill looks for enemies, not the area it hits.</source>
+        <translation type="unfinished">Пунктир: на каком расстоянии вокруг вас навык ищет врагов, а не область поражения.</translation>
+    </message>
+</context>
+<context>
     <name>BuildBrowser</name>
     <message>
         <source>Open build</source>
@@ -10818,6 +10872,10 @@ Recover them?</source>
     <message>
         <source>Defense</source>
         <translation>Защита</translation>
+    </message>
+    <message>
+        <source>Area</source>
+        <translation type="unfinished">Область</translation>
     </message>
 </context>
 <context>

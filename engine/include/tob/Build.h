@@ -192,6 +192,9 @@ struct MainSkill {
     // Hound's Fangs: the Bite Charge stacks a Massive Fang spends, its description's "When Bite Charge reaches 10 stacks
     // or higher, casting this skill consumes 10 stacks to fire a Massive Fang" (0: none).
     double biteThreshold = 0.0;
+    double massiveFangRadius = 0.0;   // and its "to enemies within 8m"
+    // The card's own "Radius" stat (data/json/skill_stats_owner.json, e.g. "3 m"), in metres; tlidb gives none. 0: not known.
+    double areaRadius = 0.0;
     // Shadow Swamp: its card's "On hit, Shadow Shot moves the existing Swamp Terra ... and causes another explosion",
     // and Shadow Shot's damage at the skill's level row (Splatter's Shadow Shots).
     bool swampMoves = false;

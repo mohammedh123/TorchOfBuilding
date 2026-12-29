@@ -1,6 +1,7 @@
 #include "PositionBox.h"
 
 #include "tob/Constants.h"
+#include "RangeMap.h"
 #include "Theme.h"
 
 #include <QHBoxLayout>
@@ -24,7 +25,6 @@ namespace {
 
 constexpr double kProximity = 4.0, kNearby = 6.0;   // the game's rings on the dummy (owner, 2026-12-09)
 constexpr double kRanges[] = {10.0, 15.0, 25.0};
-constexpr int kRuler = 34;   // height under the map
 
 // The game's ring colours, dark enough to read on the theme's background.
 QColor proximityColour() { return theme::readable(QColor(120, 205, 70), theme::current().base); }
@@ -41,7 +41,7 @@ QString metresText(double m) { return PositionBox::tr("%1 m").arg(QString::numbe
 
 PositionMap::PositionMap(QWidget* parent) : QWidget(parent) {
     setObjectName("positionMap");
-    setFixedSize(430, 430 + kRuler);
+    setFixedSize(430, 430 + rangemap::kRuler);
     setFocusPolicy(Qt::ClickFocus);
     setCursor(Qt::CrossCursor);
     setAccessibleName(tr("Position map"));
@@ -64,9 +64,11 @@ void PositionMap::setRange(double metres) {
     update();
 }
 
-QRectF PositionMap::area() const { return QRectF(0, 0, width(), height() - kRuler).adjusted(1, 1, -1, -1); }
+QRectF PositionMap::area() const { return QRectF(0, 0, width(), height() - rangemap::kRuler).adjusted(1, 1, -1, -1); }
 
-double PositionMap::pixelsPerMetre() const { return (area().width() / 2.0 - 14.0) / range_; }
+rangemap::Scale PositionMap::scale() const { return {area(), range_, font()}; }
+
+double PositionMap::pixelsPerMetre() const { return scale().pixelsPerMetre(); }
 
 QPointF PositionMap::pointOf(const PlayerPosition& p) const {
     const double a = p.angle * std::numbers::pi / 180.0, r = p.metres * pixelsPerMetre();
@@ -124,10 +126,7 @@ void PositionMap::wheelEvent(QWheelEvent* event) {
 void PositionMap::paintEvent(QPaintEvent*) {
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing);
-    const theme::Tokens& t = theme::current();
-    p.setPen(QPen(hasFocus() ? t.gold : t.border, 1));
-    p.setBrush(t.base);
-    p.drawRoundedRect(area(), theme::radiusSmall(), theme::radiusSmall());
+    rangemap::panel(p, scale(), hasFocus());
     p.save();
     p.setClipRect(area());
     drawRings(p);
@@ -137,27 +136,11 @@ void PositionMap::paintEvent(QPaintEvent*) {
     drawRuler(p);
 }
 
-// A faint circle every 5 m, labelled, and the game's two rings.
+// The map's faint circles, and the game's two rings.
 void PositionMap::drawRings(QPainter& p) const {
-    const theme::Tokens& t = theme::current();
+    rangemap::circles(p, scale());
     const QPointF c = area().center();
     const double ppm = pixelsPerMetre();
-    QColor faint = t.muted;
-    faint.setAlpha(90);
-    p.setBrush(Qt::NoBrush);
-    p.setPen(QPen(faint, 1, Qt::DotLine));
-    p.drawLine(QPointF(area().left(), c.y()), QPointF(area().right(), c.y()));
-    p.drawLine(QPointF(c.x(), area().top()), QPointF(c.x(), area().bottom()));
-    QFont small = font();
-    small.setPointSizeF(std::max(7.0, font().pointSizeF() - 1.0));
-    p.setFont(small);
-    for (double m = 5.0; m <= kMaxMetres; m += 5.0) {
-        p.setPen(QPen(faint, 1, Qt::DashLine));
-        p.drawEllipse(c, m * ppm, m * ppm);
-        if (m > range_) continue;
-        p.setPen(t.muted);
-        p.drawText(QRectF(c.x() + 4, c.y() - m * ppm, 60, 16), Qt::AlignLeft | Qt::AlignVCenter, PositionBox::tr("%1 m").arg(m));
-    }
     for (const auto& [m, colour] : {std::pair{kNearby, nearbyColour()}, {kProximity, proximityColour()}}) {
         QColor fill = colour;
         fill.setAlpha(26);
@@ -167,22 +150,11 @@ void PositionMap::drawRings(QPainter& p) const {
     }
 }
 
-// The ruler under the map: a tick every metre, longer and numbered every 5, the metres counted from the dummy both ways.
+// The ruler under the map, and on it the player.
 void PositionMap::drawRuler(QPainter& p) const {
+    rangemap::ruler(p, scale());
     const theme::Tokens& t = theme::current();
     const double y = area().bottom() + 5, cx = area().center().x(), ppm = pixelsPerMetre();
-    QFont small = font();
-    small.setPointSizeF(std::max(7.0, font().pointSizeF() - 1.0));
-    p.setFont(small);
-    p.setPen(QPen(t.muted, 1));
-    p.drawLine(QPointF(cx - range_ * ppm, y), QPointF(cx + range_ * ppm, y));
-    for (int m = static_cast<int>(-range_); m <= range_; ++m) {
-        const double x = cx + m * ppm;
-        const bool five = m % 5 == 0;
-        p.setPen(QPen(five ? t.text : t.muted, 1));
-        p.drawLine(QPointF(x, y), QPointF(x, y + (five ? 9 : 5)));
-        if (five) p.drawText(QRectF(x - 24, y + 10, 48, 14), Qt::AlignCenter, m == 0 ? PositionBox::tr("%1 m").arg(0) : QString::number(std::abs(m)));
-    }
     // Where the player's distance falls on it, on the player's side.
     const double side = std::cos(position_.angle * std::numbers::pi / 180.0) < 0.0 ? -1.0 : 1.0;
     if (position_.metres <= range_) {

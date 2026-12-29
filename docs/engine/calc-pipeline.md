@@ -174,7 +174,8 @@ last. Worked out from the code with a script; a step's helpers are counted with 
 - `convergeExplosions` (Projectiles.cpp, if Violent Blast): r.hitsPerCast, projectiles. after `triggeredCasts` (one more cast for each that crits); `projectileHits`
 - `stormStrikes` (Projectiles.cpp, Lightning Storm): writes r.hitsPerCast, r.barrageWaves (the strikes, for the Dummy); projectiles. after `projectileHits`; `stormCooldown` (r.castsPerSecond); `tangleCount` (r.tangles)
 - `castWaves` (Channelling.cpp): writes built-in mods (damage increase per wave); r.barrageWaves, r.hitsPerCast; barrageWaves, projectiles (Blizzard's waves a cast, each a hit, and their timing for the Dummy). after `projectileHits` (r.hitsPerCast); `projectileCount` (projectiles); `channelling` (channelled); `castRate` (castInc, castMore)
-- `shadowAttacks` (ShadowStrike.cpp, if): writes r.hitsPerCast. after `projectileCount` (projectiles)
+- `shadowAttacks` (ShadowStrike.cpp, if): writes r.areas (Tracking Area), r.hitsPerCast. after `projectileCount` (projectiles)
+- `skillAreas` (Areas.cpp; before `troopsAndMagi` for a Summon): writes r.areas, r.areaSkill, shown only (the Sheet's Area tab). after the steps that add Skill Area (`skillBuffStacks`)
 - `ailmentDefs` (Ailments.cpp): writes AilmentDef, explosion, fight, kAilments
 - `burningShot` (Ailments.cpp): writes built-in mods. after `ailmentDefs` (explosion)
 - `afflictionEffect` (Ailments.cpp, if): writes built-in mods

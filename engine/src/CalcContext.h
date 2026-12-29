@@ -544,6 +544,9 @@ struct CalcContext {
     void shadowTracking();
     void shadowAttacks();
 
+    // --- Areas.cpp ------------------------------------------------------------------------------------------
+    void skillAreas();
+
     // --- Troops.cpp -----------------------------------------------------------------------------------------
     bool magus{};
     ModDB troopDb;

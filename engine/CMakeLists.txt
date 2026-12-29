@@ -25,6 +25,7 @@ add_library(tob_engine_objects OBJECT
     src/ParserRegex.cpp
     src/Calc.cpp
     src/GameData.cpp
+    src/AreaMap.cpp
     src/Barrier.cpp
     src/Build.cpp
     src/Talents.cpp
@@ -46,6 +47,7 @@ add_library(tob_engine_objects OBJECT
     src/SkillCopies.cpp
     src/mechanics/Ailments.cpp
     src/mechanics/Anger.cpp
+    src/mechanics/Areas.cpp
     src/mechanics/Attacks.cpp
     src/mechanics/Blessings.cpp
     src/mechanics/DefenceStates.cpp
