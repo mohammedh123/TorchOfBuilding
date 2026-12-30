@@ -15,6 +15,7 @@ Running it
 1. Unpack the whole folder anywhere you may write: tar xf TorchOfBuilding-<version>-linux-app-x64.tar.gz
 2. Run TorchOfBuilding in it. Nothing has to be installed: it needs a 64-bit desktop with glibc 2.34 or newer (Ubuntu 22.04,
    Debian 12, Fedora 35, SteamOS 3 and anything later) and X11, or XWayland on a Wayland desktop.
+   A very small system may lack two things every desktop has: Kerberos (libgssapi-krb5-2) and ca-certificates.
 
 The file named -linux-x64.zip on the releases page is another program: the command-line tob_coverage, for other tools.
 
