@@ -237,9 +237,9 @@ jobs:
           set -e
           if command -v apt-get > /dev/null; then
               apt-get -qq update > /dev/null
-              apt-get -qq install -y --no-install-recommends xvfb xdotool libgl1 libegl1 libopengl0 libfontconfig1 libglib2.0-0 libdbus-1-3 libx11-xcb1 libgssapi-krb5-2 ca-certificates fonts-dejavu-core > /dev/null 2>&1
+              apt-get -qq install -y --no-install-recommends xvfb xdotool openbox scrot libgl1 libegl1 libopengl0 libfontconfig1 libglib2.0-0 libdbus-1-3 libx11-xcb1 libgssapi-krb5-2 ca-certificates fonts-dejavu-core > /dev/null 2>&1
           else
-              dnf -y -q install xorg-x11-server-Xvfb xdotool mesa-libGL mesa-libEGL libglvnd-opengl fontconfig glib2 dbus-libs libX11-xcb krb5-libs dejavu-sans-fonts > /dev/null 2>&1
+              dnf -y -q install xorg-x11-server-Xvfb xdotool openbox scrot mesa-libGL mesa-libEGL libglvnd-opengl fontconfig glib2 dbus-libs libX11-xcb krb5-libs dejavu-sans-fonts > /dev/null 2>&1
           fi
           Xvfb :9 -screen 0 1600x950x24 > /dev/null 2>&1 &
           sleep 2
@@ -256,34 +256,14 @@ jobs:
               QT_QPA_PLATFORM=offscreen timeout 60 /tmp/app/*/tob_app_linkcheck || true
           grep HTTPS /shots/https.txt
           grep -q '^ok .*over HTTPS' /shots/https.txt
-          # A real update: the app finds version 99 by itself, "Update now" (the window's default button) is pressed, and the new
-          # version must be running from the same folder with the player's own file still there.
+          # A real update to version 99, served below.
           rm /tmp/app/*/tob_app_linkcheck
-          app=$(echo /tmp/app/*)
-          echo mine > "$app/data/builds/mine.json"
-          export DISPLAY=:9 HOME=$(mktemp -d) TOB_SETTINGS_DIR=$(mktemp -d) TOB_UPDATE_URL=http://host.docker.internal:47200
-          old=$(sha256sum < "$app/TorchOfBuilding")
-          "$app/TorchOfBuilding" > /tmp/first.txt 2>&1 & first=$!
-          window=$(timeout 60 xdotool search --sync --onlyvisible --name '^Update available$' | head -1)
-          [ -n "$window" ] || { echo "no update window"; cat /tmp/first.txt; exit 1; }
-          xdotool windowfocus --sync "$window" key Return || true
-          for i in $(seq 120); do
-              [ -f "$app/data/from_99.txt" ] && ! kill -0 $first 2> /dev/null && break
-              sleep 1
-          done
-          sleep 8
-          running=$(for p in /proc/[0-9]*; do [ "$(readlink $p/exe)" != "$app/TorchOfBuilding" ] || echo "${p#/proc/}"; done)
-          cat "$app/.update/update.log" || true
-          ls -A "$app/.update"
-          xdotool search --onlyvisible --name TorchOfBuilding getwindowname || true
-          [ -n "$running" ] && [ "$running" != "$first" ] && [ "$(sha256sum < "$app/TorchOfBuilding")" != "$old" ] &&
-              [ "$(cat "$app/data/builds/mine.json")" = mine ] && [ ! -e "$app/.update/package.zip" ] || { echo "the update failed: running '$running', first was $first"; exit 1; }
-          echo "updated itself and started again"
+          DISPLAY=:9 TOB_UPDATE_URL=http://host.docker.internal:47200 bash /update_test.sh "$(echo /tmp/app/*)" /shots
           S
           mkdir -p shots
           python3 -m http.server 47200 -d served > /dev/null 2>&1 &
           server=$!
-          start() { mkdir -p "shots/$2"; docker run --rm --init --add-host host.docker.internal:host-gateway -v "$PWD/start.sh:/start.sh:ro" -v "$PWD/dist:/dist:ro" -v "$PWD/tob_app_linkcheck:/tob_app_linkcheck:ro" -v "$PWD/shots/$2:/shots" "$1" bash /start.sh > "$2.txt" 2>&1 && { echo "ok    $1"; tail -4 "$2.txt"; } || { echo "FAIL  $1"; tail -20 "$2.txt"; return 1; }; }
+          start() { mkdir -p "shots/$2"; docker run --rm --init --add-host host.docker.internal:host-gateway -v "$PWD/start.sh:/start.sh:ro" -v "$PWD/tools/release/linux/update_test.sh:/update_test.sh:ro" -v "$PWD/dist:/dist:ro" -v "$PWD/tob_app_linkcheck:/tob_app_linkcheck:ro" -v "$PWD/shots/$2:/shots" "$1" bash /start.sh > "$2.txt" 2>&1 && { echo "ok    $1"; tail -4 "$2.txt"; } || { echo "FAIL  $1"; tail -20 "$2.txt"; return 1; }; }
           start debian:12 debian12 & a=$!; start ubuntu:22.04 ubuntu2204 & b=$!; start fedora:latest fedora & c=$!
           bad=0; for p in $a $b $c; do wait $p || bad=1; done; kill $server; exit $bad
 
