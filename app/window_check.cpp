@@ -145,6 +145,7 @@ void startWindowCheck(MainWindow& w) {
                      : set("TOB_UITEST_LANGUAGE")    ? languageRun()
                      : set("TOB_UITEST_REOPEN")      ? reopenStart
                      : set("TOB_UITEST_RESTART")     ? restart
+                     : set("TOB_UITEST_CRASH")       ? crashes
                      : set("TOB_UITEST_FRESH")       ? freshStart
                                                      : runAreas;
     QTimer::singleShot(1500, &w, [&w, report, run] {

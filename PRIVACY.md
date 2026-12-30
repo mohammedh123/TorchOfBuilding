@@ -17,7 +17,12 @@ Only when you press **Send**. A report becomes a **public issue** on
 
 The report's title, text, version and issue link are also posted to the TorchOfBuilding Discord server.
 
-The same report is offered after the app closed unexpectedly; nothing is sent unless you send it.
+The same report is offered after the app closed unexpectedly; nothing is sent unless you send it. It can then also hold,
+if ticked:
+
+- the crash record, shown in full before you send it: the kind of error, its message, and the places in the program that
+  led to it (names of program files such as `TorchOfBuilding.exe` with a number each; no folders and nothing you typed),
+- the unsaved build you had open before the crash, instead of the one open now.
 
 ## Suggested translations (Settings → General, in a language other than English)
 

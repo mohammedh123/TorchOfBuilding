@@ -1098,7 +1098,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     if (!resumeAfterUpdate() && autosave.is_object() && autosave.contains("build") && qEnvironmentVariableIsEmpty("TOB_SHOT") &&
         (qEnvironmentVariableIsEmpty("TOB_UITEST") || qEnvironmentVariableIsSet("TOB_UITEST_RECOVER")))
         QTimer::singleShot(0, this, [this, autosave] { offerRecovery(autosave); });
-    startFeedback();
+    startFeedback(autosave);
     startUpdateCheck();
 }
 

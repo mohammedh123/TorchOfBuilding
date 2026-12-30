@@ -8145,6 +8145,18 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <source>Close</source>
         <translation type="unfinished">关闭</translation>
     </message>
+    <message>
+        <source>Attach the build you had open before the crash (it will be public)</source>
+        <translation type="unfinished">附上崩溃前打开的构筑（将会公开）</translation>
+    </message>
+    <message>
+        <source>Attach the build open now, not the one before the crash (it will be public)</source>
+        <translation type="unfinished">附上当前打开的构筑，而非崩溃前的构筑（将会公开）</translation>
+    </message>
+    <message>
+        <source>Attach the crash record: where in the app it failed, as below (it will be public)</source>
+        <translation type="unfinished">附上崩溃记录：程序出错的位置，内容如下（将会公开）</translation>
+    </message>
 </context>
 <context>
     <name>FollowerEditor</name>

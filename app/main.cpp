@@ -1,4 +1,5 @@
 #include "CaptureCopies.h"
+#include "CrashLog.h"
 #include "Editors.h"
 #include "Lang.h"
 #include "LinkHandler.h"
@@ -30,6 +31,8 @@ int main(int argc, char* argv[]) {
     QCoreApplication::setOrganizationName("TorchOfBuilding");
     QCoreApplication::setApplicationName("TorchOfBuilding");
     linkhandler::useDevSettings();
+    crashlog::install();
+    crashlog::crashIfAsked();   // Dev: TOB_CRASH
 #ifdef Q_OS_LINUX
     // Through X11 also on a Wayland desktop (it has one for older programs): Wayland lets no window choose its place, and
     // the hover cards and pickers are windows that do.

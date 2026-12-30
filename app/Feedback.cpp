@@ -119,13 +119,16 @@ void post(QObject* context, const QString& path, const nlohmann::json& body, Don
 }
 
 nlohmann::json reportPayload(const Report& report) {
+    // In the description, where the Worker shows it as it is; the Worker keeps 4,000 characters.
+    QString description = report.description.trimmed();
+    if (!report.crashRecord.isEmpty()) description = description.left(3900 - report.crashRecord.size()) + "\n\nCrash record:\n" + report.crashRecord;
     nlohmann::json body = {
         {"installId", utf8(installId())},
         {"app", TOB_VERSION},
         {"os", utf8(QSysInfo::prettyProductName())},
         {"kind", report.crash ? "crash" : "bug"},
         {"title", utf8(report.title.trimmed())},
-        {"description", utf8(report.description.trimmed())},
+        {"description", utf8(description)},
         {"expected", utf8(report.expected.trimmed())},
         {"dps", utf8(report.dps)},
     };
@@ -198,7 +201,15 @@ bool askConsent(QWidget* parent) {
     return shared;
 }
 
-void openReportDialog(QWidget* parent, QWidget* screenshotOf, const nlohmann::json* build, const QString& dps, bool crash) {
+namespace {
+
+// A crash report's own rows (null for a bug report).
+struct Crash {
+    QString record;
+    bool buildFromBefore = false;   // the build is the one open at the crash, not the one open now
+};
+
+void openDialog(QWidget* parent, QWidget* screenshotOf, const nlohmann::json* build, const QString& dps, const Crash* crash) {
     // The picture is taken before the dialog opens, so it shows the window, not the dialog.
     const QByteArray shot = screenshotOf ? screenshotPng(screenshotOf) : QByteArray();
     auto* dialog = new QDialog(parent);
@@ -231,16 +242,33 @@ void openReportDialog(QWidget* parent, QWidget* screenshotOf, const nlohmann::js
     form->addRow(QCoreApplication::translate("Feedback", "Expected"), expected);
     layout->addLayout(form);
 
-    auto* withBuild = new QCheckBox(QCoreApplication::translate("Feedback", "Attach this build (it will be public)"));
+    auto* withBuild = new QCheckBox(
+        !crash                   ? QCoreApplication::translate("Feedback", "Attach this build (it will be public)")
+        : crash->buildFromBefore ? QCoreApplication::translate("Feedback", "Attach the build you had open before the crash (it will be public)")
+                                 : QCoreApplication::translate("Feedback", "Attach the build open now, not the one before the crash (it will be public)"));
     withBuild->setObjectName("reportBuild");
-    withBuild->setChecked(build != nullptr);
+    withBuild->setChecked(build && (!crash || crash->buildFromBefore));   // the start build says nothing of the crash
     withBuild->setEnabled(build != nullptr);
     auto* withShot = new QCheckBox(QCoreApplication::translate("Feedback", "Attach a picture of the window"));
     withShot->setObjectName("reportShot");
     withShot->setChecked(!shot.isEmpty());
     withShot->setEnabled(!shot.isEmpty());
     layout->addWidget(withBuild);
+    QCheckBox* withRecord = nullptr;
+    const QString record = crash ? crash->record : QString();
+    if (!record.isEmpty()) {
+        withRecord = new QCheckBox(QCoreApplication::translate("Feedback", "Attach the crash record: where in the app it failed, as below (it will be public)"));
+        withRecord->setObjectName("reportRecord");
+        withRecord->setChecked(true);
+        layout->addWidget(withRecord);
+        auto* shown = new QPlainTextEdit(record);
+        shown->setReadOnly(true);
+        shown->setMaximumHeight(90);
+        QObject::connect(withRecord, &QCheckBox::toggled, shown, &QWidget::setEnabled);
+        layout->addWidget(shown);
+    }
     layout->addWidget(withShot);
+    withShot->setVisible(!crash);   // a picture of the new start
     auto* status = new QLabel;
     status->setObjectName("reportStatus");
     status->setWordWrap(true);
@@ -258,10 +286,12 @@ void openReportDialog(QWidget* parent, QWidget* screenshotOf, const nlohmann::js
     update();
     QObject::connect(buttons, &QDialogButtonBox::rejected, dialog, &QDialog::reject);
     // The build is copied now: the player may keep editing while the report is on its way.
+    const bool crashed = crash != nullptr;
     const nlohmann::json buildCopy = build ? *build : nlohmann::json();
     QObject::connect(send, &QPushButton::clicked, dialog, [=] {
         Report report;
-        report.crash = crash;
+        report.crash = crashed;
+        if (crashed) report.crashRecord = !withRecord ? QString("none left (ended by Windows, Task Manager or a power cut?)") : withRecord->isChecked() ? record : QString();
         report.title = title->text();
         report.description = text->toPlainText();
         report.expected = expected->text();
@@ -285,6 +315,17 @@ void openReportDialog(QWidget* parent, QWidget* screenshotOf, const nlohmann::js
     });
     dialog->resize(620, 460);
     dialog->show();
+}
+
+} // namespace
+
+void openReportDialog(QWidget* parent, QWidget* screenshotOf, const nlohmann::json* build, const QString& dps) {
+    openDialog(parent, screenshotOf, build, dps, nullptr);
+}
+
+void openCrashDialog(QWidget* parent, const QString& record, const nlohmann::json* before, const nlohmann::json* now) {
+    const Crash crash{record, before != nullptr};
+    openDialog(parent, nullptr, before ? before : now, {}, &crash);
 }
 
 bool lastRunCrashed() { return QSettings().value("session/running", false).toBool(); }

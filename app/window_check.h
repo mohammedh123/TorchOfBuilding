@@ -72,6 +72,7 @@ void recovery(MainWindow& w, const Check& check, QStringList& lines);
 void themeSwitches(MainWindow& w, const Check& check, QStringList& lines);
 void reopenStart(MainWindow& w, const Check& check, QStringList& lines);
 void restart(MainWindow& w, const Check& check, QStringList& lines);
+void crashes(MainWindow& w, const Check& check, QStringList& lines);
 void configExit(MainWindow& w, const Check& check, QStringList& lines);
 void language(MainWindow& w, const Check& check, QStringList& lines);
 void languageTabs(MainWindow& w, const Check& check, QStringList& lines);      // its second part

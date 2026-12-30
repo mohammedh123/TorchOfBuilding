@@ -2,6 +2,7 @@
 // opted-in build uploads, and Help's link to the community Discord. Kept out of MainWindow.cpp so its constructor does not grow.
 #include "MainWindow.h"
 
+#include "CrashLog.h"
 #include "Feedback.h"
 #include "GameLog.h"
 
@@ -16,6 +17,8 @@
 #include <QUrl>
 
 #include <tob/Build.h>
+
+#include <nlohmann/json.hpp>
 
 #ifndef TOB_DISCORD_URL
 #define TOB_DISCORD_URL ""
@@ -52,20 +55,22 @@ void MainWindow::addFeedbackMenus(QMenu* help) {
     report->setObjectName("reportBug");
     connect(report, &QAction::triggered, this, [this] {
         ensureResults();
-        feedback::openReportDialog(this, this, loaded_ ? &build_ : nullptr, dpsText(headlineDps_), false);
+        feedback::openReportDialog(this, this, loaded_ ? &build_ : nullptr, dpsText(headlineDps_));
     });
 }
 
-void MainWindow::startFeedback() {
+void MainWindow::startFeedback(const nlohmann::json& autosave) {
     if (!feedback::enabled() || devRun()) return;
-    const bool crashed = feedback::lastRunCrashed();
+    const QString record = crashlog::take();
+    const bool crashed = feedback::lastRunCrashed() || !record.isEmpty();   // or on its way out, the marker cleared
     feedback::markRunning(true);
-    QTimer::singleShot(0, this, [this, crashed] {
+    const nlohmann::json before = autosave.is_object() ? autosave.value("build", nlohmann::json()) : nlohmann::json();
+    QTimer::singleShot(0, this, [this, crashed, record, before] {
         if (crashed) {
             const auto answer = QMessageBox::question(this, tr("TorchOfBuilding closed unexpectedly"),
                                                       tr("TorchOfBuilding closed unexpectedly last time. Send a crash report?"));
             if (answer == QMessageBox::Yes)
-                feedback::openReportDialog(this, nullptr, loaded_ ? &build_ : nullptr, dpsText(headlineDps_), true);
+                feedback::openCrashDialog(this, record, before.is_object() ? &before : nullptr, loaded_ ? &build_ : nullptr);
         } else if (feedback::consent() == feedback::Consent::Unasked) {
             feedback::askConsent(this);
         }

@@ -8145,6 +8145,18 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <source>Close</source>
         <translation type="unfinished">Закрыть</translation>
     </message>
+    <message>
+        <source>Attach the build you had open before the crash (it will be public)</source>
+        <translation type="unfinished">Приложить сборку, открытую до сбоя (она станет общедоступной)</translation>
+    </message>
+    <message>
+        <source>Attach the build open now, not the one before the crash (it will be public)</source>
+        <translation type="unfinished">Приложить сборку, открытую сейчас, а не до сбоя (она станет общедоступной)</translation>
+    </message>
+    <message>
+        <source>Attach the crash record: where in the app it failed, as below (it will be public)</source>
+        <translation type="unfinished">Приложить запись о сбое: где в программе произошла ошибка, см. ниже (она станет общедоступной)</translation>
+    </message>
 </context>
 <context>
     <name>FollowerEditor</name>

@@ -38,6 +38,7 @@ struct Report {
     QString title, description, expected, dps;
     const nlohmann::json* build = nullptr;   // attached when set
     QByteArray screenshotPng;                // attached when not empty
+    QString crashRecord;                     // CrashLog.h, under the description when not empty
 };
 nlohmann::json reportPayload(const Report& report);
 
@@ -61,9 +62,11 @@ bool finishUploads(int ms);
 // The first-start question (only when enabled() and still Unasked). Returns the answer.
 bool askConsent(QWidget* parent);
 
-// Help -> Report a bug (crash: the report a crash at the last run offers). `screenshotOf` is grabbed for the
-// screenshot option; `dps` is the headline as shown.
-void openReportDialog(QWidget* parent, QWidget* screenshotOf, const nlohmann::json* build, const QString& dps, bool crash);
+// Help -> Report a bug. `screenshotOf` is grabbed for the screenshot option; `dps` is the headline as shown.
+void openReportDialog(QWidget* parent, QWidget* screenshotOf, const nlohmann::json* build, const QString& dps);
+// The report a crash at the last run offers: `record` is what it left (CrashLog.h), "" for none; `before` the unsaved build it
+// had open, null when none was saved aside, and then the build open now can be attached.
+void openCrashDialog(QWidget* parent, const QString& record, const nlohmann::json* before, const nlohmann::json* now);
 
 // Crash detection: a marker set while the app runs and cleared on a clean exit. True when the last run left it set.
 bool lastRunCrashed();

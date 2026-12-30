@@ -2,6 +2,8 @@
 // crash.
 #include "window_check.h"
 
+#include "CrashLog.h"
+#include "Feedback.h"
 #include "MainWindow.h"
 #include "Preferences.h"
 #include "SummaryPage.h"
@@ -10,16 +12,25 @@
 #include <QAbstractButton>
 #include <QAction>
 #include <QApplication>
+#include <QCheckBox>
 #include <QComboBox>
+#include <QCoreApplication>
+#include <QDialog>
 #include <QDir>
 #include <QFileInfo>
 #include <QFrame>
 #include <QLabel>
 #include <QMenu>
 #include <QPlainTextEdit>
+#include <QProcess>
+#include <QProcessEnvironment>
 #include <QSettings>
 
+#include <nlohmann/json.hpp>
+
 #include <map>
+#include <memory>
+#include <vector>
 
 // A fresh build's Summary keeps every section's empty slots (owner, 2026-12-06: a bare "No ..." line in each left a
 // sparse page): the hero and its traits, the skill slots, the follower's three, the talent pages, the Pactspirit chains.
@@ -100,4 +111,79 @@ void windowcheck::recovery(MainWindow& w, const Check& check, QStringList&) {
     const auto* box = w.findChild<QPlainTextEdit*>("extraLines");
     check(box && box->toPlainText() == "+7% Cast Speed" && w.windowTitle().contains('*'),
           "an autosave left by a crash is offered back and loads unsaved");
+}
+
+// TOB_UITEST_CRASH: the app crashes five ways, each in a settings folder of its own, and each leaves its record; then the
+// crash report's window, which offers it.
+void windowcheck::crashes(MainWindow& w, const Check& check, QStringList& lines) {
+    struct Case {
+        const char* how;
+        QStringList says;
+    };
+    const std::vector<Case> cases = {{"access", {"access violation writing 0x18"}},
+                                     {"throw", {"uncaught exception", "out_of_range", "message: asked to crash"}},
+                                     {"thread", {"aborted", "runtime_error", "message: (names a file, left out)"}},
+                                     {"overflow", {"stack overflow"}},
+                                     {"abort", {"aborted"}}};
+    const QString mine = prefs::dataFolder();
+    std::vector<std::unique_ptr<QProcess>> runs;
+    for (const Case& c : cases) {
+        auto env = QProcessEnvironment::systemEnvironment();
+        for (const QString& name : env.keys())
+            if (name.startsWith("TOB_")) env.remove(name);
+        env.insert("TOB_CRASH", c.how);
+        env.insert("TOB_SETTINGS_DIR", QDir(mine).filePath(c.how));
+        runs.push_back(std::make_unique<QProcess>());
+        runs.back()->setProcessEnvironment(env);
+        runs.back()->start(QCoreApplication::applicationFilePath(), QStringList());
+    }
+    QString record;
+    for (std::size_t i = 0; i < cases.size(); ++i) {
+        const bool ended = runs[i]->waitForFinished(30000);
+        qputenv("TOB_SETTINGS_DIR", QDir(mine).filePath(cases[i].how).toUtf8());
+        const QString text = crashlog::take();
+        bool said = ended && (runs[i]->exitStatus() == QProcess::CrashExit || runs[i]->exitCode() != 0) && text.startsWith("TorchOfBuilding ");
+#ifdef Q_OS_WIN
+        for (const QString& part : cases[i].says) said = said && text.contains(part);
+#endif
+        const QString exe = QFileInfo(QCoreApplication::applicationFilePath()).fileName();
+        const qsizetype calls = text.count("+0x");
+        said = said && text.contains(exe + "+0x") && calls >= 3 && !text.contains(":\\") && !text.contains("someone");
+        check(said, QString("a crash (%1) leaves its record, with %2 calls and no path").arg(cases[i].how).arg(calls));
+        check(crashlog::take().isEmpty(), "which is read once");
+        if (!said) lines << "     " + text.left(600).replace('\n', " / ");
+        if (i == 0) record = text;
+    }
+    qputenv("TOB_SETTINGS_DIR", mine.toUtf8());
+
+    const nlohmann::json before = {{"hero", "Before|Crash"}}, now = {{"hero", "Open|Now"}};
+    auto open = [&](const QString& left, const nlohmann::json* build) {
+        feedback::openCrashDialog(&w, left, build, &now);
+        QDialog* dialog = nullptr;
+        for (QWidget* top : QApplication::topLevelWidgets())
+            if (top->objectName() == "reportDialog" && top->isVisible()) dialog = qobject_cast<QDialog*>(top);
+        return dialog;
+    };
+    if (QDialog* dialog = open(record, &before)) {
+        auto* withRecord = dialog->findChild<QCheckBox*>("reportRecord");
+        auto* withBuild = dialog->findChild<QCheckBox*>("reportBuild");
+        check(withRecord && withRecord->isChecked() && withBuild->isChecked() && withBuild->text().contains("before the crash"),
+              "the crash report offers the record and the build from before the crash");
+        if (const QString shot = qEnvironmentVariable("TOB_CRASH_SHOT"); !shot.isEmpty()) dialog->grab().save(shot);
+        dialog->close();
+        wait(20);
+    } else check(false, "the crash report opens");
+    if (QDialog* dialog = open({}, nullptr)) {
+        auto* withBuild = dialog->findChild<QCheckBox*>("reportBuild");
+        check(!dialog->findChild<QCheckBox*>("reportRecord") && withBuild->isEnabled() && !withBuild->isChecked(),
+              "with neither left, it offers no record, and the build open now only when ticked");
+        dialog->close();
+        wait(20);
+    } else check(false, "the crash report opens without a record");
+    feedback::Report report;
+    report.crash = true;
+    report.description = QString(5000, 'x');
+    report.crashRecord = record;
+    const std::string sent = feedback::reportPayload(report)["description"].get<std::string>();
+    check(sent.size() <= 4000 && QString::fromStdString(sent).endsWith("Crash record:\n" + record), "the record goes whole under the longest description");
 }

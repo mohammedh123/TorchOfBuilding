@@ -161,6 +161,8 @@ target_precompile_headers(tob_app_ui PRIVATE ${TOB_APP_PCH})
 # may have it open, and the link would fail).
 add_library(tob_app_main OBJECT
     main.cpp
+    CrashLog.h
+    CrashLog.cpp
     MainWindow.h
     MainWindow.cpp
     ConfigCatalog.h
@@ -298,6 +300,14 @@ else()
     message(WARNING "Qt LinguistTools not found: the app's own words stay in English.")
 endif()
 set_target_properties(tob_app_linkcheck PROPERTIES WIN32_EXECUTABLE ON)
+# Where each function is in the Release exe, in a .map beside it: package.ps1 keeps a release's, for tools/crash_where.py.
+if(MSVC)
+    foreach(app TorchOfBuilding tob_app_linkcheck)
+        target_link_options(${app} PRIVATE $<$<CONFIG:Release>:/MAP>)
+    endforeach()
+elseif(UNIX)
+    target_link_libraries(tob_app_main PUBLIC ${CMAKE_DL_LIBS})
+endif()
 
 # Headless crafter check (not shipped): QT_QPA_PLATFORM=offscreen tob_craft_selftest <data dir> [area ...], one file per
 # area (craft_selftest.h)

@@ -15,6 +15,9 @@ if (Test-Path $out) { Remove-Item $out -Recurse -Force }
 New-Item -ItemType Directory -Force "$out\data\json", "$out\data\builds" | Out-Null
 
 Copy-Item "$root\build\msvc\app\Release\TorchOfBuilding.exe" $out
+# Where its functions are, to read this version's crash records with (tools\crash_where.py). Kept, not shipped.
+New-Item -ItemType Directory -Force "$root\dist\symbols" | Out-Null
+Copy-Item "$root\build\msvc\app\Release\TorchOfBuilding.map" "$root\dist\symbols\$name.map"
 # Game data (scrape failure logs are not needed) and the example build.
 Get-ChildItem "$root\data\json\*.json" | Where-Object { $_.Name -notlike "*_failures.json" } | Copy-Item -Destination "$out\data\json"
 Copy-Item "$root\data\json\lang" "$out\data\json" -Recurse   # the game's text in other languages (app\Lang.h)
