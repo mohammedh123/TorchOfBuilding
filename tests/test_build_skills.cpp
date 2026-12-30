@@ -5391,6 +5391,10 @@ TEST_CASE("Lich's Dirge counts the non-Exclusive supports; Thunderclap's and Wai
     const auto supports = {"Steamroll", "Willpower", "Berserking Blade: Rampage (Noble)"};   // two and an Exclusive one
     CHECK(run("Berserking Blade", {dirge}, supports, true) == Approx(run("Berserking Blade", {"+4% Aura Effect"}, supports, true)));
     CHECK(run("Berserking Blade", {dirge}, supports, true) > run("Berserking Blade", {}, supports, true));
+    // An Activation Medium is Exclusive too (owner, 2026-12-30).
+    nlohmann::json mediums = {{"skills", {{"main", "Berserking Blade"}, {"active", {{{"name", "Berserking Blade"}, {"supports", {{{"name", "Steamroll"}}}}},
+                                                                                    {{"name", "Timid"}, {"supports", {{{"name", "Activation Medium: Elite"}}, {{"name", "Extended Duration"}}}}}}}}}};
+    CHECK(loadBuild(gameData(), mediums).config.var("non-exclusive support skill equipped") == 2.0);
 
     const char* gain = "Gains 1 stack of Agility Blessing on hit";
     const char* speed = "+3% Cast Speed for each time Agility Blessing was consumed recently. Stacks up to 12 time(s)";
