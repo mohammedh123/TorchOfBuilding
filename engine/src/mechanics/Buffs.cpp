@@ -6,9 +6,11 @@
 #include "tob/Defence.h"
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <format>
 #include <map>
+#include <vector>
 
 namespace tob::calc {
 
@@ -591,19 +593,66 @@ void CalcContext::auraBuffStacks() {
 }
 
 // Mystic Spread (tlidb): "+14% additional Spell Damage for 8s, stacks up to 4 time(s)", each stack timed on its own;
-// the stacks multiply (owner, 2026-10-31: the buff's tooltip says "(multiplies)"): 1.14^stacks. Ishtar's Arcane Circle (Origin Tartarus) grants 1 per cast, plus a 50% chance
-// of 1 more per Spell Burst stack the follower consumes: the follower's Max Spell Burst decides the stacks held
-// (owner, 2026-10-28: +3 keeps the 4-stack max). ASSUMED: 1 + the follower's Max Spell Burst, since its 6 s
-// cooldown is shorter than the 8 s stacks and the 50% chances top them up. Config "mystic spread stacks" sets it.
+// the stacks multiply (owner, 2026-10-31: the buff's tooltip says "(multiplies)"): 1.14^stacks. Ishtar's Arcane Circle
+// (Origin Tartarus) grants 1 per cast. It has a cooldown, so it cannot Spell Burst itself (tlidb's Spell Burst hover): its
+// "50% chance ... for each stack of Spell Burst this unit consumes" is rolled on the bursts of the follower's other
+// skills (owner, 2026-12-30). So the stacks held are those gained in the last 8 s, up to the max: averaged over where the
+// circle's casts and the bursts fall in those 8 s, and over the rolls. It fits the two things known: a player's 5 to 6
+// stacks (2 Max Spell Burst, Cooldown Reduction, max 6: 5.3 here), and +3 keeping the 4-stack max (owner, 2026-10-28).
+// ASSUMED: the follower recharges in 2 s, as the player does, and bursts at once; you stay in the circle, always up; at
+// the max a new stack replaces the oldest. Config "mystic spread stacks" sets the stacks.
+namespace {
+constexpr double kMysticSpreadSeconds = 8.0, kMysticSpreadPerStack = 1.14, kArcaneCircleCooldown = 6.0;
+
+struct MysticStacks {
+    double held = 0.0, factor = 1.0;
+};
+
+MysticStacks mysticStacks(double max, double castEvery, int perBurst, double chance) {
+    // Uses `every` s apart in the 8 s: the whole number, or one more for the rest's share of the time.
+    const auto inWindow = [](double every) {
+        const double uses = kMysticSpreadSeconds / every, whole = std::floor(uses + 1e-9);
+        const double more = std::max(0.0, uses - whole);
+        return std::array<std::pair<int, double>, 2>{{{static_cast<int>(whole), 1.0 - more}, {static_cast<int>(whole) + 1, more}}};
+    };
+    MysticStacks out{0.0, 0.0};
+    for (const auto& [casts, castShare] : inWindow(castEvery))
+        for (const auto& [bursts, burstShare] : inWindow(kSpellBurstRechargeSeconds)) {
+            const int rolls = bursts * perBurst;
+            std::vector<double> gained(static_cast<std::size_t>(rolls) + 1, 0.0);   // the chance of each number of successes
+            gained[0] = 1.0;
+            for (int roll = 1; roll <= rolls; ++roll)
+                for (int k = roll; k >= 0; --k) {
+                    const auto at = static_cast<std::size_t>(k);
+                    gained[at] = gained[at] * (1.0 - chance) + (k > 0 ? gained[at - 1] * chance : 0.0);
+                }
+            for (int k = 0; k <= rolls; ++k) {
+                const double p = castShare * burstShare * gained[static_cast<std::size_t>(k)], stacks = std::min(max, static_cast<double>(casts + k));
+                out.held += p * stacks;
+                out.factor += p * std::pow(kMysticSpreadPerStack, stacks);
+            }
+        }
+    return out;
+}
+} // namespace
+
 void CalcContext::mysticSpread() {
-    if (flagSet("MysticSpread")) {
-        const double stacks = std::clamp(
-            cfg.varOr("mystic spread stacks", 1.0 + cfg.var("follower max spell burst").value_or(0.0)), 0.0, 4.0 + base("MaxMysticSpread"));
-        Mod m = builtin("Damage", ModType::Additional, (std::pow(1.14, stacks) - 1.0) * 100.0,
-                        std::format("Mystic Spread ({:.2f} stacks, multiplying)", stacks));
-        m.requiredTags = bit(SkillTag::Spell);
-        db.add(m);
+    if (!flagSet("MysticSpread")) return;
+    const double max = 4.0 + base("MaxMysticSpread");
+    MysticStacks stacks;
+    if (const auto set = cfg.var("mystic spread stacks")) {
+        stacks.held = std::clamp(*set, 0.0, max);
+        stacks.factor = std::pow(kMysticSpreadPerStack, stacks.held);
+    } else {
+        const bool bursts = cfg.varOr("follower spell burst", 1.0) > 0.0;   // it has a skill that can burst
+        const int perBurst = bursts ? static_cast<int>(std::clamp(cfg.varOr("follower max spell burst", 0.0), 0.0, 50.0)) : 0;
+        stacks = mysticStacks(max, std::max(0.1, cfg.varOr("follower arcane circle interval", kArcaneCircleCooldown)), perBurst,
+                              std::clamp(cfg.varOr("follower mystic spread chance", 0.5), 0.0, 1.0));
     }
+    Mod m = builtin("Damage", ModType::Additional, (stacks.factor - 1.0) * 100.0,
+                    std::format("Mystic Spread ({:.2f} stacks, multiplying)", stacks.held));
+    m.requiredTags = bit(SkillTag::Spell);
+    db.add(m);
 }
 
 // Terra (tlidb manual, owner 2026-10-28). One Terra at a time; a recast replaces it, so the player recasts as each

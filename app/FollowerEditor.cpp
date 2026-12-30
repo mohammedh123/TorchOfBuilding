@@ -549,6 +549,31 @@ FollowerEditor::Effects FollowerEditor::effects(const nlohmann::json& f, const n
     return out;
 }
 
+// What the follower's Mystic Spread stacks come from (Buffs.cpp mysticSpread): the seconds between its Arcane Circles, the
+// chance of a stack for each Spell Burst stack it consumes, and whether another of its skills can burst (tlidb's Spell
+// Burst: none with a cooldown, no Sentry, Channeled or Combo Skill). Null without an Arcane Circle.
+static nlohmann::json mysticSpread(const std::vector<FollowerEditor::Candidate>& lines, const nlohmann::json& skills) {
+    static const QRegularExpression grants(R"(^Grants 1 stack of Mystic Spread to allies when casting this skill\..*?(\d+(?:\.\d+)?)% chance)",
+                                           QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression more(R"(\+(\d+(?:\.\d+)?)% chance to gain 1 additional stack of Mystic Spread for each stack of Spell Burst consumed$)",
+                                         QRegularExpression::CaseInsensitiveOption);
+    double every = 0.0, chance = 0.0;
+    bool circle = false, bursts = false;
+    for (const auto& [skill, own] : linesBySkill(lines)) {
+        const nlohmann::json* c = card(skills, skill.toStdString());
+        if (!c) continue;
+        const double cooldown = cooldownSeconds(*c, own);
+        const bool barred = std::ranges::any_of(own, [](const QString& l) { return l.contains("cannot trigger Spell Burst"); });   // Burst Overload
+        if (!barred && cooldown <= 0.0 && hasTag(*c, "Spell") && !hasTag(*c, "Sentry") && !hasTag(*c, "Channeled") && !hasTag(*c, "Combo")) bursts = true;
+        for (const QString& l : own) {
+            if (const auto m = grants.match(l); m.hasMatch()) circle = true, every = cooldown, chance += m.captured(1).toDouble() / 100.0;
+            else if (const auto extra = more.match(l); extra.hasMatch()) chance += extra.captured(1).toDouble() / 100.0;
+        }
+    }
+    if (!circle || every <= 0.0) return nullptr;
+    return {{"every", every}, {"chance", std::min(chance, 1.0)}, {"bursts", bursts}};
+}
+
 void FollowerEditor::writeLines(nlohmann::json& build, const nlohmann::json& followers, const nlohmann::json& skills) {
     if (!build.contains("follower") || !build["follower"].is_object()) return;
     nlohmann::json& f = build["follower"];
@@ -570,6 +595,8 @@ void FollowerEditor::writeLines(nlohmann::json& build, const nlohmann::json& fol
             if (const auto m = maxBurst.match(c.text); m.hasMatch()) burst += m.captured(1).toInt();
         if (burst > 0) f["max_spell_burst"] = burst;
         else f.erase("max_spell_burst");
+        if (nlohmann::json circle = mysticSpread(candidates(f, followers, skills), skills); circle.is_object()) f["mystic_spread"] = std::move(circle);
+        else f.erase("mystic_spread");
         if (const double wilt = wiltStacks(f, followers, skills); wilt > 0.0) f["wilt_stacks"] = wilt;
         else f.erase("wilt_stacks");
         const SlashCounts slash = slashCounts(f, followers, skills);

@@ -225,16 +225,33 @@ TEST_CASE("Gear-triggered curses, Grudge's Paralysis, Mystic Spread and the Sage
     CHECK(skillWith("Test Bolt", {grudge}, {{"paralysis after curse", 1.0}}).hitDps == Approx(bolt * 1.15));
     CHECK(skillWith("Test Bolt", {grudge}, {{"paralysis after curse", 0.5}}).hitDps == Approx(bolt * 1.075));
     CHECK(skillWith("Test Bolt", {}, {{"paralysis after curse", 1.0}}).hitDps == Approx(bolt));
-    // Mystic Spread: +14% additional Spell Damage per stack, multiplying (owner, 2026-10-31: its tooltip says so), 1 + the
-    // follower's Max Spell Burst held (owner: +3 keeps the 4-stack max; the app writes it as "follower max spell burst"),
-    // the Config sets them.
+    // Mystic Spread: +14% additional Spell Damage per stack, multiplying (owner, 2026-10-31: its tooltip says so). The
+    // stacks held are those of the last 8 s: 1 per Arcane Circle, and 50% for each Spell Burst stack the follower's other
+    // skills consume, a burst every 2 s (owner, 2026-12-30); the Config sets them.
     const char* mystic = "Grants 1 stack of Mystic Spread to allies when casting this skill. There is a 50% chance for allies "
                          "within this skill's area to gain 1 additional stack of Mystic Spread for each stack of Spell Burst "
                          "this unit consume";
-    CHECK(skillWith("Test Bolt", {mystic}).hitDps == Approx(bolt * 1.14));
-    CHECK(skillWith("Test Bolt", {mystic}, {{"follower max spell burst", 1.0}}).hitDps == Approx(bolt * 1.14 * 1.14));
-    CHECK(skillWith("Test Bolt", {mystic}, {{"follower max spell burst", 3.0}}).hitDps == Approx(bolt * std::pow(1.14, 4)));
-    CHECK(skillWith("Test Bolt", {mystic}, {{"follower max spell burst", 5.0}}).hitDps == Approx(bolt * std::pow(1.14, 4)));
+    const auto spread = [&](nlohmann::json vars, const char* extra = "+0% damage") {
+        return skillWith("Test Bolt", {mystic, extra}, vars).hitDps / bolt;
+    };
+    // No burst: a circle every 6 s is 1 stack, or 2 for a third of the time.
+    const double alone = (2.0 * 1.14 + 1.14 * 1.14) / 3.0;
+    CHECK(spread(nlohmann::json::object()) == Approx(alone));
+    CHECK(spread({{"follower max spell burst", 3.0}, {"follower spell burst", 0.0}}) == Approx(alone));
+    // 1 Max Spell Burst: 4 bursts in 8 s, each a 50% chance: 0 to 4 stacks (1, 4, 6, 4, 1 of 16) on top, 4 at most.
+    const auto with = [](int circles) {
+        double sum = 0.0;
+        for (const auto& [k, ways] : {std::pair{0, 1}, {1, 4}, {2, 6}, {3, 4}, {4, 1}}) sum += ways / 16.0 * std::pow(1.14, std::min(4, circles + k));
+        return sum;
+    };
+    CHECK(spread({{"follower max spell burst", 1.0}}) == Approx((2.0 * with(1) + with(2)) / 3.0));
+    // Owner, 2026-10-28: +3 keeps the 4-stack max.
+    CHECK(spread({{"follower max spell burst", 3.0}}) == Approx(std::pow(1.14, 4)).epsilon(0.01));
+    CHECK(spread({{"follower max spell burst", 5.0}}) == Approx(std::pow(1.14, 4)).epsilon(0.001));
+    // A player's follower (2026-12-30): 2 Max Spell Burst, Cooldown Reduction, max 6, seen at 5 to 6 stacks.
+    const double seen = spread({{"follower max spell burst", 2.0}, {"follower arcane circle interval", 6.0 / 1.3}}, "Spell Overflow : +2 Max Mystic Spread");
+    CHECK(seen > std::pow(1.14, 5));
+    CHECK(seen < std::pow(1.14, 6));
     CHECK(skillWith("Test Bolt", {mystic}, {{"mystic spread stacks", 2.0}}).hitDps == Approx(bolt * 1.14 * 1.14));
     CHECK(skillWith("Test Strike", {mystic}).hitDps == Approx(skillWith("Test Strike", {}).hitDps));
     // The follower's Spell Aggression reaches you.

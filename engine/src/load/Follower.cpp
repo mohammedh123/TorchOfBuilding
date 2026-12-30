@@ -75,6 +75,12 @@ void LoadContext::followerLines() {
         if (f.contains("wilt_stacks")) b.config.vars.try_emplace("follower wilt stacks", f["wilt_stacks"].get<double>());
         if (f.contains("max_spell_burst") && !b.config.var("follower max spell burst"))
             b.config.vars["follower max spell burst"] = f["max_spell_burst"].get<double>();
+        // What its Mystic Spread stacks come from (its editor; Buffs.cpp mysticSpread).
+        if (const auto circle = f.find("mystic_spread"); circle != f.end() && circle->is_object()) {
+            b.config.vars.try_emplace("follower arcane circle interval", circle->value("every", 6.0));
+            b.config.vars.try_emplace("follower mystic spread chance", circle->value("chance", 0.5));
+            b.config.vars.try_emplace("follower spell burst", circle->value("bursts", true) ? 1.0 : 0.0);
+        }
         for (const auto& a : arr(f, "ailments")) b.externalAilments.push_back(a.get<std::string>());
     }
 }

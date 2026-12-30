@@ -714,6 +714,23 @@ void checkPactspirits(const Selftest& self) {
     }
 }
 
+// What the Follower tab writes for the Mystic Spread stacks (owner, 2026-12-30).
+void checkMysticSpread(const CraftData& data, const tob::GameData& game) {
+    const auto written = [&](const char* second, nlohmann::json supports, nlohmann::json others = nlohmann::json::array()) {
+        nlohmann::json b = {{"follower", {{"letter", {{"title", "Ishtar Chant of Conquest"}, {"rarity", "ULT"}, {"slots", 2}}},
+                                          {"innate", {{"name", second}, {"supports", std::move(others)}}},
+                                          {"skills", {{{"name", "Origin Tartarus: Arcane Circle III"}, {"supports", std::move(supports)}}}}}}};
+        FollowerEditor::writeLines(b, data.followers, game.skills);
+        return b["follower"].value("mystic_spread", nlohmann::json::object());
+    };
+    const nlohmann::json meteor = written("Tartarus: Blazing Meteor III", {"Cooldown Reduction", "Transmutation"});
+    check(std::abs(meteor.value("every", 0.0) - 6.0 / 1.3) < 1e-9 && std::abs(meteor.value("chance", 0.0) - 0.8) < 1e-9 && meteor.value("bursts", false),
+          "Mystic Spread: the circle's cooldown, Spell Expansion's chance, and Blazing Meteor bursts");
+    check(!written("Tartarus: Lightning Storm III", nlohmann::json::array()).value("bursts", true), "a follower skill with a cooldown does not Spell Burst");
+    check(!written("Tartarus: Blazing Meteor III", nlohmann::json::array(), {"Burst Overload"}).value("bursts", true),
+          "nor one with Burst Overload");
+}
+
 // Follower: older files keep their player lines; a letter brings its own lines, the innate skill and Origin
 // skills; lines are ticked by the allies / enemy-debuff rule and can be overridden.
 void checkFollowerTab(const Selftest& self) {
@@ -1004,6 +1021,7 @@ void checkFateSpots(const CraftData& data, const nlohmann::json& youga) {
 } // namespace
 
 void selftestPacts(const Selftest& self) {
+    checkMysticSpread(self.data, self.game);
     checkPactGives(self.data);
     const nlohmann::json youga = readJson(self.dataDir / "builds" / "youga_ultimate_one.json");
     checkPactspirits(self);

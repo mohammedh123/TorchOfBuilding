@@ -58,6 +58,11 @@
    "title": "Ishtar Chant of Conquest"
   },
   "max_spell_burst": 2,
+  "mystic_spread": {
+   "bursts": true,
+   "chance": 0.5,
+   "every": 4.615384615384615
+  },
   "name": "Ishtar Chant of Conquest",
   "player_lines": [
    "The Follower and allies have Spell Aggression",
