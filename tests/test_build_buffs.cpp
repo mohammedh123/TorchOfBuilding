@@ -2631,6 +2631,29 @@ TEST_CASE("Miraculous Gain's Empower or Defensive pick draws from every such car
     CHECK(calculateMainSkillDps(with).dps > calculateMainSkillDps(build(false)).dps);
 }
 
+TEST_CASE("Your own Empower works beside Miraculous Gain, whose pick of the same one adds nothing while yours is up (owner, 2026-12-30)") {
+    // Lines of a skill's buff, from yours and from a pick: Ice Bond kept up all the time, then another Empower.
+    auto adds = [](const char* own, const std::string& source) {
+        nlohmann::json b = {{"skills", {{"main", "Fire Burst"}, {"active", {{{"name", "Fire Burst"}}}}}},
+                            {"extra_lines", {"Triggers Miraculous Gain when casting an Elixir Skill"}},
+                            {"config", {{"vars", {{"elixir skills cast recently", 4}}}}}};
+        if (own) b["skills"]["active"].push_back({{"name", own}});
+        double total = 0.0;
+        const BuildState state = loadBuild(gameData(), b);   // held: a range over a temporary's mods would dangle
+        for (const Mod& m : state.mods.mods())
+            if (m.source == source) total += std::abs(m.value);
+        return total;
+    };
+    const double picked = adds(nullptr, "Miraculous Gain: Ice Bond");
+    CHECK(picked > 0.0);
+    CHECK(adds("Ice Bond", "Empower: Ice Bond") > 0.0);
+    CHECK(adds("Ice Bond", "Miraculous Gain: Ice Bond") == Approx(0.0).margin(1e-9));
+    CHECK(adds("Aim", "Miraculous Gain: Ice Bond") == Approx(picked));
+    // Aim is up part of the time: its pick counts for the rest.
+    CHECK(adds("Aim", "Miraculous Gain: Aim") > 0.0);
+    CHECK(adds("Aim", "Miraculous Gain: Aim") < adds(nullptr, "Miraculous Gain: Aim"));
+}
+
 TEST_CASE("Repentance at its max, Profane up, Upheaval on the Embers' explosions (FUNKIE's Hammer of Ash)") {
     // tlidb hovers: Repentance +4% additional Erosion Damage (multiplies) a stack, 4 + Max Repentance Stacks; Profane +7%
     // additional Erosion Damage and Deterioration Duration. ASSUMED: Repentance at max while Blessings are gained, Profane
