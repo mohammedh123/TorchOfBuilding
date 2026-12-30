@@ -8034,6 +8034,14 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <source>Spell Tangles cast every %1 whole frames (1/30 s): %2 casts a second at %3 Cast Speed; next breakpoint %4 (%5 more Cast Speed)</source>
         <translation type="unfinished">Сплетения применяют навык каждые %1 целых кадров (1/30 с): %2 применений в секунду при скорости применения %3; следующий порог %4 (нужно ещё %5 скорости применения)</translation>
     </message>
+    <message>
+        <source>Heat Up from your shots: %1 stacks, %2 of the time in Burning Red</source>
+        <translation type="unfinished">Разогрев от ваших выстрелов: слоёв %1, %2 времени в Красном калении</translation>
+    </message>
+    <message>
+        <source>Heat Up from your shots: %1 stacks, %2 of the time Blank Firing</source>
+        <translation type="unfinished">Разогрев от ваших выстрелов: слоёв %1, %2 времени — холостая стрельба</translation>
+    </message>
 </context>
 <context>
     <name>Feedback</name>

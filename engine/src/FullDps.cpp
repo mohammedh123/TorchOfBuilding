@@ -112,21 +112,32 @@ std::map<std::string, double> sharedRealm(const nlohmann::json& build, const Ful
 // Event Activation Media with Full DPS (owner, 2026-11-22): the buffs and curses they cast are shared, so every part's
 // events count. A part whose own events left one short is worked out again with the pooled rate (Config
 // "medium events per second: <Medium>"). A part only a trigger casts is worked out again with Realm of Mercury's
-// uptime from the others (sharedRealm). The parts worked out again run side by side.
-void pooledMediumEvents(const GameData& data, const nlohmann::json& build, FullDpsResult& out) {
+// uptime from the others (sharedRealm). A part that fires no ammo is worked out again with the Heat Up of the shots
+// (Magazine.cpp; the main skill's, else the first part's that has one). The parts worked out again run side by side.
+// `loaded`: each part's build as it was loaded.
+void pooledMediumEvents(const GameData& data, const nlohmann::json& build, const std::vector<std::optional<BuildState>>& loaded, FullDpsResult& out) {
+    const auto shots = std::ranges::find_if(out.parts, [](const FullDpsPart& p) { return !p.result.heatUpVars.empty(); });
+    const std::map<std::string, double> heat = shots == out.parts.end() ? std::map<std::string, double>{} : shots->result.heatUpVars;
+    auto takesHeat = [&](const FullDpsPart& p) {
+        const std::optional<BuildState>& state = loaded[static_cast<std::size_t>(&p - out.parts.data())];
+        if (heat.empty() || !state || (state->main.tags & bit(SkillTag::Projectile))) return false;
+        const EvalContext ctx{state->main.tags, 0, &state->config, state->main.name, nullptr};
+        return std::ranges::any_of(state->mods.mods(), [&](const Mod& m) { return m.effectStat == "HeatUpEffect" && state->mods.applies(m, ctx); });
+    };
     const std::map<std::string, double> realm = out.parts.size() < 2 ? std::map<std::string, double>{} : sharedRealm(build, out);
     auto takesRealm = [&](const FullDpsPart& p) { return !realm.empty() && p.result.realmByTrigger && p.result.mercuryPtsMax > 0.0; };
     const bool short_ = std::ranges::any_of(out.parts, [](const auto& p) { return p.result.mediumEventsShort; });
-    if (out.parts.size() < 2 || (!short_ && std::ranges::none_of(out.parts, takesRealm))) return;
+    if (out.parts.size() < 2 || (!short_ && std::ranges::none_of(out.parts, takesRealm) && std::ranges::none_of(out.parts, takesHeat))) return;
     std::map<std::string, double> pooled;
     if (short_)
         for (const auto& p : out.parts)
             for (const auto& [medium, rate] : p.result.mediumEventRates) pooled[kMediumEventsVar + medium] += rate;
     std::vector<std::function<void()>> jobs;
     for (auto& p : out.parts) {
-        if (!p.result.mediumEventsShort && !takesRealm(p)) continue;
+        if (!p.result.mediumEventsShort && !takesRealm(p) && !takesHeat(p)) continue;
         std::map<std::string, double> vars = p.result.mediumEventsShort ? pooled : std::map<std::string, double>{};
         if (takesRealm(p)) vars.insert(realm.begin(), realm.end());
+        if (takesHeat(p)) vars.insert(heat.begin(), heat.end());
         jobs.push_back([&data, &build, &p, vars = std::move(vars)] {
             p.result = partAgain(data, build, p.skill, vars);
             p.dps = p.result.dps;
@@ -278,7 +289,7 @@ FullDpsResult fullDps(const GameData& data, const nlohmann::json& file, const Sk
     sideBySide(jobs);
     if (noMain && *noMain) return out;
     for (FullDpsPart& p : out.parts) out.dps += p.dps = p.result.dps;
-    pooledMediumEvents(data, build, out);
+    pooledMediumEvents(data, build, loaded, out);
     rotationShares(data, build, loaded, out);
     return out;
 }

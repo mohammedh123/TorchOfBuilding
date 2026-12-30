@@ -7,6 +7,47 @@
 
 namespace tob::calc {
 
+namespace {
+
+// Heat Up's cycle as vars: the max stacks, the share of the time it is held at them, and the share held in the hot part
+// (Burning Red, or Blank Firing); the rest of the time there are none.
+constexpr const char* kHeatMost = "heat up cycle: max stacks";
+constexpr const char* kHeatAtMost = "heat up cycle: share at max";
+constexpr const char* kHeatHot = "heat up cycle: share hot";
+constexpr const char* kHeatRed = "heat up cycle: hot is burning red";
+
+// The skill with `stacks` of Heat Up.
+SkillDpsResult atHeat(const BuildState& build, double stacks, bool blank, bool red) {
+    BuildState state = build;
+    for (const Mod& m : build.mods.mods())
+        if (m.effectStat == "HeatUpEffect" && m.per) state.config.vars[m.per->var] = stacks;
+    state.config.flags["blank firing"] = blank;
+    state.config.flags["burning red"] = red;
+    return calculateFiring(state);
+}
+
+// A skill that fires no ammo beside one that does (a player's report, 2026-12-30: Swift Shadow Raid beside Chromatic Shot):
+// Heat Up is yours, so Eternal Flames' Attack and Cast Speed is its too, averaged over the shots' cycle. fullDps gives the
+// cycle; `r` is the skill without one.
+SkillDpsResult heatUpFromShots(const BuildState& build, SkillDpsResult r) {
+    const auto most = build.config.var(kHeatMost);
+    if (!most) return r;
+    const double atMost = build.config.varOr(kHeatAtMost, 0.0), hot = build.config.varOr(kHeatHot, 0.0);
+    const bool red = build.config.varOr(kHeatRed, 0.0) > 0.0;
+    const SkillDpsResult full = atHeat(build, *most, false, false), hotPass = atHeat(build, *most, true, red);
+    SkillDpsResult out = mixResults({{std::max(0.0, 1.0 - atMost - hot), 1.0, &r}, {atMost, 1.0, &full}, {hot, 1.0, &hotPass}});
+    if (hot > 0.5) {   // the state it is in most, as for the shots
+        out.sheet = hotPass.sheet;
+        out.sheetRanges = hotPass.sheetRanges;
+        out.breakdown = hotPass.breakdown;
+    }
+    out.breakdown.add("Speed", std::format("Heat Up from your shots: {:g} stacks, {:.1f}% of the time {}", *most, hot * 100.0,
+                                           red ? "in Burning Red" : "Blank Firing"));
+    return out;
+}
+
+} // namespace
+
 // Divineshot's magazine (owner, 2026-11-08; docs/review/divineshot-questions.md 1-5). With "Projectile Skills consume
 // ammo", every Projectile Skill use takes one ammo, the main skill's and those triggered (Spell Burst casts too). No
 // reload is clicked early: the magazine (C, its "initial magazine capacity" lines, plus Zealot of War's 3 for each
@@ -48,7 +89,7 @@ namespace tob::calc {
 // blend of the 0 and C stack passes by its stacks (damage and time a shot are near linear in the stacks).
 SkillDpsResult calculateMagazine(const BuildState& build) {
     SkillDpsResult r = calculateFiring(build);
-    if (!(build.main.tags & bit(SkillTag::Projectile))) return r;
+    if (!(build.main.tags & bit(SkillTag::Projectile))) return heatUpFromShots(build, std::move(r));
     const ModDB& db = build.mods;
     const EvalContext ctx{build.main.tags, 0, &build.config, build.main.name, nullptr};
     if (!db.flag("ConsumesAmmo", ctx)) return r;
@@ -78,16 +119,7 @@ SkillDpsResult calculateMagazine(const BuildState& build) {
     auto usesOf = [](const SkillDpsResult& x) { return x.actionsPerSecond > 0.0 ? x.actionsPerSecond : x.castsPerSecond; };
     if (db.flag("HeatUpGain", ctx)) {
         constexpr double kBurningRedSeconds = 10.0;
-        std::set<std::string> stackVars;
-        for (const Mod& m : db.mods())
-            if (m.effectStat == "HeatUpEffect" && m.per) stackVars.insert(m.per->var);
-        auto pass = [&](double stacks, bool blank, bool red) {
-            BuildState state = build;
-            for (const std::string& v : stackVars) state.config.vars[v] = stacks;
-            state.config.flags["blank firing"] = blank;
-            state.config.flags["burning red"] = red;
-            return calculateFiring(state);
-        };
+        auto pass = [&](double stacks, bool blank, bool red) { return atHeat(build, stacks, blank, red); };
         const double most = std::max(1.0, std::floor(capacity + 1e-9));
         const bool blank = db.flag("BlankFiring", ctx);
         if (blank && (db.flag("HeatUpStartsMax", ctx) || db.flag("OverheatedNoReload", ctx))) {
@@ -95,6 +127,7 @@ SkillDpsResult calculateMagazine(const BuildState& build) {
             traitStat(out, "Magazine size", std::format("{:g} ammo", capacity));
             traitStat(out, "Heat Up stacks", std::format("{:g}", most));
             traitStat(out, "Blank Firing uptime", "100%");
+            out.heatUpVars = {{kHeatMost, most}, {kHeatHot, 1.0}};
             out.breakdown.add("Speed", std::format("Heat Up (Ceasefire): {:g} stacks, Blank Firing all the time (no ammo bonuses)", most));
             return out;
         }
@@ -116,6 +149,7 @@ SkillDpsResult calculateMagazine(const BuildState& build) {
             out.sheetRanges = hotPass.sheetRanges;
             out.breakdown = hotPass.breakdown;
         }
+        out.heatUpVars = {{kHeatMost, most}, {kHeatAtMost, atC / cycle}, {kHeatHot, hot / cycle}, {kHeatRed, red ? 1.0 : 0.0}};
         magazineStats(out);
         traitStat(out, "Max Heat Up stacks", std::format("{:g}", most), {{"Built up in", traitSeconds(at0 + atC)}});
         if (hot > 0.0) {

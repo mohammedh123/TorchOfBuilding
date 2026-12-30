@@ -311,6 +311,8 @@ const char* const kBuffs[] = {   // buffs
 
 const char* const kMagazine[] = {   // magazine
     QT_TRANSLATE_NOOP("EngineWords", "%1 (%2): %3 stacks, Blank Firing all the time (no ammo bonuses)"),
+    QT_TRANSLATE_NOOP("EngineWords", "Heat Up from your shots: %1 stacks, %2 of the time in Burning Red"),
+    QT_TRANSLATE_NOOP("EngineWords", "Heat Up from your shots: %1 stacks, %2 of the time Blank Firing"),
     QT_TRANSLATE_NOOP("EngineWords", "Calcs show the skill at %1 Heat Up stacks, as it is most of the time"),
     QT_TRANSLATE_NOOP("EngineWords", "Heat Up: %1 shots build %2 stacks in %3 s, then Burning Red (Blank Firing, +100% Heat Up Effect) %4 s, %5 s reload (drops the stacks); Burning Red up %6 of the time"),
     QT_TRANSLATE_NOOP("EngineWords", "Heat Up: %1 shots build %2 stacks in %3 s, then Blank Firing at max stacks until Overheated forces a reload, %4 s, %5 s reload (drops the stacks); Blank Firing %6 of the time"),

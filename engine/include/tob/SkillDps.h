@@ -269,6 +269,9 @@ struct SkillDpsResult : OwnDefences {
     // only): the larger of the increased Attack and Cast Speed (%), the increased Projectile Speed (%), and what
     // multiplies Magic Shot's duration.
     double ammoSpeedBonus = 0.0, ammoProjectileSpeed = 0.0, magicShotDuration = 1.0;
+    // The Heat Up cycle this skill's shots keep up, as Config vars for your skills that fire no ammo (Magazine.cpp
+    // heatUpFromShots); empty without one.
+    std::map<std::string, double> heatUpVars;
     double hitsPerCast = 0.0;       // after shotgun falloff
     double tangles = 1.0;
     double projectiles = 1.0;       // whole projectiles per cast or attack

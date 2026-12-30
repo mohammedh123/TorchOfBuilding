@@ -8034,6 +8034,14 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <source>Spell Tangles cast every %1 whole frames (1/30 s): %2 casts a second at %3 Cast Speed; next breakpoint %4 (%5 more Cast Speed)</source>
         <translation type="unfinished">法术纠缠每 %1 整帧（1/30 秒）施放一次：%3 施法速度下每秒施放 %2 次；下一档位 %4（还需 %5 施法速度）</translation>
     </message>
+    <message>
+        <source>Heat Up from your shots: %1 stacks, %2 of the time in Burning Red</source>
+        <translation type="unfinished">来自你的射击的升温：%1 层，%2 的时间处于红温</translation>
+    </message>
+    <message>
+        <source>Heat Up from your shots: %1 stacks, %2 of the time Blank Firing</source>
+        <translation type="unfinished">来自你的射击的升温：%1 层，%2 的时间处于空弹射击</translation>
+    </message>
 </context>
 <context>
     <name>Feedback</name>
