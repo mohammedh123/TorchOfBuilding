@@ -210,11 +210,20 @@ void checkCaptured(Run& run) {
             if (dynamic_cast<ItemCardPopup*>(w) && w->isVisible()) card = w;
         if (card) {
             ++cards;
+            // The card's DPS comes a moment later from a worker thread, and the window's copy one step after it.
+            const auto same = [&] {
+                const QRect in = QRect(run.w.mapFromGlobal(card->mapToGlobal(QPoint(8, 8))), card->size() - QSize(16, 16)).intersected(run.w.rect());
+                const QRect own(card->mapFromGlobal(run.w.mapToGlobal(in.topLeft())), in.size());
+                return run.w.grab(in).toImage().convertToFormat(QImage::Format_RGB32) == card->grab().copy(own).toImage().convertToFormat(QImage::Format_RGB32);
+            };
+            bool caughtUp = same();
+            for (int tries = 0; !caughtUp && tries < 50; ++tries) {
+                wait(20);
+                caughtUp = same();
+            }
+            right += caughtUp;
             all += capturecopies::lastMs();
             most = std::max(most, capturecopies::lastMs());
-            const QRect in = QRect(run.w.mapFromGlobal(card->mapToGlobal(QPoint(8, 8))), card->size() - QSize(16, 16)).intersected(run.w.rect());
-            const QRect own(card->mapFromGlobal(run.w.mapToGlobal(in.topLeft())), in.size());
-            right += run.w.grab(in).toImage().convertToFormat(QImage::Format_RGB32) == card->grab().copy(own).toImage().convertToFormat(QImage::Format_RGB32);
             if (const QString dir = qEnvironmentVariable("TOB_KEYWORD_SHOT"); !dir.isEmpty() && cards == 1) run.w.grab().save(QDir(dir).filePath("captured.png"));
         }
         emit tile->left();

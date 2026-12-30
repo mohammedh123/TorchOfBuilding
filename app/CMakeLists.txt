@@ -98,6 +98,8 @@ add_library(tob_app_ui STATIC
     SkillBoard.cpp
     SkillCard.h
     SkillCard.cpp
+    DpsRank.h
+    DpsRank.cpp
     SkillPicker.h
     SkillPicker.cpp
     GameImages.h

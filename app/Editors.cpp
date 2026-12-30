@@ -3575,27 +3575,8 @@ SkillCard::Roll supportRollOf(const nlohmann::json& skillData, const nlohmann::j
 
 // ---- Pickers (owner, 2026-11-02: in place of the dropdowns, as the game's skill shop) ----
 
-namespace {
-// A build's DPS; NaN when it cannot be worked out (an error would end the worker thread).
-double dpsOrNaN(const std::function<double(const nlohmann::json&)>& dps, const nlohmann::json& build) {
-    try {
-        return dps(build);
-    } catch (...) {
-        return std::numeric_limits<double>::quiet_NaN();
-    }
-}
-
-// Runs `work` for 0 to count - 1 on worker threads, no new one once `cancel` is set.
-void onWorkers(std::size_t count, const std::atomic<bool>& cancel, const std::function<void(std::size_t)>& work) {
-    const unsigned workers = std::max(1u, std::min<unsigned>(std::thread::hardware_concurrency(), 16u));
-    std::vector<std::future<void>> jobs;
-    for (unsigned w = 0; w < workers; ++w)
-        jobs.push_back(std::async(std::launch::async, [&, w] {
-            for (std::size_t i = w; i < count && !cancel; i += workers) work(i);
-        }));
-    for (auto& j : jobs) j.get();
-}
-} // namespace
+using dpsrank::dpsOrNaN;
+using dpsrank::onWorkers;
 
 std::unique_ptr<SkillPicker> SkillsEditor::skillPicker(const std::string& kind, int index) {
     QStringList names = kind == "active" ? activeNames_ : passiveNames_;

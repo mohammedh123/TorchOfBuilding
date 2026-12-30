@@ -21,6 +21,7 @@
 #include <QMouseEvent>
 #include <QPushButton>
 #include <QScrollArea>
+#include <QSet>
 #include <QTabBar>
 
 #include <cmath>
@@ -313,6 +314,149 @@ void checkPactHoverCards(const tob::GameData& game, const CraftData& data, const
           "Pactspirit hover cards (board, level, inventory) show at once; their DPS lines come once worked out");
     if (card) card->hide();
     page.hide();
+}
+
+// The inventories' DPS changes beside the names (a player's request, 2026-12-30): the hovers' own numbers, best first, with
+// those that change nothing in the inventory's order; another slot or another build brings its own.
+void checkPactListDps(const tob::GameData& game, const CraftData& data, const nlohmann::json& youga) {
+    using Part = PactEditor::Part;
+    constexpr int kChange = Qt::UserRole + 10;   // PactEditor.cpp, TileRole
+    nlohmann::json b = pactHoverBuild(youga);
+    PactEditor page(data.pactspirits, data.fates);
+    page.setBuild(&b);
+    page.resize(1500, 900);
+    auto* fates = page.findChild<QListWidget*>("fateInventory");
+    auto* pacts = page.findChild<QListWidget*>("pactInventory");
+    auto names = [](const QListWidget* list) {
+        QStringList out;
+        for (int i = 0; i < list->count(); ++i) out << list->item(i)->data(Qt::UserRole).toString();
+        return out;
+    };
+    auto texts = [](const QListWidget* list) {
+        QStringList out;
+        for (int i = 0; i < list->count(); ++i) out << list->item(i)->data(kChange).toString();
+        return out;
+    };
+    // No DPS function, then one that gives none: the list as it always was.
+    page.select({1, Part::Node, 0});
+    page.show();
+    page.waitForRanks();
+    const QStringList plain = names(fates);
+    const int plainHeight = fates->gridSize().height();
+    page.setDpsFunction([](const nlohmann::json&) { return 0.0; });
+    page.waitForRanks();
+    check(names(fates) == plain && texts(fates).join("").isEmpty() && fates->gridSize().height() == plainHeight,
+          "with no DPS to compare the Fate inventory stays as it was");
+    page.setDpsFunction([&game](const nlohmann::json& build) { return tob::buildDps(game, build); });
+    // Each place: its list's order and numbers against the hovers', worked out one by one.
+    auto good = [&](const PactEditor::Pick& pick, QListWidget* list, const QStringList& before, const char* what) {
+        page.select(pick);
+        QElapsedTimer clock;
+        clock.start();
+        page.waitForRanks();
+        const qint64 ms = clock.elapsed();
+        const QStringList now = names(list), change = texts(list);
+        int same = 0, gains = 0, none = 0, losses = 0, blank = 0;
+        bool order = true;
+        double last = 1e300;
+        QString lastName;
+        for (int i = 0; i < now.size(); ++i) {
+            const QString hover = list == pacts ? page.pactDpsText(now[i]) : page.fateDpsText(now[i]);
+            const bool zero = change[i] == QString::fromUtf8("±0%");
+            same += change[i].isEmpty() ? hover.isEmpty()
+                    : zero              ? hover.contains("+0.00%") || hover.contains("-0.00%")
+                                        : hover.contains(" " + change[i] + " DPS");
+            const double value = QString(change[i]).remove('%').remove(QString::fromUtf8("±")).toDouble();   // the one there: 0
+            order = order && (value < last || (value == last && (value != 0.0 || before.indexOf(lastName) < before.indexOf(now[i]))));
+            last = value;
+            lastName = now[i];
+            blank += change[i].isEmpty();
+            ++(value > 0 ? gains : value < 0 ? losses : none);
+        }
+        std::printf("    pact list %s: %d entries in %lld ms, best %s %s | %d gain, %d none, %d lose\n", what, int(now.size()),
+                    static_cast<long long>(ms), qPrintable(now.value(0)), qPrintable(change.value(0)), gains, none, losses);
+        check(same == now.size() && QSet<QString>(now.begin(), now.end()) == QSet<QString>(before.begin(), before.end()) && blank <= 1,
+              std::string("the inventory's DPS changes are the hovers' (") + what + ")");
+        check(order && gains + none > 0, std::string("the inventory lists the best DPS first, no change in its own order (") + what + ")");
+        return change;
+    };
+    const QStringList first = good({1, Part::Node, 0}, fates, plain, "Micro slot with a Fate");
+    const QStringList firstOrder = names(fates);
+    check(texts(fates)[firstOrder.indexOf("Micro Fate: Critical Strike Damage")].isEmpty() && fates->selectedItems().size() == 1 &&
+              fates->selectedItems()[0]->data(Qt::UserRole).toString() == "Micro Fate: Critical Strike Damage",
+          "the Fate in the slot has no number and stays marked");
+    // The search and the hidden tiles hold through a sort.
+    page.findChild<QLineEdit*>("fateSearch")->setText("critical");
+    QStringList seen;
+    for (int i = 0; i < fates->count(); ++i)
+        if (!fates->item(i)->isHidden()) seen << fates->item(i)->data(Qt::UserRole).toString();
+    good({1, Part::Node, 2}, fates, plain, "empty Micro slot");
+    QStringList after;
+    for (int i = 0; i < fates->count(); ++i)
+        if (!fates->item(i)->isHidden()) after << fates->item(i)->data(Qt::UserRole).toString();
+    seen.sort();
+    after.sort();
+    check(!seen.isEmpty() && seen == after && seen.size() < plain.size(), "the search holds as the inventory is sorted again");
+    page.findChild<QLineEdit*>("fateSearch")->clear();
+    check(texts(fates) != first, "another slot brings its own numbers");
+    // Back on the first slot its numbers show at once.
+    page.select({1, Part::Node, 0});
+    check(!page.ranksPending() && texts(fates) == first && names(fates) == firstOrder, "a slot seen before shows its numbers at once");
+    // Medium Fates' own order: before there is a DPS to sort them by.
+    PactEditor other(data.pactspirits, data.fates);
+    nlohmann::json copy = b;
+    other.setBuild(&copy);
+    other.select({1, Part::Node, 6});
+    good({1, Part::Node, 6}, fates, names(other.findChild<QListWidget*>("fateInventory")), "Medium slot");
+    const QStringList pactsBefore = names(other.findChild<QListWidget*>("pactInventory"));
+    good({1, Part::Portrait, 0}, pacts, pactsBefore, "Pactspirits");
+    // The best one clicked goes in the slot; the numbers follow the build, from this tab or another.
+    page.select({1, Part::Node, 0});
+    page.waitForRanks();
+    const QString best = names(fates)[0];
+    emit fates->itemClicked(fates->item(0));
+    check(b["pactspirits"][1]["fates"]["0"]["name"] == best.toStdString() && page.ranksPending(),
+          "a click on the best Fate puts it in the slot, and the numbers are worked out again");
+    good({1, Part::Node, 0}, fates, plain, "after the click");
+    const QStringList then = texts(fates);
+    b["pactspirits"][2] = {{"name", ""}, {"kind", "custom"}, {"lines", nlohmann::json::array()}};
+    page.buildChanged();
+    const bool asked = page.ranksPending();
+    good({1, Part::Node, 0}, fates, plain, "after another tab's edit");
+    check(asked && texts(fates) != then, "an edit elsewhere brings the numbers of the new build");
+    page.hide();
+    check(!page.ranksPending(), "with the tab closed nothing is worked out");
+    if (const char* files = env("TOB_PACT_LIST_TIME"))   // optional: other builds' times, their paths with ; between
+        for (const QString& file : QString(files).split(';')) {
+            nlohmann::json slow = readJson(std::filesystem::path(file.toStdWString()));
+            PactEditor tab(data.pactspirits, data.fates);
+            tab.setDpsFunction([&game](const nlohmann::json& build) { return tob::buildDps(game, build); });
+            tab.setBuild(&slow);
+            tab.show();
+            for (const auto& pick : {PactEditor::Pick{0, Part::Portrait, 0}, {0, Part::Node, 0}, {0, Part::Node, 6}}) {
+                QElapsedTimer clock;
+                clock.start();
+                tab.select(pick);
+                const double held = clock.nsecsElapsed() / 1e6;
+                tab.waitForRanks();
+                const double full = clock.nsecsElapsed() / 1e6;
+                std::printf("    pact list time %s, %s: window held %.1f ms, filled in %.0f ms\n", qPrintable(file.section('/', -1)),
+                            pick.part == Part::Portrait ? "Pactspirits" : pick.index < 6 ? "Micro" : "Medium", held, full);
+            }
+        }
+    if (const char* shot = env("TOB_PACT_LIST_SHOT")) {   // optional: the tab at a normal and a narrow width
+        theme::apply("game", theme::Shape::Soft);
+        page.show();
+        for (const int width : {1500, 1000})
+            for (const auto& [pick, name] : {std::pair{PactEditor::Pick{1, Part::Node, 2}, "micro"}, {{1, Part::Node, 6}, "medium"}, {{1, Part::Portrait, 0}, "pacts"}}) {
+                page.resize(width, width == 1500 ? 900 : 700);
+                page.select(pick);
+                page.waitForRanks();
+                for (int k = 0; k < 3; ++k) QApplication::processEvents();
+                page.grab().save(QString("%1_%2_%3.png").arg(shot, name).arg(width));
+            }
+        page.hide();
+    }
 }
 
 // A chain node's hover shows what that node alone gives (owner, 2026-12-02), never the nodes after or before it: with
@@ -1032,5 +1176,6 @@ void selftestPacts(const Selftest& self) {
     checkPactUndeterminedSwitch(self.game, self.data, youga);
     checkPactDpsLines(self.game, self.data, youga);
     checkPactHoverCards(self.game, self.data, youga);
+    checkPactListDps(self.game, self.data, youga);
     checkFollowerTab(self);
 }

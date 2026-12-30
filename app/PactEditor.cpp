@@ -31,12 +31,14 @@
 #include <QSpinBox>
 #include <QStyledItemDelegate>
 #include <QTabBar>
+#include <QTimer>
 #include <QToolTip>
 #include <QVBoxLayout>
 
 #include <algorithm>
 #include <cmath>
 #include <functional>
+#include <limits>
 #include <map>
 #include <optional>
 #include <tuple>
@@ -346,6 +348,7 @@ public:
     }
     static void showAt(const Card& card, QPoint global) { instance().place(card, global); }
     static void hideCard() { instance().hide(); }
+    static bool held() { return keywords::held(&instance()); }   // by Ctrl
 
 protected:
     void paintEvent(QPaintEvent*) override {
@@ -617,8 +620,13 @@ QPushButton:checked { color: #1c1404; border: 1px solid #ffe3a0; border-radius: 
         .arg(theme::radiusSmall());
 }
 
+// What an inventory tile's DPS change is asked by (PictureTile::data): its text ("" for none) and colour, and whether it
+// is being worked out again.
+enum TileRole { kChangeText = Qt::UserRole + 10, kChangeColour, kChangeStale };
+
 // A Fate inventory tile: the Fate's picture on the left and its whole name beside it, wrapped over up to three lines
-// (the names run to 32 characters; under the picture they were cut to "Critical Strik...").
+// (the names run to 32 characters; under the picture they were cut to "Critical Strik..."). Its DPS change, when known,
+// stands under the name in the skill picker's pill.
 class FateTileDelegate : public QStyledItemDelegate {
 public:
     static constexpr QSize kTile{176, 54};   // the narrowest tile; FateList widens them to fill each row
@@ -643,8 +651,14 @@ public:
         const int icon = std::min(64, option.rect.height() - 16);   // 36 on a Fate tile, bigger on a Pactspirit's
         const QRect iconRect(option.rect.left() + 8, option.rect.center().y() - icon / 2, icon, icon);
         index.data(Qt::DecorationRole).value<QIcon>().paint(p, iconRect);
-        const QRect textRect = option.rect.adjusted(icon + 14, 4, -6, -4);
-        QFont font = option.font;
+        QRect textRect = option.rect.adjusted(icon + 14, 4, -6, -4);
+        const QString change = index.data(kChangeText).toString();
+        QFont small = option.font;
+        small.setPointSizeF(small.pointSizeF() * 0.85);
+        small.setBold(true);
+        const int pill = change.isEmpty() ? 0 : QFontMetrics(small).height() + 4;   // with a gap above it
+        textRect.setBottom(textRect.bottom() - pill);
+        const QFont font = option.font;
         const QFontMetrics fm(font);
         // Wrapped at word breaks; a fourth line would be cut, so the last shown line ends in "..." then.
         QString text = index.data(Qt::DisplayRole).toString();
@@ -655,7 +669,13 @@ public:
         if (text != index.data(Qt::DisplayRole).toString()) text = text.trimmed() + "...";
         p->setFont(font);
         p->setPen(colour);
-        p->drawText(textRect, Qt::AlignLeft | Qt::AlignVCenter | Qt::TextWordWrap, text);
+        QRect name;
+        p->drawText(textRect, Qt::AlignLeft | Qt::AlignVCenter | Qt::TextWordWrap, text, &name);
+        if (pill > 0) {
+            p->setFont(small);
+            dpsrank::paintPill(*p, QPointF(textRect.left() - 2, name.bottom() + 3), change, index.data(kChangeColour).value<QColor>(),
+                               index.data(kChangeStale).toBool());
+        }
         p->restore();
     }
 
@@ -667,17 +687,50 @@ private:
 // were a quarter of the app's start (2026-12-22).
 class PictureTile : public QListWidgetItem {
 public:
-    PictureTile(std::function<QPixmap()> picture, const QString& name, QListWidget* list) : QListWidgetItem(name, list), picture_(std::move(picture)) {}
-    QVariant data(int role) const override { return role == Qt::DecorationRole ? QVariant(QIcon(picture_())) : QListWidgetItem::data(role); }
+    PictureTile(std::function<QPixmap()> picture, const QString& name, QListWidget* list)
+        : QListWidgetItem(name), picture_(std::move(picture)), place_(list->count()) {
+        list->addItem(this);
+    }
+    QVariant data(int role) const override {
+        switch (role) {
+        case Qt::DecorationRole: return QIcon(picture_());
+        case kChangeText: return own_ ? QString() : std::isnan(change_) && stale_ ? QString::fromUtf8("…") : dpsrank::text(change_, true);
+        case kChangeColour: return dpsrank::colour(change_);
+        case kChangeStale: return stale_;
+        default: return QListWidgetItem::data(role);
+        }
+    }
+    // own: the entry already there, which has no number and stands among those that change nothing.
+    void setChange(double change, bool own) {
+        change_ = change;
+        // Two entries that do the same differ in the last digits, by the order their lines are added in.
+        order_ = dpsrank::none(change) ? 0.0 : std::round(change * 1e9);
+        own_ = own;
+        stale_ = false;
+    }
+    void setStale() { stale_ = true; }   // being worked out again: dimmed till it comes
+    // The highest first; the rest, and those that change nothing, in the inventory's own order.
+    bool operator<(const QListWidgetItem& other) const override {
+        const auto& o = static_cast<const PictureTile&>(other);
+        if (dpsrank::before(order_, o.order_)) return true;
+        return !dpsrank::before(o.order_, order_) && place_ < o.place_;
+    }
 
 private:
     std::function<QPixmap()> picture_;   // kept by GameImages once read
+    int place_;                          // in the inventory's own order
+    double change_ = std::numeric_limits<double>::quiet_NaN(), order_ = change_;
+    bool own_ = false, stale_ = false;
 };
 
 // The inventory's list: as many tiles to a row as fit at their narrowest, then each widened to share the row. The
 // scroll bar stays, so the width does not change as it comes and goes, and a few pixels are left spare: a row that
 // exactly fills the width wraps its last tile, which left a gap down the right side.
 constexpr QSize kPactTile{150, 80};   // a Pactspirit inventory tile: its portrait 64 px
+
+constexpr int kRankPauseMs = 60;   // without an edit, before the tiles' DPS changes are worked out
+
+int tileHeight(bool pact, bool numbers) { return pact ? kPactTile.height() : FateTileDelegate::kTile.height() + (numbers ? 12 : 0); }
 
 class FateList : public QListWidget {
 public:
@@ -687,16 +740,27 @@ public:
         setStyleSheet("QListWidget { background: #1c1c20; border: 1px solid #3a3a3a; }");
     }
 
+    // The tiles' height: more with a DPS change under the names.
+    void setTileHeight(int height) {
+        if (height == tile_.height()) return;
+        tile_.setHeight(height);
+        fit();
+    }
+
 protected:
     void resizeEvent(QResizeEvent* e) override {
-        const int width = viewport()->width() - 4;
-        int columns = std::max(1, width / tile_.width());
-        if (maxColumns_ > 0) columns = std::min(columns, maxColumns_);
-        setGridSize(QSize(std::max(tile_.width(), width / columns), tile_.height()));
+        fit();
         QListWidget::resizeEvent(e);
     }
 
 private:
+    void fit() {
+        const int width = viewport()->width() - 4;
+        int columns = std::max(1, width / tile_.width());
+        if (maxColumns_ > 0) columns = std::min(columns, maxColumns_);
+        setGridSize(QSize(std::max(tile_.width(), width / columns), tile_.height()));
+    }
+
     QSize tile_;
     int maxColumns_;
 };
@@ -1183,6 +1247,11 @@ PactEditor::PactEditor(const nlohmann::json& pacts, const nlohmann::json& fates,
     : QWidget(parent), pacts_(pacts), fates_(fates) {
     dpsAsker_ = new DpsAsker(this);
     dpsAsker_->done = [this] { rehover(); };
+    ranks_.show = [this](const DpsRanker::Changes& changes) { showRanks(changes); };
+    rankPause_ = new QTimer(this);
+    rankPause_->setSingleShot(true);
+    rankPause_->setInterval(kRankPauseMs);
+    connect(rankPause_, &QTimer::timeout, this, [this] { startRanking(); });
     auto* outer = new QHBoxLayout(this);
     outer->setContentsMargins(0, 0, 0, 0);   // the board and the panel edge to edge, no light frame round them
     outer->setSpacing(0);
@@ -1313,7 +1382,8 @@ PactEditor::PactEditor(const nlohmann::json& pacts, const nlohmann::json& fates,
         const nlohmann::json& pact = pacts_[name];
         Card card{qs(name), tr("%1 %2  |  Major node at level 6").arg(wordShown(pact.value("rarity", "")), wordShown(pact.value("type", ""))),
                   qs(pact.value("rarity", "")), pactspiritImage(name), jsonLines(pact["levels"].value("6", nlohmann::json::array()))};
-        addDps(card, QString("pact:%1:%2").arg(pick_.pact).arg(shown), [this, shown] { return pactAsk(shown); });
+        addDps(card, QString("pact:%1:%2").arg(pick_.pact).arg(shown), [this, shown] { return pactAsk(shown); },
+               std::pair{tr("Putting it on this portrait: %1 DPS"), shown});
         card.notes.push_back({tr("Click to put it on this portrait"), kNoteHint});
         return card;
     });
@@ -1421,7 +1491,8 @@ PactEditor::PactEditor(const nlohmann::json& pacts, const nlohmann::json& fates,
                 for (const QString& part : l.split(" | "))
                     if (!part.trimmed().isEmpty()) lines << part.trimmed();
         Card card{qs(name), {}, f ? qs(f->value("rarity", "")) : QString(), fateImage(name), lines, true};
-        addDps(card, fateKey(shown), [this, shown] { return fateAsk(shown); });
+        addDps(card, fateKey(shown), [this, shown] { return fateAsk(shown); },
+               std::pair{tr("Putting it in this slot: %1 DPS"), shown});
         card.notes.push_back({tr("Click to put it in this slot"), kNoteHint});
         return card;
     });
@@ -1633,6 +1704,7 @@ void PactEditor::showDetails() {
     title_->setVisible(!where.isEmpty());
     showGives(p, chosen);
     updating_ = wasUpdating;
+    rankList();
 }
 
 // The card of what the Pactspirit gives: its major node, and its nodes' and Fates' lines added up.
@@ -1794,9 +1866,15 @@ void PactEditor::setDpsFunction(std::function<double(const nlohmann::json&)> dps
     dpsOf_ = dps;
     dpsAsker_->setDps(std::move(dps));
     hoverKey_.clear();
+    ranks_.clear();
+    rankList();
 }
 
-void PactEditor::waitForDps() { dpsAsker_->wait(); }
+void PactEditor::waitForDps() {
+    dpsAsker_->wait();
+    rankPause_->stop();
+    ranks_.stop(true);
+}
 
 PactEditor::~PactEditor() { waitForDps(); }
 
@@ -1808,14 +1886,130 @@ void PactEditor::leaveEvent(QEvent* e) {
 void PactEditor::hideEvent(QHideEvent* e) {
     hoverKey_.clear();
     HoverCard::hideCard();
+    rankPause_->stop();
+    ranks_.stop();   // another tab is open: nothing is worked out for this one
     QWidget::hideEvent(e);
 }
 
+void PactEditor::showEvent(QShowEvent* e) {
+    QWidget::showEvent(e);
+    rankList();
+}
+
 nlohmann::json PactEditor::withEntry(int pact, const std::function<void(nlohmann::json&)>& edit) const {
-    nlohmann::json after = *build_;
-    edit(after["pactspirits"][pact]);
-    writeLines(after, pacts_, fates_);   // the engine reads the lines, and Dual Kismets need the whole page
-    return after;
+    return edited(*build_, pact, edit, pacts_, fates_);
+}
+
+nlohmann::json PactEditor::edited(nlohmann::json build, int pact, const std::function<void(nlohmann::json&)>& edit,
+                                  const nlohmann::json& pacts, const nlohmann::json& fates) {
+    edit(build["pactspirits"][pact]);
+    writeLines(build, pacts, fates);   // the engine reads the lines, and Dual Kismets need the whole page
+    return build;
+}
+
+// ---- The inventories' DPS changes ----
+
+QListWidget* PactEditor::rankedList() const {
+    if (!build_) return nullptr;
+    if (pick_.part == Part::Portrait || pick_.part == Part::Major) return pactList_;
+    return pick_.part == Part::Undetermined || inventory_->isHidden() ? nullptr : fateList_;
+}
+
+QString PactEditor::rankKey() const {
+    const QListWidget* list = rankedList();
+    if (!list || !dpsOf_) return {};
+    // A portrait and its major node have the same inventory.
+    const QString place = list == pactList_ ? QString("pact:%1").arg(pick_.pact) : fateKey(QString());
+    return QString("%1|%2|%3").arg(place).arg(defaultroll::percent()).arg(std::hash<std::string>{}(build_->dump()));
+}
+
+QString PactEditor::currentIn(const QListWidget* list) const {
+    const nlohmann::json& p = entry(pick_.pact);
+    if (list == fateList_) return fateIn(p, pick_);
+    return p.value("kind", "") == "pact" ? qs(p.value("name", "")) : QString();
+}
+
+// Every entry but the one there, put in as a click does and as its hover works it out.
+DpsRanker::Job PactEditor::rankJob() const {
+    const QListWidget* list = rankedList();
+    const QString current = currentIn(list);
+    QStringList names;
+    for (int i = 0; i < list->count(); ++i)
+        if (const QString name = list->item(i)->data(Qt::UserRole).toString(); name != current) names << name;
+    return [dps = dpsOf_, build = *build_, names, pick = pick_, pact = list == pactList_, &pacts = pacts_,
+            &fates = fates_](const std::atomic<bool>& cancel) {
+        DpsRanker::Changes out;
+        const double now = dpsrank::dpsOrNaN(dps, build);
+        if (!(now > 0.0)) return out;
+        std::vector<double> change(names.size(), std::numeric_limits<double>::quiet_NaN());
+        dpsrank::onWorkers(change.size(), cancel, [&](std::size_t i) {
+            const QString& name = names[static_cast<qsizetype>(i)];
+            const auto with = [&](const nlohmann::json& b) {
+                return dps(edited(b, pick.pact, [&](nlohmann::json& e) {
+                    if (pact) choosePact(e, name.toStdString());
+                    else putFate(e, pick, name, fates);
+                }, pacts, fates));
+            };
+            change[i] = dpsrank::dpsOrNaN(with, build) / now - 1.0;
+        });
+        for (std::size_t i = 0; i < change.size(); ++i) out[names[static_cast<qsizetype>(i)]] = change[i];
+        return out;
+    };
+}
+
+// The list's numbers for the place selected and the build as it is: at once when known, else after a short pause in the
+// editing, the old ones dimmed until then.
+void PactEditor::rankList() {
+    if (!isVisible()) return;   // showEvent asks again
+    const QString key = rankKey();
+    if (key.isEmpty()) {
+        rankPause_->stop();
+        ranks_.stop();
+        return;
+    }
+    if (key == ranks_.key()) {
+        rankPause_->stop();
+        return;
+    }
+    if (ranks_.known(key)) return startRanking();
+    ranks_.stop();
+    if (ranksShown_) {   // else the list stays as it is without numbers till there are some
+        QListWidget* list = rankedList();
+        static_cast<FateList*>(list)->setTileHeight(tileHeight(list == pactList_, true));
+        for (int i = 0; i < list->count(); ++i) static_cast<PictureTile*>(list->item(i))->setStale();
+        list->viewport()->update();
+    }
+    rankPause_->start();
+}
+
+void PactEditor::startRanking() {
+    rankPause_->stop();
+    if (const QString key = rankKey(); !key.isEmpty()) ranks_.rank(key, [this] { return rankJob(); });
+}
+
+void PactEditor::showRanks(const DpsRanker::Changes& changes) {
+    QListWidget* list = rankedList();
+    if (!list) return;
+    ranksShown_ = !changes.empty();
+    const QString current = currentIn(list);
+    for (int i = 0; i < list->count(); ++i) {
+        const QString name = list->item(i)->data(Qt::UserRole).toString();
+        const auto it = changes.find(name);
+        const bool own = ranksShown_ && name == current;
+        static_cast<PictureTile*>(list->item(i))
+            ->setChange(own ? 0.0 : it != changes.end() ? it->second : std::numeric_limits<double>::quiet_NaN(), own);
+    }
+    static_cast<FateList*>(list)->setTileHeight(tileHeight(list == pactList_, ranksShown_));
+    list->sortItems();   // hidden and selected tiles stay so
+    list->viewport()->update();
+    if (!HoverCard::held()) rehover();   // another tile may be under the pointer now
+}
+
+bool PactEditor::ranksPending() const { return rankPause_->isActive() || (!ranks_.key().isEmpty() && !ranks_.known(ranks_.key())); }
+
+void PactEditor::waitForRanks() {
+    if (rankPause_->isActive()) startRanking();
+    ranks_.wait();
 }
 
 // The build first, then one variant per line; nothing when there is no line.
@@ -1947,12 +2141,17 @@ QString PactEditor::fateKey(const QString& fate) const {
     return QString("fate:%1:%2:%3:%4").arg(pick_.pact).arg(static_cast<int>(pick_.part)).arg(pick_.index).arg(fate);
 }
 
-void PactEditor::addDps(Card& card, const QString& key, const std::function<DpsAsk()>& make) {
+void PactEditor::addDps(Card& card, const QString& key, const std::function<DpsAsk()>& make,
+                        const std::optional<std::pair<QString, QString>>& listed) {
     if (!dpsOf_ || !build_) return;
     // Asked once per hover: the pointer moving over the same place keeps its lines (or keeps waiting for them).
     if (key != hoverKey_) {
         hoverKey_ = key;
-        hoverLines_ = dpsAsker_->ask(*build_, key, make);
+        const DpsRanker::Changes* changes = listed ? ranks_.known(rankKey()) : nullptr;
+        if (const auto it = changes ? changes->find(listed->second) : DpsRanker::Changes::const_iterator{};
+            changes && it != changes->end() && !std::isnan(it->second))
+            hoverLines_ = DpsLines{{listed->first, it->second}};
+        else hoverLines_ = dpsAsker_->ask(*build_, key, make);
     }
     if (!hoverLines_) return;
     for (const DpsLine& l : *hoverLines_) {

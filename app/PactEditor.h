@@ -13,12 +13,14 @@
 #include <vector>
 
 #include "DpsAsk.h"
+#include "DpsRank.h"
 
 class QButtonGroup;
 class QComboBox;
 class QLabel;
 class QLineEdit;
 class QListWidget;
+class QTimer;
 class QModelIndex;
 class QPlainTextEdit;
 class QPushButton;
@@ -38,7 +40,7 @@ class RollEditor;
 // Drawn as in game: the three Pactspirits round a central triangle, each branch running from its portrait
 // through two Micro nodes and a Medium node, three times, to the major node, with the Undetermined slot and its
 // extra Fate slots beside it. Clicking a node edits it in the panel beside the board: the node's original effect or
-// its Fate, and below it the Fate inventory (every Fate the slot takes, with a search; a click puts one there).
+// its Fate, and below it the Fate inventory (every Fate the slot takes, with a search and each one's DPS change, best first; a click puts one there).
 // Clicking a portrait shows the Pactspirit inventory the same way (by type, with a search) and its level as six
 // buttons. On top of the panel, whatever is picked: the Pactspirit and what it gives (PactGives), added up.
 //
@@ -112,6 +114,12 @@ public:
     // A board place's lines as its hover asks for them: nullopt while worked out in the background.
     std::optional<QString> askPlaceDps(const Pick& pick);
     void waitForDps();
+    // The inventories' DPS changes beside the names, best first, as the skill picker's (a player's request, 2026-12-30):
+    // worked out in the background for the selected place while the page is shown, the same numbers as the hovers'. The
+    // window says when the build changed on another tab, or the Default roll did.
+    void buildChanged() { rankList(); }
+    bool ranksPending() const;   // a list's numbers are still to come
+    void waitForRanks();         // works them out and shows them (checks)
     // The Summary tab (read-only): each chosen Pactspirit's portrait and its whole chain (each node, or the Fate in it,
     // the major node, an Undetermined Fate and its extra slots' Fates), and
     // their hover cards at the pointer as the board's, without its click hints, with their DPS lines once worked out
@@ -150,9 +158,12 @@ private:
     void finish();
     void leaveEvent(QEvent* e) override;
     void hideEvent(QHideEvent* e) override;
+    void showEvent(QShowEvent* e) override;
 
     // The hover DPS: the build with one Pactspirit's entry edited and its lines written again; each pick's ask.
     nlohmann::json withEntry(int pact, const std::function<void(nlohmann::json&)>& edit) const;
+    static nlohmann::json edited(nlohmann::json build, int pact, const std::function<void(nlohmann::json&)>& edit,
+                                 const nlohmann::json& pacts, const nlohmann::json& fates);
     DpsAsk placeAsk(const Pick& pick) const;
     DpsAsk pactAsk(const QString& name) const;
     DpsAsk fateAsk(const QString& fate) const;
@@ -160,7 +171,9 @@ private:
     DpsAsk variantAsk(const QString& variant) const;
     QString syncText(const DpsAsk& ask) const;
     // A hover card's DPS lines added, when worked out (the last hover's kept while the pointer stays on it).
-    void addDps(PactCard& card, const QString& key, const std::function<DpsAsk()>& make);
+    // listed: the inventory entry's label and name; its number in the list, when it stands there, is the card's.
+    void addDps(PactCard& card, const QString& key, const std::function<DpsAsk()>& make,
+                const std::optional<std::pair<QString, QString>>& listed = {});
     QString fateKey(const QString& fate) const;   // a Fate put in the selected slot, in the cache
     bool levelCard(int level, PactCard& card);
     void variantCard(const QModelIndex& item, PactCard& card);
@@ -169,6 +182,17 @@ private:
     std::function<double(const nlohmann::json&)> dpsOf_;
     DpsAsker* dpsAsker_;
     QString hoverKey_;
+    // The inventories' DPS changes: the list shown for the selected place, the state it is in, and its numbers.
+    QListWidget* rankedList() const;
+    QString rankKey() const;   // empty: no list to work out
+    QString currentIn(const QListWidget* list) const;   // the entry in the selected place now
+    DpsRanker::Job rankJob() const;
+    void rankList();
+    void startRanking();
+    void showRanks(const DpsRanker::Changes& changes);
+    DpsRanker ranks_;
+    QTimer* rankPause_;
+    bool ranksShown_ = false;   // the lists have numbers: there is a DPS to compare
     QPointer<QWidget> summaryHover_;   // the Summary tab's place whose card shows, and its pick
     Pick summaryPick_;
     std::optional<DpsLines> hoverLines_;

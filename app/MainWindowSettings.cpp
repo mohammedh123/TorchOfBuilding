@@ -8,6 +8,7 @@
 #include "Editors.h"
 #include "GameLogWatcher.h"
 #include "HeroEditor.h"
+#include "PactEditor.h"
 #include "Preferences.h"
 #include "SettingsDialog.h"
 #include "SummaryPage.h"
@@ -29,7 +30,10 @@ void MainWindow::openSettings() {
                                         .setAutoDps = [this](bool on) { setAutoDps(on); },
                                         .gameLog = [this] { return gameLogPath(false); },
                                         .chooseGameFolder = [this] { chooseGameFolder(); },
-                                        .defaultRollChanged = [this] { if (heroEditor_) heroEditor_->defaultRollChanged(); },
+                                        .defaultRollChanged = [this] {
+                                            if (heroEditor_) heroEditor_->defaultRollChanged();
+                                            if (pactEditor_) pactEditor_->buildChanged();
+                                        },
                                         .buildsFolder = [this] { return buildsFolder(); },
                                         .openBackups = [this] { return browseBuilds(true, settings_); },
                                         .autosaveChanged = [this] { setAutosaveInterval(); },
