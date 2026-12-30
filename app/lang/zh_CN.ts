@@ -7603,10 +7603,6 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <translation type="unfinished">法术纠缠每 %1 整帧（1/30 秒）施放一次：%3 施法速度下每秒施放 %2 次</translation>
     </message>
     <message>
-        <source>Spell Tangles cast every %1 whole frames (1/30 s): %2 casts a second at %3 Cast Speed; next breakpoint %4</source>
-        <translation type="unfinished">法术纠缠每 %1 整帧（1/30 秒）施放一次：%3 施法速度下每秒施放 %2 次；下一档位 %4</translation>
-    </message>
-    <message>
         <source>Cooldown %1 s (%2 s after Cooldown Recovery Speed): %3 casts a second, %4 more at the start of a Cold Start</source>
         <translation type="unfinished">冷却 %1 秒（计入冷却回复速度后 %2 秒）：每秒施放 %3 次，冷启动开始时另有 %4 次</translation>
     </message>
@@ -8025,6 +8021,18 @@ The App Prediction line stays the app&apos;s DPS.</source>
     <message>
         <source>Jumps and Splits: %1 explosions a cast hit the dummy</source>
         <translation type="unfinished">弹跳与分裂：每次施放有 %1 次爆炸命中假人</translation>
+    </message>
+    <message>
+        <source>The Sheet and Calcs show this part</source>
+        <translation type="unfinished">面板和计算显示的是这一阶段</translation>
+    </message>
+    <message>
+        <source>Calcs show the skill at %1 Heat Up stacks, as it is most of the time</source>
+        <translation type="unfinished">计算显示的是 %1 层升温时的技能，这是大部分时间的状态</translation>
+    </message>
+    <message>
+        <source>Spell Tangles cast every %1 whole frames (1/30 s): %2 casts a second at %3 Cast Speed; next breakpoint %4 (%5 more Cast Speed)</source>
+        <translation type="unfinished">法术纠缠每 %1 整帧（1/30 秒）施放一次：%3 施法速度下每秒施放 %2 次；下一档位 %4（还需 %5 施法速度）</translation>
     </message>
 </context>
 <context>

@@ -272,6 +272,14 @@ TEST_CASE("Divineshot: Heat Up, Blank Firing, Ceasefire and Burning Red (owner, 
     CHECK(fire(with(incinerated, {"At Max Heat Up Stacks, enter Burning Red instead of Overheated", "Reload immediately when Burning Red ends",
                                   "Extends the duration of Burning Red by 5 s and restores 3% Max Life and Energy Shield when defeating an Elite"}))
               .hitDps == Approx(plain.hitDps * (3.5 / rate * 1.5 + 2.5 / rate * 1.5 * top + 10.0 * red) / cycle));
+    // The Sheet shows the part of the cycle the skill is in most, Burning Red: Eternal Flames' +0.4% x 2.5 x 6 stacks, not the
+    // +0% of the start (issue 68).
+    const SkillDpsResult shown = fire(with(incinerated, {"At Max Heat Up Stacks, enter Burning Red instead of Overheated",
+                                                         "Reload immediately when Burning Red ends",
+                                                         "Heat Up gains an additional effect: For every stack of Heat Up, 0.4% additional Attack and Cast Speed"}));
+    const auto speed = std::ranges::find(shown.sheet, std::string("Attack Speed Additional Bonus"), &SheetStat::name);
+    REQUIRE(speed != shown.sheet.end());
+    CHECK(speed->value == "6%");
     // Self-Imposed Shackles: +30% additional Heat Up Effect while Config "stopped movement recently" is ticked.
     nlohmann::json still = attackBuild(false, false);
     still["skills"]["main"] = "Test Arrows";

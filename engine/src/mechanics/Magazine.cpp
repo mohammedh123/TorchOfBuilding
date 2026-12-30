@@ -108,9 +108,21 @@ SkillDpsResult calculateMagazine(const BuildState& build) {
         const SkillDpsResult hotPass = hot > 0.0 ? pass(most, true, red) : full;
         const double cycle = at0 + atC + hot + reload;
         SkillDpsResult out = mixResults({{at0 / cycle, 1.0, &zero}, {atC / cycle, 1.0, &full}, {hot / cycle, 1.0, &hotPass}});
+        // The Sheet and Calcs show one state of the cycle: the one it is in most (they showed the start, no stacks, so Eternal
+        // Flames read "+0%": issue 68). The figures above stay the average.
+        const bool showsHot = hot / cycle > 0.5;
+        if (showsHot) {
+            out.sheet = hotPass.sheet;
+            out.sheetRanges = hotPass.sheetRanges;
+            out.breakdown = hotPass.breakdown;
+        }
         magazineStats(out);
         traitStat(out, "Max Heat Up stacks", std::format("{:g}", most), {{"Built up in", traitSeconds(at0 + atC)}});
-        if (hot > 0.0) traitStat(out, red ? "Burning Red uptime" : "Blank Firing uptime", traitPercent(hot / cycle), {{"Lasts", traitSeconds(hot)}});
+        if (hot > 0.0) {
+            std::vector<SheetSource> from{{"Lasts", traitSeconds(hot)}};
+            if (showsHot) from.push_back({"The Sheet and Calcs show this part", ""});
+            traitStat(out, red ? "Burning Red uptime" : "Blank Firing uptime", traitPercent(hot / cycle), std::move(from));
+        }
         out.breakdown.add("Speed", std::format("Heat Up: {:g} shots build {:g} stacks in {:.2f} s, then {}{:.2f} s reload "
                                                "(drops the stacks); {}",
                                                most, most, at0 + atC,
@@ -120,6 +132,7 @@ SkillDpsResult calculateMagazine(const BuildState& build) {
                                                reload,
                                                red ? std::format("Burning Red up {:.1f}% of the time", hot / cycle * 100.0)
                                                    : std::format("Blank Firing {:.1f}% of the time", hot / cycle * 100.0)));
+        if (showsHot) out.breakdown.add("Speed", std::format("Calcs show the skill at {:g} Heat Up stacks, as it is most of the time", most));
         return out;
     }
     // Special Ammo: the passes with each set of supports a shot can carry.

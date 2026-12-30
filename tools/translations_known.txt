@@ -133,7 +133,7 @@ Wind Wake: {:g} stacks, +{:g}% additional Critical Strike Rating
 {} cast every {:g} s for its effects: {:.3f} s each, the main skill keeps {:.1f}% of the time{}
  (the main skill is not cast by hand)
 Spell Tangles cast every {:g} whole frames (1/30 s): {:.2f} casts a second at {:.2f} Cast Speed{}
-; next breakpoint {:.2f}
+; next breakpoint {:.2f} ({:.1f}% more Cast Speed)
 Cooldown {:g} s ({:.3g} s after Cooldown Recovery Speed): {:.3g} casts a second{}
 , {} more at the start of a Cold Start
 Cooldown {:g} s ({:.3g} s after Cooldown Recovery Speed){}: {:.3g} casts a second

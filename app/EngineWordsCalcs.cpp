@@ -311,6 +311,7 @@ const char* const kBuffs[] = {   // buffs
 
 const char* const kMagazine[] = {   // magazine
     QT_TRANSLATE_NOOP("EngineWords", "%1 (%2): %3 stacks, Blank Firing all the time (no ammo bonuses)"),
+    QT_TRANSLATE_NOOP("EngineWords", "Calcs show the skill at %1 Heat Up stacks, as it is most of the time"),
     QT_TRANSLATE_NOOP("EngineWords", "Heat Up: %1 shots build %2 stacks in %3 s, then Burning Red (Blank Firing, +100% Heat Up Effect) %4 s, %5 s reload (drops the stacks); Burning Red up %6 of the time"),
     QT_TRANSLATE_NOOP("EngineWords", "Heat Up: %1 shots build %2 stacks in %3 s, then Blank Firing at max stacks until Overheated forces a reload, %4 s, %5 s reload (drops the stacks); Blank Firing %6 of the time"),
     QT_TRANSLATE_NOOP("EngineWords", "Heat Up: %1 shots build %2 stacks in %3 s, then %4 s reload (drops the stacks); Blank Firing %5 of the time"),
@@ -481,7 +482,7 @@ const char* const kFromMainFollowersTanglesStorms[] = {   // from main: follower
     QT_TRANSLATE_NOOP("EngineWords", "A storm strikes every %1 s for %2 s: %3 hits a cast, %4 storms at once"),
     QT_TRANSLATE_NOOP("EngineWords", "%1: %2 on average over a storm's strikes"),
     QT_TRANSLATE_NOOP("EngineWords", "Spell Tangles cast every %1 whole frames (1/30 s): %2 casts a second at %3 Cast Speed"),
-    QT_TRANSLATE_NOOP("EngineWords", "Spell Tangles cast every %1 whole frames (1/30 s): %2 casts a second at %3 Cast Speed; next breakpoint %4"),
+    QT_TRANSLATE_NOOP("EngineWords", "Spell Tangles cast every %1 whole frames (1/30 s): %2 casts a second at %3 Cast Speed; next breakpoint %4 (%5 more Cast Speed)"),
     QT_TRANSLATE_NOOP("EngineWords", "Cooldown %1 s (%2 s after Cooldown Recovery Speed): %3 casts a second, %4 more at the start of a Cold Start"),
     QT_TRANSLATE_NOOP("EngineWords", "Cascade: %1 of rings make another where they hit: %2 rings a second"),
     QT_TRANSLATE_NOOP("EngineWords", "Steamroll: every 13th hit sets off a Pulse of %1 of it: %2"),

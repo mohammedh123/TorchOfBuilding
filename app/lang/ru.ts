@@ -7603,10 +7603,6 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <translation type="unfinished">Сплетения применяют навык каждые %1 целых кадров (1/30 с): %2 применений в секунду при скорости применения %3</translation>
     </message>
     <message>
-        <source>Spell Tangles cast every %1 whole frames (1/30 s): %2 casts a second at %3 Cast Speed; next breakpoint %4</source>
-        <translation type="unfinished">Сплетения применяют навык каждые %1 целых кадров (1/30 с): %2 применений в секунду при скорости применения %3; следующий порог %4</translation>
-    </message>
-    <message>
         <source>Cooldown %1 s (%2 s after Cooldown Recovery Speed): %3 casts a second, %4 more at the start of a Cold Start</source>
         <translation type="unfinished">Перезарядка %1 с (%2 с с учетом скорости перезарядки): %3 применений в секунду, еще %4 в начале боя «с нуля»</translation>
     </message>
@@ -8025,6 +8021,18 @@ The App Prediction line stays the app&apos;s DPS.</source>
     <message>
         <source>Jumps and Splits: %1 explosions a cast hit the dummy</source>
         <translation type="unfinished">Отскоки и разделения: взрывов по манекену за применение: %1</translation>
+    </message>
+    <message>
+        <source>The Sheet and Calcs show this part</source>
+        <translation type="unfinished">Вкладки «Параметры» и «Расчет» показывают эту часть</translation>
+    </message>
+    <message>
+        <source>Calcs show the skill at %1 Heat Up stacks, as it is most of the time</source>
+        <translation type="unfinished">Вкладка «Расчет» показывает навык при %1 слоях Разогрева: так он работает большую часть времени</translation>
+    </message>
+    <message>
+        <source>Spell Tangles cast every %1 whole frames (1/30 s): %2 casts a second at %3 Cast Speed; next breakpoint %4 (%5 more Cast Speed)</source>
+        <translation type="unfinished">Сплетения применяют навык каждые %1 целых кадров (1/30 с): %2 применений в секунду при скорости применения %3; следующий порог %4 (нужно ещё %5 скорости применения)</translation>
     </message>
 </context>
 <context>

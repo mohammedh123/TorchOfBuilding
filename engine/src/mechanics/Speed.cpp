@@ -239,7 +239,9 @@ void CalcContext::tangleBreakpoint() {
     r.castsPerSecond = constants::kFramesPerSecond / frames;
     r.breakdown.add("Speed", std::format("Spell Tangles cast every {:g} whole frames (1/30 s): {:.2f} casts a second at {:.2f} Cast Speed{}",
                                          frames, r.castsPerSecond, exact,
-                                         frames > 1.0 ? std::format("; next breakpoint {:.2f}", constants::kFramesPerSecond / (frames - 1.0)) : ""));
+                                         frames > 1.0 ? std::format("; next breakpoint {:.2f} ({:.1f}% more Cast Speed)", constants::kFramesPerSecond / (frames - 1.0),
+                                                                  (constants::kFramesPerSecond / (frames - 1.0) / exact - 1.0) * 100.0)
+                                                    : ""));
 }
 
 // Dual Onslaught: +20% Attack and Cast Speed on every other cast: two casts take the sum of their times, so the bonus is the one
