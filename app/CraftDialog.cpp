@@ -663,27 +663,7 @@ CraftDialog::CraftDialog(const CraftData& data, const QString& slot, nlohmann::j
     pickColumn->addWidget(boardHint_);
     tierBar_ = new TierBar;
     pickColumn->addWidget(tierBar_);
-    // The Organ Grafts tab: the limb's graftable legendaries as a small inventory with a search, then their lines.
-    organChooser_ = new QWidget;
-    auto* organColumn = new QVBoxLayout(organChooser_);
-    organColumn->setContentsMargins(0, 0, 0, 0);
-    organSearch_ = new QLineEdit;
-    organSearch_->setPlaceholderText(tr("Search legendaries"));
-    organSearch_->setClearButtonEnabled(true);
-    organColumn->addWidget(organSearch_);
-    organGrid_ = new TileGrid;
-    auto* gridScroll = new QScrollArea;
-    gridScroll->setWidgetResizable(true);
-    gridScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    gridScroll->setWidget(organGrid_);
-    gridScroll->setFixedHeight(276);
-    organColumn->addWidget(gridScroll);
-    pickColumn->addWidget(organChooser_);
-    organNote_ = new QLabel;
-    organNote_->setWordWrap(true);
-    organNote_->setAlignment(Qt::AlignHCenter);
-    pickColumn->addWidget(organNote_);
-    connect(organSearch_, &QLineEdit::textChanged, this, [this] { refreshBoard(); });
+    buildOrganChooser(pickColumn);
     pickArea_ = new QScrollArea;
     pickArea_->setWidgetResizable(true);
     pickArea_->setFrameShape(QFrame::NoFrame);
@@ -1269,6 +1249,41 @@ int CraftDialog::graftAt(int slot) const {
     return -1;
 }
 
+// The Organ Grafts tab: the limb's graftable legendaries as a small inventory with a search and a tab for each gear slot (a player's
+// request, 2026-12-30), then their lines.
+void CraftDialog::buildOrganChooser(QVBoxLayout* pickColumn) {
+    organChooser_ = new QWidget;
+    auto* organColumn = new QVBoxLayout(organChooser_);
+    organColumn->setContentsMargins(0, 0, 0, 0);
+    organSearch_ = new QLineEdit;
+    organSearch_->setPlaceholderText(tr("Search legendaries"));
+    organSearch_->setClearButtonEnabled(true);
+    organColumn->addWidget(organSearch_);
+    organTabs_ = new QTabBar;
+    organTabs_->setExpanding(true);
+    organTabs_->setDrawBase(false);
+    organColumn->addWidget(organTabs_);
+    connect(organTabs_, &QTabBar::currentChanged, this, [this] {
+        if (!tabsUpdating_) refreshOrganGrid();
+    });
+    organGrid_ = new TileGrid;
+    auto* gridScroll = new QScrollArea;
+    gridScroll->setWidgetResizable(true);
+    gridScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    gridScroll->setWidget(organGrid_);
+    gridScroll->setFixedHeight(276);
+    organColumn->addWidget(gridScroll);
+    pickColumn->addWidget(organChooser_);
+    organNote_ = new QLabel;
+    organNote_->setWordWrap(true);
+    organNote_->setAlignment(Qt::AlignHCenter);
+    pickColumn->addWidget(organNote_);
+    connect(organSearch_, &QLineEdit::textChanged, this, [this] { refreshBoard(); });
+}
+
+constexpr int kOrganSlotRole = Qt::UserRole + 1;   // organLegendary_: the gear slot of each legendary
+static nlohmann::json graftableLines(const nlohmann::json& legendary);
+
 // Grafts `line` of `legendary` onto the affix slot, in place of its affix or graft.
 void CraftDialog::graftLine(int slot, const QString& legendary, const QString& line) {
     int g = graftAt(slot);
@@ -1290,13 +1305,28 @@ void CraftDialog::graftLine(int slot, const QString& legendary, const QString& l
 // The Organ Grafts tab's small inventory: the limb's graftable legendaries matching the search, with their pictures.
 void CraftDialog::refreshOrganGrid() {
     const QString search = organSearch_->text().trimmed();
-    const QString key = search + "|" + organChoice_ + "|" + QString::number(organLegendary_->count());
-    if (key == organGridKey_) return;
-    organGridKey_ = key;
-    std::vector<ItemTile*> tiles;
+    // The slots whose legendaries match; the search leaves a tab with none for the first that has some.
+    std::map<QString, int> matches;
+    std::vector<int> found;
     for (int i = 1; i < organLegendary_->count(); ++i) {
         const QString name = organLegendary_->itemData(i).toString();
         if (!search.isEmpty() && !name.contains(search, Qt::CaseInsensitive) && !lang::name(name).contains(search, Qt::CaseInsensitive)) continue;
+        found.push_back(i);
+        ++matches[organLegendary_->itemData(i, kOrganSlotRole).toString()];
+    }
+    const auto slotOf = [this](int tab) { return organTabs_->tabData(tab).toString(); };
+    tabsUpdating_ = true;
+    for (int tab = 0; tab < organTabs_->count() && !found.empty() && !matches.contains(slotOf(organTabs_->currentIndex())); ++tab)
+        if (matches.contains(slotOf(tab))) organTabs_->setCurrentIndex(tab);
+    tabsUpdating_ = false;
+    const QString shown = slotOf(organTabs_->currentIndex());
+    const QString key = search + "|" + organChoice_ + "|" + shown + "|" + QString::number(organLegendary_->count());
+    if (key == organGridKey_) return;
+    organGridKey_ = key;
+    std::vector<ItemTile*> tiles;
+    for (const int i : found) {
+        if (organLegendary_->itemData(i, kOrganSlotRole).toString() != shown) continue;
+        const QString name = organLegendary_->itemData(i).toString();
         auto* tile = new ItemTile;
         tile->setItem(i, "legendary", gearImage(ss(name)), lang::name(name));
         tile->setDraggable(false);
@@ -1323,6 +1353,34 @@ void CraftDialog::chooseOrgan(const QString& legendary) {
 }
 
 void CraftDialog::searchOrgans(const QString& text) { organSearch_->setText(text); }
+
+QStringList CraftDialog::organTabNames() const {
+    QStringList out;
+    for (int i = 0; i < organTabs_->count(); ++i) out << organTabs_->tabData(i).toString();
+    return out;
+}
+
+void CraftDialog::showOrganTab(int index) { organTabs_->setCurrentIndex(index); }
+
+// A tab for each slot whose legendaries the limb grafts, opened on the limb's own.
+void CraftDialog::fillOrganTabs(const QStringList& slotNames) {
+    static const std::map<QString, QString> kOwn = {{"Head", "Helmet"}, {"Chest", "Chest Armor"}, {"Hands", "Gloves"}, {"Legs", "Boots"},
+                                                    {"Neck", "Necklace"}, {"Digits", "Ring"}, {"Waist", "Belt"}};
+    const bool wasUpdating = tabsUpdating_;
+    tabsUpdating_ = true;
+    while (organTabs_->count() > 0) organTabs_->removeTab(0);
+    const nlohmann::json* t = typeData();
+    const auto own = kOwn.find(t ? qs(t->value("name", "")).section(' ', -1) : QString());
+    for (const QString& slot : slotNames) {
+        const QString english = slot == "Chest Armor" ? QString("Chest") : slot;
+        const int tab = organTabs_->addTab(QCoreApplication::translate("NewItemWizard", english.toUtf8().constData()));
+        organTabs_->setTabData(tab, slot);
+        if (own != kOwn.end() && own->second == slot) organTabs_->setCurrentIndex(tab);
+    }
+    organTabs_->updateGeometry();
+    tabsUpdating_ = wasUpdating;
+    organGridKey_.clear();
+}
 
 // Older items (and the game log) place a graft by its position among the side's lines; on the board a graft owns its
 // slot. Where a graft's slot holds an affix, that side's affixes move, in order, to the slots the grafts leave free.
@@ -1805,13 +1863,17 @@ void CraftDialog::refreshBoard() {
         const bool locked = used - (graft >= 0 ? 1 : 0) > 0;
         if (graft >= 0 || locked) organChoice_ = organLegendary_->currentData().toString();
         organChooser_->setVisible(!locked);
+        if (const int at = organLegendary_->findData(organChoice_); !locked && at > 0 && organChoice_ != organTabFor_)   // its own slot's tab
+            for (int i = 0; i < organTabs_->count(); ++i)
+                if (organTabs_->tabData(i) == organLegendary_->itemData(at, kOrganSlotRole)) organTabs_->setCurrentIndex(i);
+        organTabFor_ = organChoice_;
         if (!locked) refreshOrganGrid();
         const QString legendary = organChoice_;
         organNote_->setText(locked ? tr("Grafted from %1: %2 of 2 graft affixes used").arg(lang::name(legendary)).arg(used)
                             : legendary.isEmpty() ? tr("Choose a legendary to graft its affixes")
                                                   : tr("%1: choose an affix to graft here").arg(lang::name(legendary)));
         if (const nlohmann::json* l = legendaryData(ss(legendary)))
-            for (const auto& entry : l->value("lines", nlohmann::json::array())) {
+            for (const auto& entry : graftableLines(*l)) {   // with the lines it rolls one of
                 const QString text = qs(entry.value("text", ""));
                 bool elsewhere = false;
                 for (int i = 0; i < 2; ++i)
@@ -1941,18 +2003,24 @@ void CraftDialog::fillOrganLegendaries() {
     organLegendary_->clear();
     organLegendary_->addItem(tr("(None)"), QString());
     const nlohmann::json* t = typeData();
+    QStringList slotNames;
     if (kind_->currentIndex() == 1 && t) {
-        std::set<std::string> slugs;
-        for (const auto& slotName : t->value("graftable", nlohmann::json::array()))
+        std::map<std::string, QString> slotOf;   // each legendary's slot, by its slug
+        for (const auto& slotName : t->value("graftable", nlohmann::json::array())) {
+            slotNames << qs(slotName.get<std::string>());
             for (auto it = data_.gearTypes.begin(); it != data_.gearTypes.end(); ++it)
-                if (qs(it.key()).endsWith(qs(slotName.get<std::string>())))
-                    for (const auto& slug : it->value("legendaries", nlohmann::json::array())) slugs.insert(slug);
-        QStringList names;
+                if (qs(it.key()).endsWith(slotNames.back()))
+                    for (const auto& slug : it->value("legendaries", nlohmann::json::array())) slotOf.emplace(slug.get<std::string>(), slotNames.back());
+        }
+        std::map<QString, QString> names;   // sorted
         for (const auto& l : data_.legendaries)
-            if (slugs.contains(l.value("slug", ""))) names << qs(l.value("name", ""));
-        names.sort();
-        for (const QString& n : names) organLegendary_->addItem(lang::name(n), n);
+            if (const auto slot = slotOf.find(l.value("slug", "")); slot != slotOf.end()) names.emplace(qs(l.value("name", "")), slot->second);
+        for (const auto& [name, slot] : names) {
+            organLegendary_->addItem(lang::name(name), name);
+            organLegendary_->setItemData(organLegendary_->count() - 1, slot, kOrganSlotRole);
+        }
     }
+    fillOrganTabs(slotNames);
     loading_ = wasLoading;
     fillOrganLines();
 }

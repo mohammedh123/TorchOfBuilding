@@ -470,6 +470,38 @@ void checkNewItemCardCloses(const CraftData& data) {
     check(shown && !wizard.isVisible() && !card->isVisible(), "New item's hover card closes with it on a double-click");
 }
 
+// The Organ Grafts tab's sub-tabs: a gear slot each, opened on the limb's own; the search goes to a tab that has what it finds.
+void checkGraftTabs(const CraftData& data) {
+    const auto limb = [&](const char* slot, const char* type) {
+        auto dialog = std::make_unique<CraftDialog>(data, slot, nlohmann::json{{"slot", slot}, {"craft", {{"kind", "vorax"}, {"type", type}, {"ilvl", 100}}}});
+        dialog->selectSlot(0);
+        dialog->setPickerTab(3);
+        return dialog;
+    };
+    const auto chest = limb("Chest", "Vorax Limb: Chest");
+    const QStringList own = chest->organNames();
+    chest->showOrganTab(0);
+    const QStringList gloves = chest->organNames();
+    bool apart = !own.isEmpty() && !gloves.isEmpty();
+    for (const QString& name : gloves) apart = apart && !own.contains(name);
+    check(chest->organTabNames() == QStringList{"Gloves", "Chest Armor"} && apart && own.contains("Silent Avowal") != gloves.contains("Silent Avowal"),
+          "a Vorax chest's grafts: a tab for Gloves and one for Chest, opened on Chest");
+    chest->searchOrgans(own.front());
+    check(chest->organNames().contains(own.front()), "the graft search opens the tab that has the legendary");
+    chest->searchOrgans("");
+    chest->chooseOrgan(gloves.front());
+    check(chest->organNames() == gloves, "a chosen legendary's own tab is open");
+    chest->chooseOrgan("Folklore of Locking Fingers");
+    int fixed = 0;
+    for (const auto& l : data.legendaries)
+        if (l.value("name", "") == "Folklore of Locking Fingers") fixed = static_cast<int>(l["lines"].size());
+    std::printf("    Folklore of Locking Fingers: %d fixed lines, %d to graft\n", fixed, int(chest->pickerLines().size()));
+    check(fixed > 0 && chest->pickerLines().size() > fixed, "the lines a legendary rolls one of can be grafted");
+    check(limb("Helmet", "Vorax Limb: Head")->organTabNames() == QStringList{"Helmet", "Necklace"} &&
+              limb("Ring 1", "Vorax Limb: Digits")->organTabNames() == QStringList{"Boots", "Belt", "Ring"},
+          "a Vorax head grafts Helmets and Necklaces, a digit Boots, Belts and Rings");
+}
+
 // Gear tooltips: a worn item shows the DPS without it; a spare copy shows the change in each slot it fits.
 void checkGearTooltips(const Selftest& self) {
     const CraftData& data = self.data;
@@ -1273,6 +1305,7 @@ void selftestGear(const Selftest& self) {
     checkInventoryMigration(self);
     checkNewItemEnergy(self.data);
     checkNewItemCardCloses(self.data);
+    checkGraftTabs(self.data);
     checkGearTooltips(self);
     checkHoverDoesNotWait(self);
     checkCardOnlyCrafter(self);

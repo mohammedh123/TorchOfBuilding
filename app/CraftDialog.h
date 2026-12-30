@@ -215,6 +215,8 @@ public:
     QStringList organNames() const;
     void chooseOrgan(const QString& legendary);
     void searchOrgans(const QString& text);
+    QStringList organTabNames() const;   // its sub-tabs, a gear slot each
+    void showOrganTab(int index);
     // Hovering the item's picture shows its card in the Details view, made by this (the Gear tab's cardForItem).
     void setCardMaker(std::function<ItemCard(const nlohmann::json&)> maker) { cardMaker_ = std::move(maker); }
     void showPreview();   // as hovering the picture
@@ -246,6 +248,8 @@ private:
     void updateRoll(AffixRow& row);
     void addBaseAffix(const QString& text, const std::vector<double>& values = {});
     void fillOrganLegendaries();
+    void fillOrganTabs(const QStringList& slotNames);
+    void buildOrganChooser(QVBoxLayout* pickColumn);
     void fillOrganLines();
     void fillOrganLine(int i);
     void fillLegendaryLines(const nlohmann::json& saved = {});
@@ -373,6 +377,8 @@ private:
     void reflowGrafts();
     QWidget* organChooser_ = nullptr;
     QLineEdit* organSearch_ = nullptr;
+    QTabBar* organTabs_ = nullptr;   // a gear slot each; the tab data is its English name
+    QString organTabFor_;            // the legendary whose tab was opened last
     TileGrid* organGrid_ = nullptr;
     QLabel* organNote_ = nullptr;
     QString organChoice_;     // the legendary shown in the Organ Grafts tab before a line is grafted
