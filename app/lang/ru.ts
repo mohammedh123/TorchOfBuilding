@@ -4411,6 +4411,10 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <translation type="unfinished">Прыжки «%1» в целых кадрах</translation>
     </message>
     <message>
+        <source>A dash takes at least 8 game frames</source>
+        <translation type="unfinished">Рывок длится не менее 8 игровых кадров</translation>
+    </message>
+    <message>
         <source>Timer</source>
         <translation type="unfinished">Таймер</translation>
     </message>
@@ -7653,6 +7657,10 @@ The App Prediction line stays the app&apos;s DPS.</source>
     <message>
         <source>Leaping on the spot: x%1 Attack Speed</source>
         <translation type="unfinished">Прыжки на месте: скорость атаки x%1</translation>
+    </message>
+    <message>
+        <source>%1 hits a dash at +%2% Attack Speed</source>
+        <translation type="unfinished">Ударов за рывок: %1 при +%2% скорости атаки</translation>
     </message>
     <message>
         <source>Fortify: %1 stacks, %2 Attack and Cast Speed</source>

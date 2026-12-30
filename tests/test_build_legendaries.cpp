@@ -1818,6 +1818,21 @@ TEST_CASE("Split Shot: Collaboration counts every +1 Projectile Quantity") {
     const auto hit = [](std::initializer_list<const char*> lines) { return skillWith("Test Shot", lines).hitDps; };
     CHECK(hit({line}) == Approx(hit({})));
     CHECK(hit({"+3 to Projectile Quantity", line}) == Approx(hit({"+3 to Projectile Quantity"}) * 1.12));
+
+    // The owner's clips (2026-12-30): 5 Projectiles a shot, the card's +2 and +2 from gear; 3,198 a hit with the 1-star support
+    // and 2,729 without it, so the card's own +2 counts too: 4 x 4.3%.
+    const auto shot = [](bool support) {
+        nlohmann::json build = attackBuild(false, false);
+        build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", {"+2 to Projectile Quantity"}}});
+        build["skills"]["main"] = "Split Shot";
+        build["skills"]["active"] = {{{"name", "Split Shot"}, {"level", 20}}};
+        if (support)
+            build["skills"]["active"][0]["supports"] = {{{"name", "Split Shot: Collaboration (Noble)"}, {"stars", 1},
+                {"lines", {"+4.3% additional damage for the supported skill for every +1 Projectile Quantity"}}}};
+        return calculateMainSkillDps(loadBuild(gameData(), build)).hitDps;
+    };
+    REQUIRE(shot(false) > 0.0);
+    CHECK(shot(true) / shot(false) == Approx(3198.0 / 2729.0).epsilon(0.0005));
 }
 
 TEST_CASE("Fiery Oath, Divine Ember and Kismet: Double Blade read as their cards say") {

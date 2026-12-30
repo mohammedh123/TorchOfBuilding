@@ -194,8 +194,8 @@ void CalcContext::varResolver() {
         if (name == "evasion") return cfg.varOr(name, r.defences.evasion);   // Config sets it
         // "+40% additional damage when having at least 25000 Armor" (Unbreakable Armor), "per 10000 Armor" (Forlorn Crystal).
         if (name == "armor") return cfg.varOr(name, r.defences.armor);
-        // Split Shot: Collaboration's "for every +1 Projectile Quantity": every Projectile Quantity line, the skill's own too, as Blazing
-        // Meteor: Detonation reads them (ASSUMED).
+        // Split Shot: Collaboration's "for every +1 Projectile Quantity": every Projectile Quantity line, the skill's own +2 too
+        // (owner's clips, 2026-12-30: 5 Projectiles counted as 4). Blazing Meteor: Detonation reads them the same way (ASSUMED).
         if (name == "projectile quantity") return std::floor(std::max(0.0, db.sum(ModType::Base, {"ProjectileQuantity"}, ctx)) + 1e-9);
         // Hound's Fangs' "for every +1 Projectile Quantity of this skill": the bonuses, not the 3 it fires (ASSUMED). The skills with
         // blades of their own set theirs (projectileCount).

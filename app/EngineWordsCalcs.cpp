@@ -56,6 +56,7 @@ const char* const kAilments[] = {   // ailments
     QT_TRANSLATE_NOOP("EngineWords", "%1 of %2 Ignite DPS, %3 additional, %4 explosions/s -> %5 DPS"),
     QT_TRANSLATE_NOOP("EngineWords", "%1 chance to Reap 2 times"),
     QT_TRANSLATE_NOOP("EngineWords", "Leaping on the spot: x%1 Attack Speed"),
+    QT_TRANSLATE_NOOP("EngineWords", "%1 hits a dash at +%2% Attack Speed"),
     QT_TRANSLATE_NOOP("EngineWords", "Barrier Burst: a Barrier every %1 s, %2 casts each, a charge every %3 s: %4 casts a second"),
     QT_TRANSLATE_NOOP("EngineWords", "Barrier Burst: %1 of a %2 Barrier"),
     QT_TRANSLATE_NOOP("EngineWords", "Barrier Burst: limited by: %1"),

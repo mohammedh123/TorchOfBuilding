@@ -306,6 +306,7 @@ const char* const kSources[] = {   // sources
     QT_TRANSLATE_NOOP("EngineWords", "Cast by %1's trigger instead"),
     QT_TRANSLATE_NOOP("EngineWords", "Time left after Mobility casts and channels"),
     QT_TRANSLATE_NOOP("EngineWords", "%1's jumps in whole frames"),
+    QT_TRANSLATE_NOOP("EngineWords", "A dash takes at least 8 game frames"),
     QT_TRANSLATE_NOOP("EngineWords", "Timer"),
     QT_TRANSLATE_NOOP("EngineWords", "Your total Cast Speed (supports' Cast Speed does not count)"),
     QT_TRANSLATE_NOOP("EngineWords", "Raw interval"),

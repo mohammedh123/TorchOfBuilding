@@ -30,6 +30,11 @@ static constexpr double kLeapInPlace = 2.67;   // leapInPlace
 //    additional up to 3.0, which shows the fixed part): within 0.5% bar the owner's slowest one-weapon sheets (1.2-1.8%).
 //  - Rumbling Thunder: u 0.251 s, fixed 0.015 s. The owner's six sheets (1.83 /s weapon, +54% to +220%, additional up
 //    to 1.40): within 0.5%; its fixed part is the less certain (no high additional reading).
+//  - Spiral Strike: u 0.180 s, fixed 0.067 s of the weapon's own attack time (the owner's six clips, 2026-12-30: 18 sheet
+//    readings with 1.67 and 1.68 /s swords, +0% to +265% increased, additional 1.10 to 1.61): within 1%.
+//    Held down, a dash takes at least 8 game frames (his clip 2026-12-30_1912: one every 16.0 of its 60 a second for 15 s
+//    while the sheet went from 3.84 to 4.59 /s). ASSUMED: slower than 3.75 /s it dashes at the sheet's rate, and nothing
+//    faster than that clip lowers the 8.
 // Whether u and the fixed part stay seconds on every weapon is ASSUMED (Wrathful Vault's held on two weapons).
 // Wrathful Vault's jumps take whole game frames (1/30 s), in bands of the sheet's rate (owner's twelve clips of
 // 2026-12-04/05, sheet 3.1 to 10.9 /s, read frame by frame; distance and Movement Speed change nothing). ASSUMED fit:
@@ -44,21 +49,26 @@ namespace {
 struct Falloff {
     double unhastened;   // seconds of an attack the increased bonus does not shorten
     double fixed;        // seconds a cast no Attack Speed shortens
+    bool fromWeapon = false;   // the fixed seconds are part of the weapon's attack time, not on top of it
 };
 constexpr Falloff kRuledFalloff{0.1, 0.0};
 constexpr Falloff kWrathfulVaultJump{0.135, 0.020};
 constexpr Falloff kRumblingThunderCharge{0.251, 0.015};
+constexpr Falloff kSpiralStrike{0.180, 0.067, true};
+constexpr double kSpiralDashFrames = 8.0;   // the least a dash takes
 
 Falloff falloffOf(const ModDB& db, const EvalContext& c) {
     if (db.flag("WrathfulVaultJump", c)) return kWrathfulVaultJump;
     if (db.flag("RumblingThunderCharge", c)) return kRumblingThunderCharge;
+    if (baseSkillName(c.skillName) == "Spiral Strike") return kSpiralStrike;
     return kRuledFalloff;
 }
 
 // Attacks a second at `speed` (the weapons') with the increased bonus `factor` (1 + bonus), the Mobility falloff in.
-double fallenOffSpeed(double speed, double factor, double unhastened) {
+double fallenOffSpeed(double speed, double factor, const Falloff& f) {
     if (speed <= 0.0 || factor <= 0.0) return speed * factor;
-    return 1.0 / (unhastened + (1.0 / speed - unhastened) / factor);
+    const double shortened = std::max(1e-3, 1.0 / speed - (f.fromWeapon ? f.fixed : 0.0));   // `fixed` comes back in withFixedTime
+    return 1.0 / (f.unhastened + (shortened - f.unhastened) / factor);
 }
 
 // Casts a second from attacks a second `rate` (the bonuses in) with `fixed` seconds added to each.
@@ -92,7 +102,7 @@ double CalcContext::weaponsSpeed() const {
 // Attacks a second with the increased bonus (in %), before the additional ones.
 double CalcContext::increasedAttackSpeed(double speedInc) {
     const double speed = weaponsSpeed(), factor = 1.0 + speedInc / 100.0;
-    return attackSpeedFallsOff() ? fallenOffSpeed(speed, factor, falloffOf(db, ctx).unhastened) : speed * factor;
+    return attackSpeedFallsOff() ? fallenOffSpeed(speed, factor, falloffOf(db, ctx)) : speed * factor;
 }
 
 // Attacks a second by hand: the increased bonus (in %, falling off) and the additional ones (`more`), then the falloff's
@@ -103,7 +113,9 @@ double CalcContext::handAttackRate(double speedInc, double more) {
 }
 
 double CalcContext::jumpRate(double sheetRate) {
-    if (sheetRate <= 0.0 || !attackSpeedFallsOff() || !db.flag("WrathfulVaultJump", ctx)) return sheetRate;
+    if (sheetRate <= 0.0 || !attackSpeedFallsOff()) return sheetRate;
+    if (s.is("Spiral Strike")) return std::min(sheetRate, kFramesPerSecond / kSpiralDashFrames);
+    if (!db.flag("WrathfulVaultJump", ctx)) return sheetRate;
     return kFramesPerSecond / vaultJumpFrames(sheetRate);
 }
 
@@ -112,7 +124,7 @@ void CalcContext::attackSpeedFalloff() {
     const double bonus = db.sum(ModType::Increased, {"AttackSpeed", "Speed"}, ctx);
     if (bonus <= 0.0) return;
     r.breakdown.add("Speed", std::format("Mobility Skill falloff: +{:.1f}% Attack Speed bonus keeps +{:.1f}%", bonus,
-                                         (increasedAttackSpeed(bonus) / weaponsSpeed() - 1.0) * 100.0));
+                                         (handAttackRate(bonus, 1.0) / handAttackRate(0.0, 1.0) - 1.0) * 100.0));
 }
 
 // The bonuses Divineshot's reload, Special Ammo chance and Magic Shot run on, read once the steps are done: the build's
@@ -173,11 +185,12 @@ void CalcContext::mobilitySkills() {
             const double shared = attack ? std::min(m.movementSpeedShareCap, m.movementSpeedShare / 100.0 *
                                                                                  db.sum(ModType::Increased, {"MovementSpeed"}, mctx))
                                          : 0.0;
-            speed = (fallsOff ? fallenOffSpeed(speed, factor, falloff.unhastened) : speed * factor) *
+            speed = (fallsOff ? fallenOffSpeed(speed, factor, falloff) : speed * factor) *
                     db.more({attack ? "AttackSpeed" : "CastSpeed", "Speed"}, mctx) * (1.0 + std::max(0.0, shared) / 100.0);
             if (fallsOff) speed = withFixedTime(speed, falloff.fixed);
             if (baseSkillName(m.name) == "Leap Attack" && !cfg.flag("long leaps")) speed *= kLeapInPlace;
             castTime = speed > 0.0 ? 1.0 / speed : 0.0;
+            if (fallsOff && baseSkillName(m.name) == "Spiral Strike") castTime = std::max(castTime, kSpiralDashFrames / kFramesPerSecond);
             if (fallsOff && speed > 0.0 && db.flag("WrathfulVaultJump", mctx)) castTime = vaultJumpFrames(speed) / kFramesPerSecond;
         }
         mobilityInterval = kRecentlySeconds;
@@ -216,6 +229,18 @@ void CalcContext::leapInPlace() {
     if (!s.is("Leap Attack") || cfg.flag("long leaps")) return;
     attacksPerSecond *= kLeapInPlace;
     r.breakdown.add("Speed", std::format("Leaping on the spot: x{:g} Attack Speed", kLeapInPlace));
+}
+
+// Spiral Strike: "deals damage multiple times. The caster's Attack Speed makes the skill deal damage more times". The owner's
+// clips (2026-12-30, 43 dashes through the dummy): 2 hits a dash with no increased Attack Speed, 3 at +72%, 4 at +126% and at
+// every speed from +169% to +265%, all full hits. ASSUMED: one more at +50% and at +100% (the exact steps are not measured),
+// never more than 4, and the additional bonuses add none.
+void CalcContext::spiralHits() {
+    if (!s.is("Spiral Strike")) return;
+    const double bonus = std::max(0.0, db.sum(ModType::Increased, {"AttackSpeed", "Speed"}, ctx));
+    const double hits = std::min(4.0, 2.0 + std::floor(bonus / 50.0 + 1e-9));
+    r.hitsPerCast *= hits;
+    r.breakdown.add("Speed", std::format("{:g} hits a dash at +{:.0f}% Attack Speed", hits, bonus));
 }
 
 // You cast or attack with the main skill yourself: not Tangled, not cast by Clockwork Core or an Activation Medium (other

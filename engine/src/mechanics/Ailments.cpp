@@ -960,7 +960,7 @@ TOB_NOINLINE void CalcContext::addAilments(double hitsPerSec, double flatAddedAv
                                         base("AilmentDamagePerChance") * groupSum("AilmentChance", a.name);
         const double more = db.more({"Damage", "DotDamage", "AilmentDamage", a.damageStat}, dotCtx);
         cfg.flags.erase("ailment damage");
-        double v = ailmentBaseAvg * stacks * skillFactor * (1.0 + ailmentIncreased / 100.0) * more * db.more({"DamageTaken", "DotDamageTaken"}, dotCtx) *
+        double v = ailmentBaseAvg * stacks * skillFactor * bonusFactor(ailmentIncreased) * more * db.more({"DamageTaken", "DotDamageTaken"}, dotCtx) *
                    afflictionFactor * (std::string_view(a.name) == "wilt" ? shotgunShare : 1.0) * ailmentRollFactor(a.name, r.critChance) * quicker;
         if (a.type != DamageType::Physical)
             v *= 1.0 - (enemyRes(db, dotCtx)) / 100.0;
@@ -983,7 +983,7 @@ TOB_NOINLINE void CalcContext::addAilments(double hitsPerSec, double flatAddedAv
         const double dotIncreased = db.sum(ModType::Increased, {"Damage", "DotDamage"}, dotCtx);
         // "SkillDotDamage": the skill's own damage over time only, not its ailments' (Shadow Swamp's move bonus).
         const double more = db.more({"Damage", "DotDamage", "SkillDotDamage"}, dotCtx);
-        double v = s.dotPerSecond * skillFactor * (1.0 + dotIncreased / 100.0) * more * db.more({"DamageTaken", "DotDamageTaken"}, dotCtx) *
+        double v = s.dotPerSecond * skillFactor * bonusFactor(dotIncreased) * more * db.more({"DamageTaken", "DotDamageTaken"}, dotCtx) *
                    afflictionFactor;
         // Voltaic Ripple rolls 50%-150%: 100% on average, 116.7% Lucky (the better of two rolls, owner). Turmoil: 30%-300%
         // instead (owner, 2026-12-08: 165% on average, 210% Lucky).

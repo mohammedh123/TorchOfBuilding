@@ -313,7 +313,7 @@ void CalcContext::spellHit() {
     mainStat += mainStatPoints(s.mainStats);
     factor(std::format("Main stats ({:.0f})", mainStat), 1.0 + mainStatPerPoint * mainStat / 100.0);
     inc = db.sum(ModType::Increased, {"Damage", "HitDamage"}, hitCtx);
-    factor(std::format("Increased damage (+{:.1f}%)", inc), 1.0 + inc / 100.0);
+    factor(std::format("Increased damage (+{:.1f}%)", inc), bonusFactor(inc));
     factor("Additional damage", db.more({"Damage", "HitDamage"}, hitCtx));
     // The enemy's side (damage taken, Frostbite, resistance, armor) by the type the damage is taken as.
     const DamageType takenType = mitigatedAs(s.damageType);
@@ -410,7 +410,7 @@ void CalcContext::hitPortions() {
         fc.damageTypes = bit(t);
         hc.damageTypes = history;
         // Damage mods of every type the portion has been; mitigation of its final type.
-        double v = (1.0 + db.sum(ModType::Increased, {"Damage", "HitDamage"}, hc) / 100.0) *
+        double v = bonusFactor(db.sum(ModType::Increased, {"Damage", "HitDamage"}, hc)) *
                    db.more({"Damage", "HitDamage"}, hc) * db.more({"DamageTaken", "HitDamageTaken"}, fc);
         if (cfg.flag("frostbitten") && t == DamageType::Cold)
             v *= 1.0 + r.frostbiteRating / 100.0 * frostbiteEffect(fc);

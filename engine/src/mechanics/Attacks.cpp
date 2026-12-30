@@ -179,7 +179,7 @@ auto CalcContext::strike(bool log) -> Strike {
             // The Sheet's damage ranges: the main hand's flat damage of each type with its bonuses and
             // additional bonuses, at 100% weapon damage (no conversion, crit or enemy).
             if (log && &w == &weapons.front()) {
-                const double scale = (1.0 + db.sum(ModType::Increased, {"Damage", "HitDamage"}, tctx) / 100.0) *
+                const double scale = bonusFactor(db.sum(ModType::Increased, {"Damage", "HitDamage"}, tctx)) *
                                      db.more({"Damage", "HitDamage"}, tctx);
                 r.sheetRanges[index(t)] = {(w.damage[index(t)].min + addMin) * scale, (w.damage[index(t)].max + addMax) * scale};
             }
@@ -201,7 +201,7 @@ auto CalcContext::strike(bool log) -> Strike {
             // Lightning and works on Chain Lightning; Impermanence's Min / Max Physical still reach it). ASSUMED for
             // gained damage, taken as converted.
             originCtx.damageTypes = bit(p.origin);
-            double v = rollAverage(p.damage.min, p.damage.max, originCtx) * (1.0 + db.sum(ModType::Increased, {"Damage", "HitDamage"}, historyCtx) / 100.0) *
+            double v = rollAverage(p.damage.min, p.damage.max, originCtx) * bonusFactor(db.sum(ModType::Increased, {"Damage", "HitDamage"}, historyCtx)) *
                        db.more({"Damage", "HitDamage"}, historyCtx) * db.more({"DamageTaken", "HitDamageTaken"}, finalCtx);
             if (cfg.flag("frostbitten") && taken == DamageType::Cold)
                 v *= 1.0 + r.frostbiteRating / 100.0 * frostbiteEffect(finalCtx);

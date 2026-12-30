@@ -344,6 +344,9 @@ TEST_CASE("Sealed Mana Compensation for a named skill or a tag reaches only that
     CHECK(seal(named, "Test Focus") == Approx(20));
     // An aura's lines cover its Precise version.
     CHECK(seal(run({"+25% Sealed Mana Compensation for Steadfast"}, true), "Precise: Steadfast") == Approx(50 / 1.25));
+    const Mod joined = parseModLine("+50% Sealed Mana Compensation for Focus SkillsFocus Skills can be equipped to Active Skill slots(Max Active Divinity: 1)").mods.at(0);
+    CHECK(joined.stat == "SealedManaCompensation");   // a slate's two sentences run together (2026-12-30)
+    CHECK(joined.requiredTags == bit(SkillTag::Focus));
     const Defences tagged = run({"+25% Sealed Mana Compensation for Focus Skills", "+25% Sealed Mana Compensation for Aura Skills"});
     CHECK(seal(tagged, "Steadfast") == Approx(50 / 1.25));
     CHECK(seal(tagged, "Test Focus") == Approx(20 / 1.25));

@@ -314,6 +314,7 @@ SkillDpsResult calc::CalcContext::runSteps() {
     projectileHits();   // Projectiles.cpp
     // Speed Phantom leaves a Remnant before and after its move; 1 reaches the dummy (owner, 2026-11-02), 2 at Config "remnant stacks" 2.
     if (s.is("Speed Phantom")) r.hitsPerCast *= std::clamp(cfg.varOr("remnant stacks", 1.0), 1.0, 2.0);
+    spiralHits();   // Speed.cpp
     if (flagSet("CritRetrigger")) convergeExplosions();   // Projectiles.cpp
     if (base("HailMaryBatter") > 0.0) {   // each Batter is a hit of its own
         r.hitsPerCast *= batters();

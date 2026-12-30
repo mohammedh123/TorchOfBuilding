@@ -4411,6 +4411,10 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <translation type="unfinished">%1的跳跃按整帧计算</translation>
     </message>
     <message>
+        <source>A dash takes at least 8 game frames</source>
+        <translation type="unfinished">每次突进至少需要 8 个游戏帧</translation>
+    </message>
+    <message>
         <source>Timer</source>
         <translation type="unfinished">计时器</translation>
     </message>
@@ -7653,6 +7657,10 @@ The App Prediction line stays the app&apos;s DPS.</source>
     <message>
         <source>Leaping on the spot: x%1 Attack Speed</source>
         <translation type="unfinished">原地跳跃：攻击速度 x%1</translation>
+    </message>
+    <message>
+        <source>%1 hits a dash at +%2% Attack Speed</source>
+        <translation type="unfinished">每次突进命中 %1 次（攻击速度 +%2%）</translation>
     </message>
     <message>
         <source>Fortify: %1 stacks, %2 Attack and Cast Speed</source>

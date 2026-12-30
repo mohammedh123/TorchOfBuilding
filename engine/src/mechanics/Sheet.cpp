@@ -238,7 +238,7 @@ TOB_NOINLINE void CalcContext::fillSheet() {
         if (loopShare < 1.0)
             row.sources.push_back({"Time left after Mobility casts and channels", num(loopShare * 100.0, 1) + "%"});
         if (jumpFrameScale != 1.0 && !triggerTiming)
-            row.sources.push_back({"Wrathful Vault's jumps in whole frames", num(shown / jumpFrameScale, 2) + " /s"});
+            row.sources.push_back({s.is("Spiral Strike") ? "A dash takes at least 8 game frames" : "Wrathful Vault's jumps in whole frames", num(shown / jumpFrameScale, 2) + " /s"});
     }
     // As the game's sheet: before Gale Slash's Mobility falloff (owner's shots, 2026-11-20); its speed row shows it.
     bonusRow("Damage", speedName + " Bonus", ModType::Increased, {speedStat, "Speed"}, ctx);

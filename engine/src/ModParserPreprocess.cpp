@@ -1066,6 +1066,10 @@ TOB_NOINLINE void rewriteWordings(std::string& s, ParseResult& result) {
     s = rxReplace(s, kLegendaryUnits, "$1 against elites");
     static const Re kInfiltrationOnHit = re(R"(^inflicts (\w+) infiltration on hit$)");
     s = rxReplace(s, kInfiltrationOnHit, "inflicts $1 infiltration when dealing damage");
+    // A slate's "+50% Sealed Mana Compensation for Focus SkillsFocus Skills can be equipped to Active Skill slots": two sentences run
+    // together (tlidb). Where a Focus Skill is slotted is the build's.
+    static const Re kFocusJoined = re(R"( for focus skillsfocus skills can be equipped to active skill slots$)");
+    s = rxReplace(s, kFocusJoined, " for focus skills");
     // "+30% additionalSpell Burst Charge Speed": a missing space in the game's text.
     static const Re kAdditionalJoined = re(R"(% additional(?=[a-z]))");
     s = rxReplace(s, kAdditionalJoined, "% additional ");

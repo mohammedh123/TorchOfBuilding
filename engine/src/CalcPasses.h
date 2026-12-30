@@ -32,6 +32,10 @@ inline double radiusForArea(double base, double area) { return base * std::sqrt(
 
 inline double multistrikeMultiplier(double increment, double count) { return 1.0 + increment * count; }
 
+// Damage bonuses of `percent` together: never below none, so penalties past -100% (Alchemist's Dirge with little else) leave no
+// damage, not negative damage. A hair above 0, since some shares divide by it.
+inline double bonusFactor(double percent) { return std::max(1e-9, 1.0 + percent / 100.0); }
+
 // The chance of each of the three elements where one is picked at random and the bigger share less often: Law of Trinity (shares
 // of the flat damage) and The Three Saints (of the levels). By 1 / (1 + share)^4 (the owner's formula), a third each at equal
 // amounts. ASSUMED: it fits the owner's five counted clips (2026-12-23; the lowest element 60 of 81 at levels 3/3/0, 78 of 106

@@ -3001,6 +3001,34 @@ TEST_CASE("Shadow Shot: Eradicate, its debuff makes the dummy take more Erosion 
     const SkillDpsResult plain = quickSupport("Corrosive Throw", nullptr, 0, {});
     const SkillDpsResult debuffed = quickSupport("Corrosive Throw", nullptr, 0, {}, {}, nlohmann::json::object(), shadow);
     CHECK(debuffed.hitDps == Approx(plain.hitDps * 1.1));
+
+    // The cooldown it gives Shadow Shot keeps Spell Burst from casting it (owner, tested in game 2026-12-30): one cast every 2 s.
+    auto cast = [](bool eradicate) {
+        return quickSupport("Shadow Shot", eradicate ? "Shadow Shot: Eradicate (Magnificent)" : nullptr, 2,
+                            {"+130% additional Empower Effect for the supported skill"}, {"+3 Max Spell Burst"});
+    };
+    CHECK(cast(false).spellBurstCasts > 1.0);
+    CHECK(cast(true).spellBurstCasts <= 1.0);
+    CHECK(cast(true).castsPerSecond == Approx(0.5));
+}
+
+TEST_CASE("Damage penalties past -100% leave no damage, never negative damage (2026-12-30)") {
+    const auto dps = [](const char* skill, const char* line) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = skill;
+        build["skills"]["active"] = {{{"name", skill}, {"level", 20}}};
+        if (line) build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", {line}}});
+        return calculateMainSkillDps(loadBuild(gameData(), build)).dps;
+    };
+    for (const auto& [skill, line] : {std::pair{"Berserking Blade", "-400% Melee Damage"}, std::pair{"Chain Lightning", "-400% Spell Damage"},
+                                      std::pair{"Path of Flames", "-400% Spell Damage"},
+                                      std::pair{"Summon Thunder Magus", "+8% Spirit Magus Skill Area and -8% Spirit Magus Damage for every 5 levels"}}) {
+        INFO(skill);
+        const double plain = dps(skill, nullptr), less = dps(skill, line);
+        CHECK(plain > 1.0);
+        CHECK(less >= 0.0);
+        CHECK(less < plain * 1e-6);
+    }
 }
 
 TEST_CASE("Precise: Selfless, you take the aura at 10% (owner, 2026-12-08)") {
@@ -4712,6 +4740,35 @@ TEST_CASE("Leap Attack on the spot is 2.67 times as fast as far leaps (owner's c
     const SkillDpsResult near = quickSupport("Leap Attack", nullptr, 0, {}), far = quickSupport("Leap Attack", nullptr, 0, {}, {}, {{"flags", {"long leaps"}}});
     REQUIRE(far.castsPerSecond > 0.0);
     CHECK(near.castsPerSecond / far.castsPerSecond == Approx(2.67));
+}
+
+TEST_CASE("Spiral Strike: hits a dash and its own Attack Speed falloff (owner's clips, 2026-12-30)") {
+    // The owner's two swords (1.67 and 1.68 /s); the sheet's Attack Speed and the hits counted on the dummy.
+    auto dash = [](double increased, double additional) {
+        nlohmann::json build = attackBuild(true, false);
+        for (auto& item : build["items"])
+            if (item["slot"] == "Main Hand" || item["slot"] == "Off Hand")
+                item["lines"] = {"57 - 57 Physical Damage", "500 Critical Strike Rating",
+                                 item["slot"] == "Main Hand" ? "1.67 Attack Speed" : "1.68 Attack Speed"};
+        build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"},
+                                  {"lines", {std::format("+{:g}% Attack Speed", increased), std::format("+{:g}% additional Attack Speed", additional)}}});
+        build["skills"]["main"] = "Spiral Strike";
+        build["skills"]["active"] = {{{"name", "Spiral Strike"}, {"level", 20}}};
+        return calculateMainSkillDps(loadBuild(gameData(), build));
+    };
+    const double dual = 1.1;   // two weapons: 10% additional Attack Speed, in the sheet's figure
+    struct Seen { double increased, additional, sheet, hits; };
+    for (const Seen& seen : {Seen{0, 10, 1.805, 2}, Seen{72, 10, 2.39, 3}, Seen{126, 10, 2.67, 4}, Seen{169, 43, 3.52, 4},
+                             Seen{212, 61, 4.05, 4}, Seen{265, 43, 3.86, 4}, Seen{265, 52, 4.05, 4}}) {
+        INFO(seen.increased << " / " << seen.additional);
+        const SkillDpsResult r = dash(seen.increased, ((1.0 + seen.additional / 100.0) / dual - 1.0) * 100.0);
+        // The sheet shows the rate; held down, a dash takes at least 8 game frames (clip 2026-12-30_1912: 3.75 a second at 3.84 to 4.59).
+        CHECK(r.castsPerSecond == Approx(std::min(seen.sheet, 3.75)).epsilon(0.012));
+        const SheetStat* row = sheetRow(r, "Attacks per second");
+        REQUIRE(row);
+        CHECK(std::stod(row->value) == Approx(seen.sheet).epsilon(0.012));
+        CHECK(r.hitsPerCast == Approx(seen.hits));
+    }
 }
 
 TEST_CASE("Thunderlight Bond's Euphoria makes damage Lucky") {

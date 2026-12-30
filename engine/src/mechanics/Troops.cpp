@@ -957,7 +957,7 @@ void CalcContext::troopHits() {
                 EvalContext hc = mc, fc = mc;
                 hc.damageTypes = p.history;
                 fc.damageTypes = bit(t);
-                double v = p.damage.avg() * (1.0 + own.sum(ModType::Increased, {"Damage", "DotDamage"}, hc) / 100.0) *
+                double v = p.damage.avg() * bonusFactor(own.sum(ModType::Increased, {"Damage", "DotDamage"}, hc)) *
                            own.more({"Damage", "DotDamage"}, hc) * own.more({"DamageTaken", "DotDamageTaken"}, fc);
                 if (t != DamageType::Physical) v *= 1.0 - (enemyRes(own, fc)) / 100.0;
                 dot += v;
@@ -975,7 +975,7 @@ void CalcContext::troopHits() {
             EvalContext hc = mc, fc = mc;
             hc.damageTypes = p.history;
             fc.damageTypes = bit(t);
-            double v = p.damage.avg() * (1.0 + own.sum(ModType::Increased, {"Damage", "HitDamage"}, hc) / 100.0) *
+            double v = p.damage.avg() * bonusFactor(own.sum(ModType::Increased, {"Damage", "HitDamage"}, hc)) *
                        own.more({"Damage", "HitDamage"}, hc) * own.more({"DamageTaken", "HitDamageTaken"}, fc);
             if (cfg.flag("frostbitten") && t == DamageType::Cold) v *= 1.0 + r.frostbiteRating / 100.0 * frostbiteEffect(fc);
             if (t != DamageType::Physical)
@@ -1128,7 +1128,7 @@ void CalcContext::troopAilments() {
             EvalContext dot = mc;
             dot.damageTypes = bit(a.type);
             dot.skillTags &= ~bit(SkillTag::Spell);
-            double v = base * levelFactor * mainStatFactor(s.minions.skills[i]) * (1.0 + own.sum(ModType::Increased, {"Damage", "DotDamage", "AilmentDamage", a.damageStat}, dot) / 100.0) *
+            double v = base * levelFactor * mainStatFactor(s.minions.skills[i]) * bonusFactor(own.sum(ModType::Increased, {"Damage", "DotDamage", "AilmentDamage", a.damageStat}, dot)) *
                        own.more({"Damage", "DotDamage", "AilmentDamage", a.damageStat}, dot) * own.more({"DamageTaken", "DotDamageTaken"}, dot);
             if (a.type != DamageType::Physical)
                 v *= 1.0 - (enemyRes(own, dot)) / 100.0;

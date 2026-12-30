@@ -376,6 +376,7 @@ struct CalcContext {
     bool waitsForCooldown = false;   // Lightning Storm: its cooldown, not its cast time, sets its casts
     void stormCooldown();
     void leapInPlace();
+    void spiralHits();
     double bardSongTicks();
     void bardSong(double speed);
     void triggeredCasts();

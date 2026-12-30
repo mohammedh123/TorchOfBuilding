@@ -91,8 +91,9 @@ void CalcContext::spellBurst() {
     // supports, above).
     // Barrier Burst activates it though triggered (owner's clip, 2026-12-29_0850: 1 Max Spell Burst, a 2 s charge, two casts a
     // Barrier: every other Barrier's first cast lands twice).
-    // A cooldown set by a support (Freezing Point's 2 s) blocks it as a card's does (ASSUMED).
-    const bool burstBlocked = ((s.cardCooldown > 0.0 || base("SkillCooldownSet") > 0.0 || (s.autoCast && !s.triggerCanBurst && s.barrierShare <= 0.0) ||
+    // A cooldown a support sets or adds blocks it as a card's does (Shadow Shot: Eradicate's +2 s: owner, tested in game
+    // 2026-12-30; Freezing Point's 2 s: ASSUMED the same).
+    const bool burstBlocked = ((s.cardCooldown > 0.0 || base("SkillCooldownSet") > 0.0 || base("SkillCooldownAdd") > 0.0 || (s.autoCast && !s.triggerCanBurst && s.barrierShare <= 0.0) ||
                                 (s.tags & bit(SkillTag::Combo))) &&
                                !flagSet("CanActivateSpellBurst")) ||
                               (s.tags & bit(SkillTag::Terra)) ||
