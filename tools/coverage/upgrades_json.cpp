@@ -117,7 +117,7 @@ std::optional<json> apply(const json& build, const std::vector<Option>& options,
     json out = build;
     try {
         for (int i : in)
-            if (const Option& o = options[static_cast<std::size_t>(i)]; !o.patch.empty()) out = out.patch(o.patch);
+            if (const Option& o = options[static_cast<std::size_t>(i)]; !o.patch.empty()) out.patch_inplace(o.patch);
         for (int i : in)
             for (const std::string& line : options[static_cast<std::size_t>(i)].append) out["extra_lines"].push_back(line);
     } catch (const json::exception&) {
@@ -222,7 +222,7 @@ Json upgradeReport(const tob::GameData& data, const json& request, int threads, 
         const Option& read = options.back();
         json alone = build;
         try {
-            if (!read.patch.empty()) alone = alone.patch(read.patch);
+            if (!read.patch.empty()) alone.patch_inplace(read.patch);
             for (const std::string& line : read.append) alone["extra_lines"].push_back(line);
         } catch (const json::exception& e) {
             fail(where + " does not fit the build: " + e.what());
@@ -256,12 +256,12 @@ Json upgradeReport(const tob::GameData& data, const json& request, int threads, 
     if (!(tob::buildDps(data, build) > 0.0)) fail("the build has no DPS to improve");
 
     tob::UpgradeSearch search;
-    for (const Option& o : options) search.options.push_back(o.search);
+    for (const Option& o : options) {
+        search.options.push_back(o.search);
+        search.options.back().compareToBase = !empty.contains(o.search.place);
+    }
     search.with = [&](const std::vector<int>& in) { return apply(build, options, in); };
-    search.without = [&](const std::string& place) -> std::optional<json> {
-        const auto it = empty.find(place);
-        return it == empty.end() ? build : it->second;
-    };
+    search.without = [&](const std::string& place) { return empty.at(place); };
     std::atomic<bool> stop{false};
     std::atomic<std::size_t> runs{0};
     const auto end = std::chrono::steady_clock::now() + std::chrono::duration<double>(seconds.get<double>());

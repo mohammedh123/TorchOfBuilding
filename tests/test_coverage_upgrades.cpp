@@ -86,6 +86,18 @@ TEST_CASE("Coverage upgrades: the sets are those of findUpgradeSets called direc
     CHECK(indexes == direct.sets[0].options);
 }
 
+TEST_CASE("Coverage upgrades: only places with an empty patch need another DPS run") {
+    json r = request({option("Gloves", "+30% damage"), option("Gloves", "+20% damage"),
+                      option("Ring 1", "+15% additional damage")});
+    const auto plain = answer(r);
+    // Emptying the gloves takes away only resistance. Both options there share that one calculation.
+    r["empty"]["Gloves"] = json::array({patch("replace", "/items/2/lines", json::array())});
+    const auto emptied = answer(r);
+    REQUIRE_FALSE(plain.at("sets").empty());
+    CHECK(plain.at("sets") == emptied.at("sets"));
+    CHECK(plain.at("runs").get<int>() + 1 == emptied.at("runs").get<int>());
+}
+
 TEST_CASE("Coverage upgrades: two changes that each do nothing alone are found together") {
     // The line counts only at Low Life, and nothing else in the build reads Low Life.
     json low = {{"place", "config"}, {"big", true}};

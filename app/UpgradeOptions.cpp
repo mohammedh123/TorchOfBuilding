@@ -1,5 +1,6 @@
 #include "UpgradeOptions.h"
 
+#include "tob/Build.h"
 #include "tob/GameData.h"
 #include "tob/ModParser.h"
 #include "tob/Upgrades.h"
@@ -63,6 +64,21 @@ std::string libraryOf(const nlohmann::json& type, const std::string& side, long 
     return {};
 }
 
+// The Energy the support slots cost: each skill pays for every slot up to its last one with a support.
+double slotEnergy(const nlohmann::json& skills) {
+    double spent = 0.0;
+    for (const auto& [kind, cost] : {std::pair{"active", tob::kActiveSupportSlotEnergy}, std::pair{"passive", tob::kPassiveSupportSlotEnergy}})
+        for (const auto& skill : arrayOf(skills, kind)) {
+            if (!skill.is_object()) continue;
+            const nlohmann::json& list = arrayOf(skill, "supports");
+            int last = -1;
+            for (int i = 0; i < static_cast<int>(list.size()) && i < 5; ++i)
+                if (list[static_cast<std::size_t>(i)].is_object()) last = i;
+            for (int i = 0; i <= last; ++i) spent += cost[i];
+        }
+    return spent;
+}
+
 } // namespace
 
 UpgradeOptions::Parts UpgradeOptions::parts(const nlohmann::json& build, const std::set<std::string>& kept) {
@@ -115,6 +131,11 @@ UpgradeOptions::UpgradeOptions(const CraftData& data, const tob::GameData& game,
     for (const auto& [part, name] : parts(build_, kept))
         if (const auto bar = part.find('|'); (part.starts_with("active|") || part.starts_with("passive|")) && !kept.contains(part) && !kept.contains(kNoSupports))
             addSupports(part.substr(0, bar), std::stoi(part.substr(bar + 1)), supports);
+    // Energy still free for opening sockets; a build already over it opens none that cost any.
+    if (std::ranges::any_of(changes_, [](const UpgradeChange& c) { return c.kind == UpgradeChange::Kind::Support && c.from.isEmpty(); })) {
+        const auto config = tob::loadBuild(game_, build_).config;
+        energyLeft_ = std::max(0.0, config.var("energy").value_or(0.0) - config.var("energy spent").value_or(0.0));
+    }
     const std::size_t first = changes_.size();
     addMore(kept);
     dropUnread(first);
@@ -306,6 +327,25 @@ nlohmann::json legendaryItem(const nlohmann::json& legendary, const std::vector<
     return {{"name", name}, {"craft", craft}, {"lines", lines}};
 }
 
+// The legendaries whose base asks for more than this character level: item_ids.json names each one's base and
+// gear_types.json gives the base's level. One whose base or level is not known is not among them.
+std::set<std::string> aboveLevel(const CraftData& data, int level) {
+    std::set<std::string> out;
+    const auto ids = data.itemIds.find("legendaries"), bases = data.itemIds.find("bases");
+    if (ids == data.itemIds.end() || bases == data.itemIds.end()) return out;
+    for (const auto& legendary : *ids) {
+        const auto id = legendary.find("base");
+        if (id == legendary.end() || !id->is_string()) continue;
+        const auto base = bases->find(id->get<std::string>());
+        if (base == bases->end()) continue;
+        const auto type = data.gearTypes.find(base->value("type", ""));
+        if (type == data.gearTypes.end()) continue;
+        for (const auto& b : arrayOf(*type, "bases"))
+            if (b.value("name", "") == base->value("name", "") && b.value("level", 0) > level) out.insert(legendary.value("name", ""));
+    }
+    return out;
+}
+
 } // namespace
 
 void UpgradeOptions::addLegendaries(const std::string& slot, const Worn* worn) {
@@ -321,8 +361,10 @@ void UpgradeOptions::addLegendaries(const std::string& slot, const Worn* worn) {
     for (auto it = data_.gearTypes.begin(); it != data_.gearTypes.end(); ++it)
         if (isWeapon(slot) ? &*it == worn->type : craftSlotForType(qs(it.key()), *it) == want)
             for (const auto& s : arrayOf(*it, "legendaries")) slugs.insert(s.get<std::string>());
+    const std::set<std::string> tooHigh = aboveLevel(data_, build_.value("character_level", 100));   // no level: 100
     for (const auto& legendary : data_.legendaries) {
         if (!slugs.contains(legendary.value("slug", "")) || wornLegendaries_.contains(legendary.value("name", ""))) continue;
+        if (tooHigh.contains(legendary.value("name", ""))) continue;
         if (replacesMain(arrayOf(legendary, "lines"))) continue;
         const std::vector<std::string> groups = randomGroups(legendary);
         for (const std::vector<int>& picks : randomPicks(legendary, groups)) {
@@ -364,12 +406,13 @@ void UpgradeOptions::addSupports(const std::string& kind, int index, const Suppo
     if (!supports) return;
     const nlohmann::json& skill = build_["skills"][kind][static_cast<std::size_t>(index)];
     const nlohmann::json& list = arrayOf(skill, "supports");
-    for (int at = 0; at < static_cast<int>(list.size()); ++at)
+    for (int at = 0; at < 5; ++at)   // empty sockets too; the callback says which are open
         for (nlohmann::json& entry : supports(kind, index, at)) {
             UpgradeChange c;
             c.kind = UpgradeChange::Kind::Support;
             c.where = QString("%1, support %2").arg(qs(skill.value("name", ""))).arg(at + 1);
-            c.from = qs(list[static_cast<std::size_t>(at)].value("name", ""));
+            if (at < static_cast<int>(list.size()) && list[static_cast<std::size_t>(at)].is_object())
+                c.from = qs(list[static_cast<std::size_t>(at)].value("name", ""));
             c.to = c.title = qs(entry.value("name", ""));
             c.place = "Support of " + qs(skill.value("name", ""));
             c.entry = std::move(entry);
@@ -502,6 +545,7 @@ bool UpgradeOptions::make(const std::vector<int>& which, std::map<std::string, n
             changedSkills.insert({c.skillKind, c.skill});
         }
     }
+    if (!changedSkills.empty() && slotEnergy(parts["skills"]) - slotEnergy(build_["skills"]) > energyLeft_) return false;
     for (const auto& [slot, list] : affixes) {
         if (items.contains(slot)) return false;   // the affixes of an item that is swapped out
         std::optional<nlohmann::json> item = itemWith(worn_.at(slot), list);

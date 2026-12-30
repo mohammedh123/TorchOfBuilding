@@ -79,6 +79,12 @@ the app. A part with picks but no lines does nothing in the calculation until a 
 Write `traits.nodes` and `items` yourself. Slates need `effective_lines` to carry board effects; without them,
 each slate counts its own `lines` only. A build saved or shared by the app is already settled.
 
+For multiple builds, `tob_coverage data --serve` reads one JSON request per line with `id` and `build`.
+Add `"stat": "inert"` to get the text from `--build <build.json> --stat inert` as the reply's `result`
+string. The other choices are `all`, `sheet`, `config`, `impact`, and a modifier stat in the build.
+Omit `stat` for the JSON report. A bad `stat` gets an `error` reply with the same `id`, and the next
+request is still served.
+
 ## 3. Top-level fields
 
 | Field | Type | Engine reads | Notes |
@@ -400,7 +406,8 @@ and inside objects. That holds through open, edit, save, autosave and new share 
 1. Start from `{"schema": 1, "skills": …, "items": […], "config": {"flags": [], "vars": {}}}`.
 2. Write every modifier as in-game English lines. To check them:
    `tob_coverage --parse <file>` shows how each line parses, and `tob_coverage data --build <build.json>` lists
-   left-out lines.
+   left-out lines. Add `--diagnostics` to print only the unsupported and inert lines from `--stat inert` without
+   calculating DPS.
 3. Gear: `items` with `slot`, `name`, `lines`.
 4. Skills: names as tlidb spells them; `level`; supports as `{name}`; Noble/Magnificent with `stars` and
    `lines`; Mediums with `line_tiers`, `values`, `bonus`.

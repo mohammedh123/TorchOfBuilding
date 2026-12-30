@@ -2,6 +2,7 @@
 #include "build_fixtures.h"
 #include "json_report.h"
 #include "serve.h"
+#include "text_report.h"
 
 #include <sstream>
 
@@ -64,4 +65,33 @@ TEST_CASE("Coverage serve: a bad request answers with an error and the next one 
     CHECK(j[5].at("id").is_null());
     CHECK(j[6].at("id") == "after");
     CHECK(j[6].contains("result"));
+}
+
+TEST_CASE("Coverage serve: stat selects the single-build text report and a bad stat leaves the session usable") {
+    const GameData data = attackData();
+    nlohmann::json build = attackBuild(false, false);
+    build["extra_lines"] = {"+50% damage", "no such line"};
+    const std::vector<nlohmann::json> stats = {
+        "inert", "all", "sheet", "config", "impact", "Damage", "NoSuchStat", 42, "", "inert"};
+    std::string requests;
+    for (std::size_t i = 0; i < stats.size(); ++i)
+        requests += nlohmann::json{{"id", i}, {"build", build}, {"stat", stats[i]}}.dump() + "\n";
+    const std::vector<std::string> got = answers(data, requests);
+    REQUIRE(got.size() == stats.size());
+    for (std::size_t i = 0; i < stats.size(); ++i) {
+        const auto reply = nlohmann::json::parse(got[i]);
+        CAPTURE(stats[i]);
+        CHECK(reply.at("id") == i);
+        if (stats[i] == "NoSuchStat" || stats[i] == 42 || stats[i] == "") {
+            CHECK(reply.at("error") ==
+                  (stats[i] == "NoSuchStat" ? "unknown stat: NoSuchStat" : "stat must be a non-empty string"));
+            CHECK_FALSE(reply.contains("result"));
+        } else {
+            std::ostringstream expected;
+            coverage::textReport(expected, data, build, stats[i].get<std::string>());
+            REQUIRE_FALSE(expected.str().empty());
+            CHECK(reply.at("result") == expected.str());
+        }
+    }
+    CHECK(nlohmann::json::parse(got.front()).at("result") == nlohmann::json::parse(got.back()).at("result"));
 }
