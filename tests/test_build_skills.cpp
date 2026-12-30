@@ -4407,6 +4407,31 @@ TEST_CASE("Great Library counts each installed Kismet once; Hanging Bird's Lucky
           Approx(run({}, false, nlohmann::json::object(), "Lucky Damage")));
 }
 
+TEST_CASE("Hanging Bird: a pair on the Pact page gives Lucky Damage with the Config's Deflection switch on") {
+    auto run = [&](int copies, bool deflection, bool inUndetermined = false) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = "Fire Burst";
+        build["skills"]["active"] = {{{"name", "Fire Burst"}, {"supports", nlohmann::json::array()}}};
+        const nlohmann::json bird = {{"name", "Dual Kismet: Hanging Bird"}, {"values", nlohmann::json::array()}};
+        const nlohmann::json plain = {{"name", "Dual Kismet: Bird in a Pond"}, {"values", nlohmann::json::array()}};   // one copy: nothing
+        nlohmann::json pact = {{"kind", "pact"}, {"name", "Dreamweaver"}, {"level", 6}};
+        pact["fates"] = {{"6", plain}, {"7", plain}};
+        pact["undetermined"] = {{"variant", "2 Medium + 1 Micro"}, {"slots", {nullptr, nullptr, nullptr}}};
+        for (int i = 0; i < copies; ++i)
+            if (inUndetermined) pact["undetermined"]["slots"][static_cast<std::size_t>(i)] = bird;
+            else pact["fates"][std::to_string(6 + i)] = bird;
+        build["pactspirits"] = nlohmann::json::array({pact});
+        if (deflection) build["config"]["flags"] = nlohmann::json::array({"at least 3 stacks of deflection"});
+        return calculateMainSkillDps(loadBuild(gameData(), build)).dps;
+    };
+    const double none = run(0, true);
+    CHECK(run(2, true) > none * 1.01);
+    CHECK(run(2, false) == Approx(none));
+    CHECK(run(1, true) == Approx(none));
+    // In an Undetermined Fate's Medium slots too (2 Medium + 1 Micro: a player's report, 2026-12-30).
+    CHECK(run(2, true, true) == Approx(run(2, true)));
+}
+
 TEST_CASE("Circle of Life: your Growth is 80% of the Spirit Magus', +1% additional Magus damage a whole 10") {
     const char* share = "Gains Growth equal to 80% of the nearest Spirit Magus every 1s, and Growth gains Return Speed equal to Command";
     const char* line = "For every 10 Growth, +1% additional damage for Spirit Magi, 0.1% additional Physique and 0.5% Skill Area for yourself";

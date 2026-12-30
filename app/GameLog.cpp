@@ -8,6 +8,7 @@
 #include "CraftDialog.h"
 #include "Editors.h"
 #include "tob/Build.h"
+#include "tob/Pactspirits.h"
 
 #include <algorithm>
 #include <limits>
@@ -1807,10 +1808,6 @@ nlohmann::json importPacts(const std::string& text, const nlohmann::json& itemId
     }
     // The Undetermined Fate as the Pactspirits tab keeps it: its variant ("2 Medium", "1 Medium + 2 Micro") and its
     // slots, Medium ones first.
-    static const std::vector<std::pair<std::string, std::pair<int, int>>> kVariants = {
-        {"1 Micro", {0, 1}},  {"2 Micro", {0, 2}},  {"3 Micro", {0, 3}},  {"4 Micro", {0, 4}},
-        {"5 Micro", {0, 5}},  {"1 Medium", {1, 0}}, {"1 Medium + 1 Micro", {1, 1}},
-        {"2 Medium", {2, 0}}, {"3 Medium", {3, 0}}, {"1 Medium + 2 Micro", {1, 2}}};
     for (std::size_t slot = 0; slot < out.size(); ++slot) {
         nlohmann::json& pact = out[slot];
         if (!pact.is_object() || !pact.value("undetermined_listed", false)) continue;
@@ -1823,8 +1820,8 @@ nlohmann::json importPacts(const std::string& text, const nlohmann::json& itemId
         const int medium = static_cast<int>(std::count(kinds.begin(), kinds.end(), "CPT_MIDDLE"));
         const int micro = static_cast<int>(kinds.size()) - medium;
         std::string variant;
-        for (const auto& [name, counts] : kVariants)
-            if (counts == std::pair{medium, micro}) variant = name;
+        for (const tob::pact::Variant& v : tob::pact::kVariants)
+            if (v.medium == medium && v.micro == micro) variant = v.name;
         if (variant.empty()) {
             notes.push_back(pact.value("name", "") + ": an Undetermined Fate with " + std::to_string(medium) + " Medium and " +
                             std::to_string(micro) + " Micro slots, which the Pactspirits tab does not have; left out");

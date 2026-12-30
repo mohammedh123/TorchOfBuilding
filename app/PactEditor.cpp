@@ -216,6 +216,7 @@ namespace {
     QT_TRANSLATE_NOOP("PactEditor", "3 Micro"),     QT_TRANSLATE_NOOP("PactEditor", "4 Micro"),     QT_TRANSLATE_NOOP("PactEditor", "5 Micro"),
     QT_TRANSLATE_NOOP("PactEditor", "1 Medium"),    QT_TRANSLATE_NOOP("PactEditor", "2 Medium"),    QT_TRANSLATE_NOOP("PactEditor", "3 Medium"),
     QT_TRANSLATE_NOOP("PactEditor", "1 Medium + 1 Micro"), QT_TRANSLATE_NOOP("PactEditor", "1 Medium + 2 Micro"),
+    QT_TRANSLATE_NOOP("PactEditor", "2 Medium + 1 Micro"),
     QT_TRANSLATE_NOOP("PactEditor", "Major node"),  QT_TRANSLATE_NOOP("PactEditor", "Medium nodes"), QT_TRANSLATE_NOOP("PactEditor", "Micro nodes"),
     QT_TRANSLATE_NOOP("PactEditor", "Undetermined slot")};
 QString wordShown(const std::string& word) { return word.empty() ? QString() : PactEditor::tr(word.c_str()); }

@@ -268,7 +268,7 @@ examples: [prisms.md](prisms.md).
 - **`level`:** 1-6. `active`: chain steps that are on, 0-10.
 - **`fates`:** keys "0"-"5" are the 6 inner (Micro) nodes and "6"-"8" the 3 middle (Medium) nodes, in the game's
   point order minus one. `values` fill the Fate text's ranges in order; a missing value means the top.
-- **`undetermined`:** the Undetermined Fate, not in `fates`. `variant` is one of the editor's 10 names, e.g.
+- **`undetermined`:** the Undetermined Fate, not in `fates`. `variant` is one of the editor's 11 names, e.g.
   "2 Medium" or "1 Medium + 2 Micro", and Medium slots come first in `slots`. With no `undetermined`, the empty
   slot gives "+6% damage" and "+6% Minion Damage".
 - **`lines`:** the engine uses this field as written, including an empty array. Omit it to resolve a known

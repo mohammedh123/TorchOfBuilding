@@ -12069,6 +12069,10 @@ Follow my game fills it in as you enter one.</source>
         <source>Major node (deactivated)</source>
         <translation type="unfinished">主节点（未激活）</translation>
     </message>
+    <message>
+        <source>2 Medium + 1 Micro</source>
+        <translation type="unfinished">2 中型 + 1 小型</translation>
+    </message>
 </context>
 <context>
     <name>PositionBox</name>
