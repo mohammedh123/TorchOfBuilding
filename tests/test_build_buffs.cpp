@@ -1081,7 +1081,7 @@ TEST_CASE("A follower's debuffs on the enemy and its buffs for allies") {
     // Mystic Spread past 4 stacks.
     const char* circle = "Grants 1 stack of Mystic Spread to allies when casting this skill. There is a 50% chance for allies within this skill's area to "
                          "gain 1 additional stack of Mystic Spread for each stack of Spell Burst this unit consume";
-    const nlohmann::json burst = {{"follower max spell burst", 5.0}};
+    const nlohmann::json burst = {{"mystic spread stacks", 6.0}};
     CHECK(run("Test Bolt", {circle, "Spell Overflow : +2 Max Mystic Spread"}, burst).dps == Approx(run("Test Bolt", {circle}, burst).dps * 1.14 * 1.14));
     // Stealth: only with Wilt to inflict.
     const char* shroud = "The caster and you gain 1 stack of Stealth when inflicting Wilt while in Ashen Shroud state";
