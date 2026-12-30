@@ -70,6 +70,44 @@ TEST_CASE("Config: the enemy's ailment switches put the ailment on it") {
     CHECK(lightning({{"flags_off", {"numbed"}}, {"vars", {{"numbed stacks", 4}}}}, true));   // a count set wins over the switch
 }
 
+TEST_CASE("The Config tab's ailment switches show what the build puts on the enemy") {
+    // What the calculation gives the tab for each option the build does not set (owner, 2026-12-30).
+    auto shown = [](const GameData& data, const nlohmann::json& build) {
+        std::set<std::string> names;
+        std::map<std::string, double> values;
+        const ConfigReadLog log(names, &values);
+        calculateMainSkillDps(loadBuild(data, build));
+        return values;
+    };
+    auto value = [](const std::map<std::string, double>& values, const char* name) {
+        const auto it = values.find(name);
+        return it == values.end() ? 0.0 : it->second;
+    };
+    for (const bool support : {false, true}) {
+        INFO("High Voltage: " << support);
+        nlohmann::json build = attackBuild(false, false);
+        nlohmann::json supports = nlohmann::json::array();
+        if (support) supports.push_back({{"name", "High Voltage"}, {"level", 20}});
+        build["skills"]["active"] = {{{"name", "Berserking Blade"}}};
+        build["skills"]["main"] = "Berserking Blade";
+        build["skills"]["passive"].push_back({{"name", "Summon Thunder Magus"}, {"level", 20}, {"supports", supports}});
+        const auto values = shown(gameData(), build);
+        CHECK(value(values, "numbed") == (support ? 1.0 : 0.0));
+        CHECK(value(values, "numbed stacks") == (support ? 1.0 : 0.0));
+    }
+    const std::pair<const char*, const char*> kinds[] = {{"wilted", "Wilt"}, {"traumatized", "Trauma"}, {"ignited", "Ignite"}};
+    for (const auto& [flag, ailment] : kinds) {
+        INFO(flag);
+        nlohmann::json build = attackBuild(false, false);
+        CHECK(value(shown(attackData(), build), flag) == 0.0);
+        nlohmann::json gloves = {{"slot", "Gloves"}, {"name", "Test Gloves"}, {"lines", nlohmann::json::array()}};
+        gloves["lines"].push_back(std::string("+100% ") + ailment + " chance");
+        gloves["lines"].push_back(std::string("Adds 10 - 30 Base ") + ailment + " Damage");
+        build["items"].push_back(gloves);
+        CHECK(value(shown(attackData(), build), flag) == 1.0);
+    }
+}
+
 TEST_CASE("High Voltage on a Thunder Magus puts Numbed on the dummy") {
     // A player's report, 2026-12-30: "Inflicts Numbed when the supported skill deals Hit Lightning Damage", with the Magus in
     // a passive slot and another main skill, and with the Magus' own damage worked out.

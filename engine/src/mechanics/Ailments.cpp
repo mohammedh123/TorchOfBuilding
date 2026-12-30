@@ -166,7 +166,11 @@ double CalcContext::groupSum(std::string_view stat, const std::string& group) {
 void CalcContext::ailmentsOnEnemy() {
     ailments = std::set<std::string>(build.externalAilments.begin(), build.externalAilments.end());
     // Switched on in the Config, or given a count there: someone or something the build does not know of Numbs it.
-    if (cfg.flag("numbed") || cfg.varOr("numbed stacks", 0.0) > 0.0) ailments.insert("Numbed");
+    // Its stacks are looked up without a value for the Config tab, which shows the first one read: numbed() gives it the count held.
+    ConfigReadLog::note("numbed stacks");
+    const auto counted = cfg.vars.find("numbed stacks");
+    const bool stacksSet = counted != cfg.vars.end() && counted->second > 0.0;
+    if (cfg.flag("numbed") || stacksSet) ailments.insert("Numbed");
     // Numbed (tlidb) comes from Lightning hits: only when the main skill's damage is Lightning.
     // Chaotic Ending's crits Numb too, while the skill can crit (crit chance from the first pass, owner).
     ownHitNumbs = false;
@@ -209,7 +213,7 @@ void CalcContext::ailmentsOnEnemy() {
         r.breakdown.add("Ailments", std::format("Feline Figure with Charging Equation: {:g} Numbed stacks", felineNumbStacks));
     }
     // Switched off in the Config: not Numbed, whatever Numbs it, unless a count of stacks is set there too.
-    if (cfg.flags.contains("numbed") && !cfg.flag("numbed") && cfg.varOr("numbed stacks", 0.0) <= 0.0) {
+    if (cfg.flags.contains("numbed") && !cfg.flag("numbed") && !stacksSet) {
         ailments.erase("Numbed");
         skillNumbs = ownHitNumbs = false;
     }
@@ -381,9 +385,10 @@ void CalcContext::numbed() {
     // Thundercloud: Alarmed Awakening eats a stack whenever the dummy has one (owner): one fewer held. ASSUMED: one less on
     // average (it eats one a second; the skills' stack is put back by the next hit).
     const double eaten = flagSet("ConsumesNumbed") ? 1.0 : 0.0;
-    const bool numbConfigured = cfg.var("numbed stacks").has_value();
+    const auto configured = cfg.var("numbed stacks");
+    const bool numbConfigured = configured.has_value();
     const double raw = fromSkills + felineNumbStacks + others - eaten;
-    double stacks = std::clamp(cfg.varOr("numbed stacks", raw), 0.0, kMaxNumbedStacks);
+    double stacks = std::clamp(configured.value_or(raw), 0.0, kMaxNumbedStacks);
     r.ownNumbCycle = numbCycle(ownHitNumbs && !s.name.empty() ? fromSkills : 0.0);
     // Gaps in a triggered skill's Numb: this pass holds the count held the longest, and SkillDps.cpp averages the DPS
     // over the others (numbedDips).
@@ -448,6 +453,7 @@ void CalcContext::numbed() {
     if (lightningOnly) m.damageTypes = bit(DamageType::Lightning);
     db.add(m);
     cfg.vars["numbed stacks"] = held;
+    ConfigReadLog::noteValue("numbed stacks", held);
     cfg.flags["numbed"] = true;
     // The Dummy's row: every stack the dummy holds, the other Full DPS skills' too (they were left out of it, so it read 0
     // with Thunder Spike's 10 counted in the damage). Cold Start (ruling 5): from none, a stack a hit. ASSUMED: each hit
@@ -683,6 +689,11 @@ void CalcContext::ailmentTypeCounts() {
     if (ailments.contains("Wilt")) cfg.flags.try_emplace("wilted", true);
     cfg.vars["ailment types"] = static_cast<double>(ailments.size());
     r.enemyAilments.assign(ailments.begin(), ailments.end());
+    // The Config tab's switches show what is on the enemy: they are read before it is worked out (owner, 2026-12-30: "Enemy is
+    // Numbed" showed Off with a Magus' High Voltage).
+    for (const auto& [flag, ailment] : {std::pair{"numbed", "Numbed"}, {"ignited", "Ignite"}, {"wilted", "Wilt"}, {"traumatized", "Trauma"},
+                                        {"frostbitten", "Frostbite"}, {"frozen", "Freeze"}})
+        if (ailments.contains(ailment)) ConfigReadLog::noteFlag(flag, true);
     // Ailment Termination leaves Freeze out (owner's dummy runs, 2026-11-08; see ModParser canonicalVar).
     cfg.vars["ailment types without freeze"] = static_cast<double>(ailments.size() - ailments.count("Freeze"));
     // Elemental ailments: those of Fire, Cold and Lightning Damage (Trauma is physical, Wilt erosion).
