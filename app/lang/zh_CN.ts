@@ -61,6 +61,26 @@
         <source>Dashed: how far around you the skill looks for enemies, not the area it hits.</source>
         <translation type="unfinished">虚线：技能在你周围搜索敌人的距离，而非命中范围。</translation>
     </message>
+    <message>
+        <source>Sweep Slash</source>
+        <translation type="unfinished">挥击</translation>
+    </message>
+    <message>
+        <source>Steep Strike</source>
+        <translation type="unfinished">斩击</translation>
+    </message>
+    <message>
+        <source>Terra</source>
+        <translation type="unfinished">地面</translation>
+    </message>
+    <message>
+        <source>Terra at its widest</source>
+        <translation type="unfinished">地面（最大范围）</translation>
+    </message>
+    <message>
+        <source>Fire Bomb</source>
+        <translation type="unfinished">烈焰弹</translation>
+    </message>
 </context>
 <context>
     <name>BuildBrowser</name>

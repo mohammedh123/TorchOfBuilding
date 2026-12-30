@@ -2695,6 +2695,57 @@ TEST_CASE("Area map: known radii at Skill Area, the others named, never guessed"
     // "+8% additional Damage for every +1 Projectile Quantity of this skill", both Fangs; the dummy still takes one Small Fang.
     CHECK(fangs({"+3 Projectile Quantity"}).dps == Approx(fangs({}).dps * 1.24));
 
+    // Berserking Blade, measured (owner's clips, 2026-12-30): Sweep Slash 4 m, Steep Strike 6 m; its 20 stacks give +50% Skill Area.
+    auto blade = [](std::initializer_list<const char*> lines, double stacks = 20.0) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = "Berserking Blade";
+        build["skills"]["active"] = {{{"name", "Berserking Blade"}, {"level", 20}}};
+        build["extra_lines"] = lines;
+        if (stacks == 0.0) build["config"]["vars"]["skill area buff stacks"] = 0.0;
+        return calculateMainSkillDps(loadBuild(gameData(), build)).areas;
+    };
+    const auto both = blade({});
+    REQUIRE(both.size() == 2);
+    CHECK(both[0].name == "Steep Strike");
+    CHECK(both[0].base == Approx(6.0));
+    CHECK(both[0].radius == Approx(6.0 * std::sqrt(1.5)));
+    CHECK(both[1].name == "Sweep Slash");
+    CHECK(both[1].radius == Approx(4.0 * std::sqrt(1.5)));
+    CHECK(blade({}, 0.0).at(1).radius == Approx(4.0));
+    const auto steep = blade({"+100% Steep Strike chance"});
+    REQUIRE(steep.size() == 1);
+    CHECK(steep[0].name == "Steep Strike");
+
+    // Terras: 6 m each (XD's SS13 patch notes for three, the owner for the rest, 2026-12-30). Haunting Abomination's grows by +20% Skill Area a second, to +120%.
+    auto terra = [](const char* skill, std::initializer_list<const char*> lines) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = skill;
+        build["skills"]["active"] = {{{"name", skill}, {"level", 20}}};
+        build["extra_lines"] = lines;
+        return calculateMainSkillDps(loadBuild(gameData(), build)).areas;
+    };
+    for (const auto& [name, card] : gameData().skills.items())
+        if (card.value("category", "") == "active" && std::ranges::find(card["tags"], nlohmann::json("Terra")) != card["tags"].end()) {
+            INFO(name);
+            const auto areas = terra(name.c_str(), {"+44% Skill Area"});
+            const auto field = std::ranges::find(areas, std::string("Terra"), &AreaCircle::name);
+            REQUIRE(field != areas.end());
+            CHECK(field->base == Approx(6.0));
+            CHECK(field->radius == Approx(6.0 * 1.2));
+        }
+    // The SS13 notes: Flame Jet's Fire Bomb 3 m, Barrier Burst 6 m, Frost Terra: Cohesion -20% Skill Area up to 3 times.
+    CHECK(terra("Flame Jet", {}).back().name == "Fire Bomb");
+    CHECK(terra("Flame Jet", {}).back().radius == Approx(3.0));
+    CHECK(gameData().skill("Barrier Burst")->at("stats").value("Radius", "") == "6 m");
+    const ParseResult cohesion = parseModLine("+25% additional damage and -20% Skill Area for the Terra created by the supported skill every 0.5s. Stacks up to 3 times");
+    REQUIRE(cohesion.mods.size() == 2);
+    CHECK(cohesion.mods[1].stat == "SkillArea");
+    CHECK(cohesion.mods[1].value == Approx(-20.0));
+    CHECK(parseModLine("+50% Skill Area for the skill").selfScoped);   // Fallen Star: Gravity
+    const auto haunting = terra("Haunting Abomination", {});
+    REQUIRE(haunting.size() == 2);
+    CHECK(haunting[0].radius == Approx(6.0 * std::sqrt(2.2)));
+
     // A card with a Radius stat of its own, one with an area and no radius, one with Shadows, one without an area.
     GameData data = attackData();
     data.skills["Test Blast"] = data.skills["Test Strike"];

@@ -61,6 +61,26 @@
         <source>Dashed: how far around you the skill looks for enemies, not the area it hits.</source>
         <translation type="unfinished">Пунктир: на каком расстоянии вокруг вас навык ищет врагов, а не область поражения.</translation>
     </message>
+    <message>
+        <source>Sweep Slash</source>
+        <translation type="unfinished">Рассекающий удар</translation>
+    </message>
+    <message>
+        <source>Steep Strike</source>
+        <translation type="unfinished">Прорубающий удар</translation>
+    </message>
+    <message>
+        <source>Terra</source>
+        <translation type="unfinished">Терра</translation>
+    </message>
+    <message>
+        <source>Terra at its widest</source>
+        <translation type="unfinished">Терра (наибольшая)</translation>
+    </message>
+    <message>
+        <source>Fire Bomb</source>
+        <translation type="unfinished">Горящая бомба</translation>
+    </message>
 </context>
 <context>
     <name>BuildBrowser</name>

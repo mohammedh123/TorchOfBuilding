@@ -28,6 +28,11 @@ QString nameOf(const tob::AreaMap::Circle& c) {
     if (c.circle.ownSkill || c.circle.name.empty()) return skill;
     const QString part = c.circle.name == "Massive Fang"           ? AreaPage::tr("Massive Fang")
                          : c.circle.name == "Shadow Tracking Area" ? AreaPage::tr("Shadow Tracking Area")
+                         : c.circle.name == "Terra"                ? AreaPage::tr("Terra")
+                         : c.circle.name == "Fire Bomb"            ? AreaPage::tr("Fire Bomb")
+                         : c.circle.name == "Terra at its widest"  ? AreaPage::tr("Terra at its widest")
+                         : c.circle.name == "Sweep Slash"          ? AreaPage::tr("Sweep Slash")
+                         : c.circle.name == "Steep Strike"         ? AreaPage::tr("Steep Strike")
                                                                    : QString::fromStdString(c.circle.name);
     return AreaPage::tr("%1: %2").arg(skill, part);
 }

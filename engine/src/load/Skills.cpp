@@ -175,6 +175,9 @@ void loadMainSkillCard(BuildState& b, const nlohmann::json& card, ReadLines& rea
     const auto& stats = obj(card, "stats");
     if (stats.contains("Cast Speed")) s.baseCastSpeed = std::stod(stats["Cast Speed"].get<std::string>());
     if (stats.contains("Radius")) s.areaRadius = std::stod(stats["Radius"].get<std::string>());
+    if (stats.contains("Terra Radius")) s.terraRadius = std::stod(stats["Terra Radius"].get<std::string>());
+    if (stats.contains("Fire Bomb Radius")) s.fireBombRadius = std::stod(stats["Fire Bomb Radius"].get<std::string>());
+    if (stats.contains("Steep Strike Radius")) s.steepAreaRadius = std::stod(stats["Steep Strike Radius"].get<std::string>());
     if (stats.contains("Main Stat")) {
         std::string ms = stats["Main Stat"].get<std::string>();
         static const Re kWord(R"([A-Za-z]+)");
