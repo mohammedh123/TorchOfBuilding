@@ -4,6 +4,8 @@
 // drawn inside the app's window, right where it is. A hover card or tooltip then shows only there (owner): its own window is
 // kept but see-through, so Ctrl still holds a card and the mouse reaches its keywords, and is moved to lie inside the app's.
 // One with no room there stays as ever, over its picture, and so do dropdown lists and menus.
+// The app's other windows (the crafting and picker windows, Settings) are drawn too, title bar and all, at the same place behind
+// themselves (the same streamer, later that day): they stay seen and used as ever. A part past the main window's edge is cut.
 // The mouse goes through the pictures.
 #include <vector>
 

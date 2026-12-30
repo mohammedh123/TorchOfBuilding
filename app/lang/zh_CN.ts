@@ -12741,12 +12741,12 @@ This also shows the Summary&apos;s sections as at first and offers a skipped upd
         <translation type="unfinished">显示备份...</translation>
     </message>
     <message>
-        <source>Show hover cards in OBS&apos;s Window Capture</source>
-        <translation type="unfinished">在 OBS 的窗口捕获中显示悬停卡片</translation>
+        <source>Show hover cards and windows in OBS&apos;s Window Capture</source>
+        <translation type="unfinished">在 OBS 的窗口捕获中显示悬停卡片和窗口</translation>
     </message>
     <message>
-        <source>For streaming and recording. Window Capture leaves out hover cards, tooltips and dropdown lists, which are windows of their own; with this on they are drawn inside the app&apos;s window.</source>
-        <translation type="unfinished">用于直播和录制。窗口捕获不会包含悬停卡片、提示和下拉列表，因为它们是独立的窗口；开启后，它们会绘制在应用窗口内。</translation>
+        <source>For streaming and recording. Window Capture records only the main window and leaves out hover cards, dropdown lists and other windows, such as the crafting and picker windows; with this on they are drawn inside the main window too.</source>
+        <translation type="unfinished">用于直播和录制。窗口捕获只录制主窗口，不包含悬停卡片、下拉列表和其他窗口（例如打造和选择窗口）；开启后，它们也会绘制在主窗口内。</translation>
     </message>
 </context>
 <context>

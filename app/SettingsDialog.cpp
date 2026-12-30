@@ -224,9 +224,9 @@ void SettingsDialog::addGeneral() {
              tr("Hold Ctrl to keep a hover card open and point at or click its underlined words. The reminder under the card "
              "goes once you have done it."),
              "settingKeywordHint", prefs::keywordHint, prefs::setKeywordHint);
-    addCheck(pane, tr("Show hover cards in OBS's Window Capture"),
-             tr("For streaming and recording. Window Capture leaves out hover cards, tooltips and dropdown lists, which are windows of "
-             "their own; with this on they are drawn inside the app's window."),
+    addCheck(pane, tr("Show hover cards and windows in OBS's Window Capture"),
+             tr("For streaming and recording. Window Capture records only the main window and leaves out hover cards, dropdown lists "
+             "and other windows, such as the crafting and picker windows; with this on they are drawn inside the main window too."),
              "settingCaptureHovers", prefs::captureHovers, [](bool on) {
                  prefs::setCaptureHovers(on);
                  capturecopies::apply();
