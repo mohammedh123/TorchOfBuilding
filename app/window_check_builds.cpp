@@ -94,6 +94,7 @@ void checkShown(const Check& check) {
 void checkBin(const QString& root, const Check& check) {
     const QByteArray before = qgetenv("XDG_DATA_HOME");
     const QDir dir(root);
+    dir.mkpath("share");   // as every home has it: Qt makes only the bin in it
     qputenv("XDG_DATA_HOME", dir.filePath("share").toUtf8());
     const QString build = dir.filePath("To delete.json");
     QFile file(build);
@@ -215,7 +216,7 @@ void windowcheck::builds(Run& run) {
     checkShown(run.check);
     checkFiles(root, QString::fromUtf8(textOf(root + "/Alpha.json")), run.check);
 #ifdef Q_OS_LINUX
-    checkBin(root, run.check);
+    checkBin(prefs::dataFolder(), run.check);
 #endif
     const QString before = prefs::buildsFolder();
     prefs::setBuildsFolder(root);

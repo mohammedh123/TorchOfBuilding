@@ -84,7 +84,7 @@ void checkVersions(const std::function<void(bool, const QString&)>& check) {
 }
 
 // The download through the stand-in: the newest release found, fetched, checked and unpacked, the script written.
-void checkDownload(QWidget& w, const std::function<void(bool, const QString&)>& check, const QString& scratch) {
+void checkDownload(QWidget& w, const std::function<void(bool, const QString&)>& check, [[maybe_unused]] const QString& scratch) {
     // A package as package.ps1 zips it: one folder with the exe and data.
 #ifdef Q_OS_WIN
     const QString pkg = QDir(scratch).filePath("pkg/TorchOfBuilding-99.0.0");

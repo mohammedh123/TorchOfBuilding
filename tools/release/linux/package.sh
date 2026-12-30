@@ -2,7 +2,7 @@
 # Puts the Linux app and the Qt it needs in one folder that runs where it is unpacked (.github/workflows/linux-app.yml).
 #   package.sh <folder to make> <Qt folder, .../6.8.0/gcc_64> <program> [<program> ...]
 # The programs go in the folder, Qt's libraries in lib/, its plugins in plugins/. What every desktop has and must match its
-# drivers or settings stays the system's: glibc, libstdc++, OpenGL, X11 itself, fontconfig, freetype, glib, dbus.
+# drivers or settings stays the system's: glibc, libstdc++, OpenGL, X11 itself, fontconfig, freetype, glib, dbus, Kerberos.
 # The data folder, the read-me and the licence are added by the workflow.
 set -euo pipefail
 out=$1; qt=$2; shift 2
