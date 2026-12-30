@@ -2,6 +2,7 @@
 // Import from the game log: gear, talents, the hero and Hero Memories, Pactspirits, slates, skills.
 #include "craft_selftest.h"
 
+#include "GameFolder.h"
 #include "GameLog.h"
 #include "HeroEditor.h"
 #include "PactEditor.h"
@@ -19,6 +20,7 @@
 #include <QComboBox>
 #include <QLabel>
 #include <QListWidget>
+#include <QTemporaryDir>
 
 #include <cstdio>
 #include <fstream>
@@ -1743,9 +1745,21 @@ void printGameLog(const Selftest& self, const char* logPath) {
     }
 }
 
+// The game folder's log, also where the folders' letters are in another case than the app writes them (Linux tells those apart).
+void checkGameFolder() {
+    const QTemporaryDir game;
+    const QDir dir(game.path());
+    check(gamefolder::logIn(game.path()).isEmpty() && gamefolder::logIn("").isEmpty(), "a folder without the game's log gives none");
+    dir.mkpath("UE_Game/Torchlight/Saved/Logs");
+    std::ofstream(std::filesystem::path(dir.filePath("UE_Game/Torchlight/Saved/Logs/UE_game.log").toStdWString())) << "log";
+    check(QFile::exists(gamefolder::logIn(game.path())) && QFile::exists(gamefolder::logIn(dir.filePath("UE_Game/Torchlight/Saved/Logs"))),
+          "the game's log is found from the install folder and from its Logs folder");
+}
+
 } // namespace
 
 void selftestImport(const Selftest& self) {
+    checkGameFolder();
     checkGameLogGear(self);
     checkGameLogCharacter(self);
     if (const char* logPath = env("TOB_GAMELOG")) printGameLog(self, logPath);

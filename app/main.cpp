@@ -29,6 +29,11 @@ int main(int argc, char* argv[]) {
     QCoreApplication::setOrganizationName("TorchOfBuilding");
     QCoreApplication::setApplicationName("TorchOfBuilding");
     linkhandler::useDevSettings();
+#ifdef Q_OS_LINUX
+    // Through X11 also on a Wayland desktop (it has one for older programs): Wayland lets no window choose its place, and
+    // the hover cards and pickers are windows that do.
+    if (qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM") && !qEnvironmentVariableIsEmpty("DISPLAY")) qputenv("QT_QPA_PLATFORM", "xcb");
+#endif
     prefs::applyScale();
     QApplication app(argc, argv);
     prefs::fitWindowsToScreen();

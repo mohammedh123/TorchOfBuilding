@@ -84,6 +84,7 @@ void checkVersions(const std::function<void(bool, const QString&)>& check) {
 // The download through the stand-in: the newest release found, fetched, checked and unpacked, the script written.
 void checkDownload(QWidget& w, const std::function<void(bool, const QString&)>& check, const QString& scratch) {
     // A package as package.ps1 zips it: one folder with the exe and data.
+#ifdef Q_OS_WIN
     const QString pkg = QDir(scratch).filePath("pkg/TorchOfBuilding-99.0.0");
     writeFile(pkg + "/TorchOfBuilding.exe", "new exe");
     writeFile(pkg + "/data/new.txt", "new");
@@ -91,17 +92,20 @@ void checkDownload(QWidget& w, const std::function<void(bool, const QString&)>& 
     runCmd(tarExe(), {"-a", "-c", "-f", QDir::toNativeSeparators(zip), "-C", QDir::toNativeSeparators(QDir(scratch).filePath("pkg")),
                       "TorchOfBuilding-99.0.0"});
     const QByteArray bytes = readFile(zip);
+#else
+    const QByteArray bytes = "a package";   // only found, never unpacked: Linux opens the release page
+#endif
     check(!bytes.isEmpty(), "the stand-in package is zipped");
 
     Files server;
     server.listen(QHostAddress::LocalHost);
     const QString base = QString("http://127.0.0.1:%1").arg(server.serverPort());
     auto release = [&](const char* tag, bool draft, bool withSum) {
-        nlohmann::json assets = nlohmann::json::array({{{"name", std::string("TorchOfBuilding-") + (tag + 1) + ".zip"},
+        nlohmann::json assets = nlohmann::json::array({{{"name", updater::packageName(tag + 1).toStdString()},
                                                         {"browser_download_url", (base + "/zip").toStdString()},
                                                         {"size", bytes.size()}}});
         if (withSum)
-            assets.push_back({{"name", std::string("TorchOfBuilding-") + (tag + 1) + ".zip.sha256"},
+            assets.push_back({{"name", updater::packageName(tag + 1).toStdString() + ".sha256"},
                               {"browser_download_url", (base + "/sha").toStdString()}});
         return nlohmann::json{{"tag_name", tag}, {"draft", draft}, {"body", "## New\n- things"},
                               {"html_url", "https://example.invalid/release"}, {"assets", assets}};
@@ -125,6 +129,7 @@ void checkDownload(QWidget& w, const std::function<void(bool, const QString&)>& 
           "the check finds the newest published release with a checksum, past drafts");
     if (!found) return;
 
+#ifdef Q_OS_WIN
     const QString install = QDir(scratch).filePath("install");
     QDir().mkpath(install);
     bool done = false, ok = false;
@@ -149,10 +154,12 @@ void checkDownload(QWidget& w, const std::function<void(bool, const QString&)>& 
     });
     waitUntil([&] { return done; }, 30000);
     check(done && !ok && error.contains("checksum"), "a download that does not match its checksum is refused");
+#endif
     qunsetenv("TOB_UPDATE_URL");
     QDir(QDir(QDir::tempPath()).filePath("TorchOfBuilding-update-99.0.0")).removeRecursively();
 }
 
+#ifdef Q_OS_WIN
 // The hand-over script on a scratch install: waits for a process that has ended, copies, keeps the player's files.
 void checkSwap(const std::function<void(bool, const QString&)>& check, const QString& scratch, QStringList& lines) {
     const QString from = QDir(scratch).filePath(QString::fromUtf8("swap/\u0418\u0433\u0440\u044b \u51dd/new")),
@@ -177,6 +184,7 @@ void checkSwap(const std::function<void(bool, const QString&)>& check, const QSt
     if (code != 0 || !log.contains("OK"))
         lines << QString("     hand-over exit %1, log: %2").arg(code).arg(QString::fromLocal8Bit(log).simplified().left(400));
 }
+#endif
 
 } // namespace
 
@@ -187,7 +195,9 @@ void checkUpdates(QWidget& w, const std::function<void(bool, const QString&)>& c
     checkVersions(check);
     QTemporaryDir scratch;
     checkDownload(w, check, scratch.path());
+#ifdef Q_OS_WIN
     checkSwap(check, scratch.path(), lines);
+#endif
 
     auto* mw = qobject_cast<MainWindow*>(&w);
     auto* edit = w.findChild<QTabWidget*>("editTabs");

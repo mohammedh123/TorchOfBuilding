@@ -2,6 +2,8 @@
 // size needs.
 #include "MainWindow.h"
 
+#include "LinkHandler.h"
+
 #include "DummyPage.h"
 #include "Editors.h"
 #include "GameLogWatcher.h"
@@ -74,5 +76,5 @@ QSize MainWindow::sizeNeeded() const {
 // As an update does: the build as it is (unsaved edits too) and the open tabs are written aside, and the new start
 // reopens them. Nothing is asked or lost.
 void MainWindow::restartApp() {
-    if (closeForUpdate()) QProcess::startDetached(QCoreApplication::applicationFilePath(), {});
+    if (closeForUpdate()) QProcess::startDetached(linkhandler::program(), {});
 }

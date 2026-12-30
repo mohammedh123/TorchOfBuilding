@@ -204,8 +204,13 @@ void checkLinkScheme(QWidget& w, const std::function<void(bool, const QString&)>
               !parse("torchofbuilding://import/") && !parse("torchofbuilding://delete/Abcd1234") &&
               !parse("https://tlicompanion.com/b/Abcd1234"),
           "a torchofbuilding:// link's build id or share code is read; anything else is refused");
+#ifdef Q_OS_WIN
     check(linkhandler::openCommand("C:/Games/TOB/TorchOfBuilding.exe") == R"("C:\Games\TOB\TorchOfBuilding.exe" "%1")",
           "the registered command starts this exe with the link");
+#else
+    check(linkhandler::desktopEntry("/games/100% $TOB/TorchOfBuilding").contains("\nExec=\"/games/100%% \\\\$TOB/TorchOfBuilding\" %u\n"),
+          "the desktop entry starts this copy with the link");
+#endif
     auto* setting = windowcheck::setting(w, "settingLinkScheme");
     check(setting && setting->isCheckable() && setting->isChecked(), "Settings has Open torchofbuilding:// links, on by default");
 

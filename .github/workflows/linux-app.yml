@@ -1,0 +1,212 @@
+# The desktop app on Linux x64: builds it, runs its checks there and packs it. A trial: it runs on its own branch only and
+# attaches nothing to a release. The command-line tob_coverage has its own workflow (linux-coverage.yml).
+name: Linux app
+
+on:
+  push:
+    branches: [claude/linux-app]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: linux-app-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  # In AlmaLinux 9 for its old glibc (2.34), with a compiler new enough for <format>: what it makes runs on every
+  # distribution since 2022. The runner's own Ubuntu would need glibc 2.39.
+  build:
+    runs-on: ubuntu-24.04
+    container: almalinux:9
+    timeout-minutes: 60
+    env:
+      QT_VERSION: 6.8.0
+      CCACHE_DIR: /ccache
+      CCACHE_SLOPPINESS: pch_defines,time_macros
+    steps:
+      - name: Tools
+        run: |
+          dnf -y -q install epel-release dnf-plugins-core
+          dnf config-manager --set-enabled crb
+          dnf -y -q install git gcc-toolset-14-gcc-c++ cmake ninja-build ccache patchelf python3-pip openssl-libs file \
+            mesa-libGL-devel mesa-libEGL-devel libxkbcommon-devel libxkbcommon-x11 fontconfig freetype dbus-libs glib2 \
+            xcb-util-cursor xcb-util-wm xcb-util-image xcb-util-keysyms xcb-util-renderutil libxcb libX11-xcb libSM libICE
+          pip3 -q install aqtinstall==3.3.0
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            /ccache
+            /qt
+          key: linux-app-${{ github.run_id }}
+          restore-keys: linux-app-
+
+      - name: Qt
+        run: '[[ -d /qt/$QT_VERSION ]] || python3 -m aqt install-qt linux desktop "$QT_VERSION" linux_gcc_64 -O /qt'
+
+      # -k 0: every file that does not compile, in one run.
+      - name: Build
+        run: |
+          source /opt/rh/gcc-toolset-14/enable
+          export QT_DIR=/qt/$QT_VERSION/gcc_64
+          cmake --preset msvc -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_FLAGS=-fpch-preprocess
+          cmake --build --preset msvc-release --target TorchOfBuilding tob_app_linkcheck tob_craft_selftest tob_tests -- -k 0
+          ccache -s
+
+      - name: Tests
+        run: ctest --preset msvc-release
+
+      - name: Pack
+        run: |
+          app=build/msvc/app/Release
+          strip $app/TorchOfBuilding $app/tob_app_linkcheck $app/tob_craft_selftest
+          bash tools/release/linux/package.sh checks /qt/$QT_VERSION/gcc_64 $app/TorchOfBuilding $app/tob_app_linkcheck $app/tob_craft_selftest
+          tar czf checks.tar.gz checks
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: checks
+          path: checks.tar.gz
+          retention-days: 3
+
+  # The Crafter self-check and the window check, offscreen, with the Qt that is packed. The pictures are not in git: they
+  # come from the last release's Windows zip.
+  check:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        run:
+          - selftest gear mods moremods talents builds undo skills
+          - selftest --but gear mods moremods talents builds undo skills upgrades moreupgrades upgradeitems upgradeitems2 moreitems
+          - selftest upgradeitems upgradeitems2 moreitems
+          - selftest upgrades moreupgrades
+          - window undo notes settings themes builds reload
+          - window reload2 import dummy summary updates feedback
+          - window keywords config wording results autodps loadouts netherrealm
+          - window upgrades
+          - window fresh recover reopen restart exit themeswitch
+          - window language language_tabs language_slates language_follower language_results
+          - window language_ru language_ru_tabs language_ru_slates language_ru_follower language_ru_results
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN: ${{ matrix.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Get the programs, the pictures and fonts
+        run: |
+          gh run download "$GITHUB_RUN_ID" --name checks & a=$!
+          (tag=$(gh release list -L 1 --json tagName -q '.[0].tagName'); gh release download "$tag" -p "TorchOfBuilding-${tag#v}.zip" -O release.zip) & b=$!
+          (sudo apt-get -qq update; sudo apt-get -qq install -y libegl1 libgl1 libopengl0 fonts-dejavu fonts-noto-cjk) > /dev/null & c=$!
+          wait $a; wait $b; wait $c
+          tar xf checks.tar.gz
+          mkdir release && (unzip -q release.zip -d release || [[ $? == 1 ]])   # 1: a warning, the zip's names have backslashes
+          mv release/*/data/icons data/icons
+
+      - name: Check
+        run: |
+          set -- $RUN
+          kind=$1; shift
+          if [[ $kind == selftest ]]; then
+            QT_QPA_PLATFORM=offscreen checks/tob_craft_selftest data "$@" > selftest.txt 2>&1 || code=$?
+            grep -E "FAIL|note:" selftest.txt || true
+            echo "$(grep -c '^  ok ' selftest.txt) ok, exit ${code:-0}"; tail -3 selftest.txt
+            exit "${code:-0}"
+          fi
+          pwsh tools/window_check.ps1 -Exe checks/tob_app_linkcheck -AtOnce 2 -TimeoutSecs 400 "$@"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: reports-${{ strategy.job-index }}
+          path: |
+            selftest.txt
+            build/window_check/*.txt
+          if-no-files-found: ignore
+          retention-days: 3
+
+  # The package as a player gets it, started in plain distributions on a real X server; its pictures show how it looks.
+  package:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Pack
+        run: |
+          gh run download "$GITHUB_RUN_ID" --name checks & a=$!
+          (tag=$(gh release list -L 1 --json tagName -q '.[0].tagName'); gh release download "$tag" -p "TorchOfBuilding-${tag#v}.zip" -O release.zip) & b=$!
+          wait $a; wait $b
+          tar xf checks.tar.gz
+          mkdir release && (unzip -q release.zip -d release || [[ $? == 1 ]])
+          version=$(sed -nE 's/^ *VERSION ([0-9.]+)$/\1/p' CMakeLists.txt | head -1)-alpha
+          name=TorchOfBuilding-$version-linux-app-x64
+          mkdir dist
+          mv checks "dist/$name"
+          rm "dist/$name/tob_app_linkcheck" "dist/$name/tob_craft_selftest"
+          mv release/*/data "dist/$name/data"
+          cp tools/release/linux/README.txt tools/release/PATCH_NOTES.txt "dist/$name/"
+          cp LICENSE "dist/$name/LICENSE.txt"
+          tar czf "dist/$name.tar.gz" -C dist "$name"
+          ls -l dist
+
+      - name: Start it in plain distributions
+        run: |
+          cat > start.sh <<'S'
+          set -e
+          if command -v apt-get > /dev/null; then
+              apt-get -qq update > /dev/null
+              apt-get -qq install -y --no-install-recommends xvfb libgl1 libegl1 libopengl0 libfontconfig1 libglib2.0-0 libdbus-1-3 libx11-xcb1 fonts-dejavu-core > /dev/null 2>&1
+          else
+              dnf -y -q install xorg-x11-server-Xvfb mesa-libGL mesa-libEGL libglvnd-opengl fontconfig glib2 dbus-libs libX11-xcb dejavu-sans-fonts > /dev/null 2>&1
+          fi
+          Xvfb :9 -screen 0 1600x950x24 > /dev/null 2>&1 &
+          sleep 2
+          mkdir -p /tmp/app && tar xf /dist/*.tar.gz -C /tmp/app
+          cd /
+          for tab in Gear Talents Slates; do
+              DISPLAY=:9 TOB_SHOT=/shots TOB_SHOT_EDIT=$tab TOB_SETTINGS_DIR=$(mktemp -d) TOB_OPEN=$(ls /tmp/app/*/data/builds/Mia_Sage_2.json) timeout 100 /tmp/app/*/TorchOfBuilding
+              mkdir -p "/shots/$tab"; mv /shots/*.png "/shots/$tab/"
+          done
+          ls /shots/Gear | wc -l
+          S
+          mkdir -p shots
+          start() { mkdir -p "shots/$2"; docker run --rm -v "$PWD/start.sh:/start.sh:ro" -v "$PWD/dist:/dist:ro" -v "$PWD/shots/$2:/shots" "$1" bash /start.sh > "$2.txt" 2>&1 && echo "ok    $1" || { echo "FAIL  $1"; tail -20 "$2.txt"; return 1; }; }
+          start debian:12 debian12 & a=$!; start ubuntu:22.04 ubuntu2204 & b=$!; start fedora:latest fedora & c=$!
+          bad=0; for p in $a $b $c; do wait $p || bad=1; done; exit $bad
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: package
+          path: |
+            dist/*.tar.gz
+            shots
+          retention-days: 7

@@ -11,7 +11,7 @@ class QWidget;
 // switched off) and Help -> Check for updates. "Update now" downloads the release's zip, checks it against the
 // .sha256 published with it, unpacks it, and hands over to a small .cmd that waits for the app to close, copies the new
 // files over the old ones (files the player made stay) and starts it again. Only a packaged copy updates itself
-// (data/package.json, written by package.ps1); elsewhere the release page opens instead.
+// (data/package.json, written by package.ps1); elsewhere (and always on Linux) the release page opens instead.
 // TOB_UPDATE_URL replaces the GitHub releases address (the window check's stand-in server).
 namespace updater {
 
@@ -22,6 +22,9 @@ int compareVersions(const QString& a, const QString& b);
 QString currentVersion();
 bool isPackaged();   // this copy came from a release zip (and so may update itself)
 QString installDir();
+// The release file this copy is replaced by: the Windows zip, or on Linux the app's own package (never the
+// -linux-x64.zip, which holds only the command-line tob_coverage). A release without it is not offered.
+QString packageName(const QString& version);
 
 struct Release {
     QString version, notes, page;   // "0.11.0-alpha", the release text (Markdown), its GitHub page

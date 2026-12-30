@@ -13,6 +13,7 @@
 #include "SummaryPage.h"
 #include "PactEditor.h"
 #include "FollowerEditor.h"
+#include "GameFolder.h"
 #include "GameImages.h"
 #include "KeywordNames.h"
 #include "Keywords.h"
@@ -1172,19 +1173,14 @@ void MainWindow::newBuild() {
 // The game's log: UE_game.log in the folder set in Settings (the game's install folder, or its Logs folder).
 QString MainWindow::gameLogPath(bool ask) {
     QSettings settings;
-    auto logIn = [](const QString& dir) {
-        for (const QString& p : {QDir(dir).filePath("UE_game.log"), QDir(dir).filePath("UE_game/TorchLight/Saved/Logs/UE_game.log")})
-            if (QFileInfo::exists(p)) return p;
-        return QString();
-    };
-    const QString found = logIn(settings.value("gameLogDir").toString());
+    const QString found = gamefolder::logIn(settings.value("gameLogDir").toString());
     if (!found.isEmpty() || !ask) return found;
-    return chooseGameFolder() ? logIn(settings.value("gameLogDir").toString()) : QString();
+    return chooseGameFolder() ? gamefolder::logIn(settings.value("gameLogDir").toString()) : QString();
 }
 
 bool MainWindow::chooseGameFolder() {
     QSettings settings;
-    const QString start = settings.value("gameLogDir", "C:/Program Files (x86)/Steam/steamapps/common/Torchlight Infinite").toString();
+    const QString start = settings.value("gameLogDir", gamefolder::usual()).toString();
     const QString dir = QFileDialog::getExistingDirectory(this, tr("Torchlight Infinite folder (or its Saved/Logs folder)"), start);
     if (dir.isEmpty()) return false;
     settings.setValue("gameLogDir", dir);

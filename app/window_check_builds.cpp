@@ -74,14 +74,36 @@ bool inBrowser(const std::function<void()>& open, std::function<void(BuildBrowse
 
 void checkShown(const Check& check) {
     const QString home = QDir::homePath(), user = QDir::home().dirName();
-    check(buildfiles::shown(home + "/Secret Name/Builds") == "...\\Builds" && buildfiles::shown("D:/" + user + "/Builds") == "...\\Builds" &&
-              buildfiles::shown("//" + user + "-pc/share/Builds") == "...\\Builds",
+    const QString last = QString("...") + QDir::separator() + "Builds";
+#ifdef Q_OS_WIN
+    const QString drive = "D:/", other = "Q:/Games/Builds";
+    check(buildfiles::shown("//" + user + "-pc/share/Builds") == last, "a shared folder shows only its last part");
+#else
+    const QString drive = "/mnt/", other = "/srv/Games/Builds";
+#endif
+    check(buildfiles::shown(home + "/Secret Name/Builds") == last && buildfiles::shown(drive + user + "/Builds") == last,
           "a folder that names the Windows user shows only its last part");
-    check(buildfiles::shown("Q:/Games/Builds") == "Q:\\Games\\Builds", "another folder shows whole");
+    check(buildfiles::shown(other) == QDir::toNativeSeparators(other), "another folder shows whole");
     bool refused = true;
     for (const char* name : {"", "a/b", "a\\b", "what?", "con", "LPT1.x", "dot.", " space"}) refused = refused && !BuildBrowser::nameProblem(name).isEmpty();
     check(refused && BuildBrowser::nameProblem("Rosa 2 (SS14) v1.5").isEmpty(), "names Windows refuses are caught");
 }
+
+#ifdef Q_OS_LINUX
+// The bin of the desktop (freedesktop.org's trash), here one of the check's own: XDG_DATA_HOME names where it is.
+void checkBin(const QString& root, const Check& check) {
+    const QByteArray before = qgetenv("XDG_DATA_HOME");
+    const QDir dir(root);
+    qputenv("XDG_DATA_HOME", dir.filePath("share").toUtf8());
+    const QString build = dir.filePath("To delete.json");
+    QFile file(build);
+    if (file.open(QIODevice::WriteOnly)) file.write("{}");
+    file.close();
+    check(QFile::moveToTrash(build) && !QFile::exists(build) && QFile::exists(dir.filePath("share/Trash/files/To delete.json")), "a deleted build goes to the bin");
+    if (before.isNull()) qunsetenv("XDG_DATA_HOME");
+    else qputenv("XDG_DATA_HOME", before);
+}
+#endif
 
 void checkFiles(const QString& root, const QString& build, const Check& check) {
     QStringList moved, deleted;
@@ -112,7 +134,12 @@ void checkFiles(const QString& root, const QString& build, const Check& check) {
           "copies get names of their own");
     said.clear();
     answer(QMessageBox::Ok, said);
-    check(!b.rename(dir.filePath("other.json"), "Other (Copy)") && said.contains("already") && dir.exists("other.json"), "no build is renamed over another");
+#ifdef Q_OS_WIN
+    const QString taken = "Other (Copy)";
+#else
+    const QString taken = "other (copy)";   // another case is another name there
+#endif
+    check(!b.rename(dir.filePath("other.json"), taken) && said.contains("already") && dir.exists("other.json"), "no build is renamed over another");
 
     auto* search = b.findChild<QLineEdit*>("buildSearch");
     search->setText("beta");

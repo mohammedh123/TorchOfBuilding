@@ -3,10 +3,13 @@
 #include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDir>
+#include <QFile>
 #include <QLocalServer>
 #include <QLocalSocket>
+#include <QProcess>
 #include <QRegularExpression>
 #include <QSettings>
+#include <QStandardPaths>
 #include <QUrl>
 
 namespace linkhandler {
@@ -94,6 +97,45 @@ void listen(QObject* owner, std::function<void(const QString& link)> open) {
 
 QString openCommand(const QString& exe) { return "\"" + QDir::toNativeSeparators(exe) + "\" \"%1\""; }
 
+QString program() {
+    const QString image = qEnvironmentVariable("APPIMAGE");   // the exe inside one is gone once it closes
+    return image.isEmpty() ? QCoreApplication::applicationFilePath() : image;
+}
+
+QString desktopEntry(const QString& exe) {
+    // Quoted as the desktop entry specification asks: the Exec rule first, then the rule for every value.
+    QString quoted;
+    for (const QChar c : exe) {
+        if (QString("\"`$\\").contains(c)) quoted += '\\';
+        quoted += c == '%' ? QString("%%") : QString(c);
+    }
+    quoted.replace("\\", "\\\\");
+    return "[Desktop Entry]\nType=Application\nName=TorchOfBuilding\nExec=\"" + quoted + "\" %u\nNoDisplay=true\nTerminal=false\nMimeType=x-scheme-handler/" +
+           kScheme + ";\n";
+}
+
+#ifdef Q_OS_LINUX
+namespace {
+
+QString desktopFile() {
+    return QDir(QStandardPaths::writableLocation(QStandardPaths::ApplicationsLocation)).filePath(QString(kScheme) + ".desktop");
+}
+
+void writeDesktopEntry() {
+    const QByteArray entry = desktopEntry(program()).toUtf8();
+    QFile file(desktopFile());
+    if (file.open(QIODevice::ReadOnly) && file.readAll() == entry) return;   // already this copy
+    file.close();
+    QDir().mkpath(QFileInfo(file).absolutePath());
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) return;
+    file.write(entry);
+    file.close();
+    QProcess::startDetached("xdg-mime", {"default", QFileInfo(file).fileName(), QString("x-scheme-handler/") + kScheme});
+}
+
+} // namespace
+#endif
+
 bool registrationWanted() { return QSettings().value("links/registerScheme", true).toBool(); }
 
 void setRegistrationWanted(bool on) {
@@ -102,6 +144,10 @@ void setRegistrationWanted(bool on) {
     if (devRun()) return;
     if (on) return registerScheme();
     QSettings("HKEY_CURRENT_USER\\Software\\Classes", QSettings::NativeFormat).remove(kScheme);
+#elif defined(Q_OS_LINUX)
+    if (devRun()) return;
+    if (on) return registerScheme();
+    QFile::remove(desktopFile());
 #endif
 }
 
@@ -115,6 +161,8 @@ void registerScheme() {
     key.setValue("URL Protocol", "");
     key.setValue("DefaultIcon/Default", "\"" + QDir::toNativeSeparators(exe) + "\",0");
     key.setValue("shell/open/command/Default", openCommand(exe));
+#elif defined(Q_OS_LINUX)
+    if (!devRun() && registrationWanted()) writeDesktopEntry();
 #endif
 }
 

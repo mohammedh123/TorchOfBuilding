@@ -71,6 +71,8 @@ add_library(tob_app_ui STATIC
     Wording.h
     Wording.cpp
     StatRows.cpp
+    GameFolder.h
+    GameFolder.cpp
     GameLog.h
     GameLog.cpp
     PriceCheck.h

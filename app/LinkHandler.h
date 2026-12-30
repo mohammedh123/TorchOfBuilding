@@ -46,7 +46,11 @@ bool forward(const QString& link);
 // runs and the window check must not touch the user's registry.
 bool registrationWanted();             // Settings -> Open torchofbuilding:// links (default on)
 void setRegistrationWanted(bool on);   // and registers or removes it now
+// On Linux a desktop entry does it (~/.local/share/applications/torchofbuilding.desktop, hidden from the menus), written on
+// every start as well.
 void registerScheme();                 // points the scheme at this exe (when wanted)
 QString openCommand(const QString& exe);   // the registry's shell\open\command for `exe`
+QString program();                      // the file that starts this copy: its exe, or the AppImage it runs from
+QString desktopEntry(const QString& exe);   // Linux: the desktop entry for `exe`
 
 } // namespace linkhandler

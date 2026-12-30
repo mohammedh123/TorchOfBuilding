@@ -91,7 +91,7 @@ QString shown(const QString& path) {
     const QString user = QDir::home().dirName();
     const bool personal = isIn(full, QDir::homePath()) || full.startsWith("//") ||
                           (!user.isEmpty() && full.split('/').contains(user, Qt::CaseInsensitive));
-    return personal ? QString("...\\") + QFileInfo(full).fileName() : QDir::toNativeSeparators(full);
+    return personal ? QString("...") + QDir::separator() + QFileInfo(full).fileName() : QDir::toNativeSeparators(full);
 }
 
 }  // namespace buildfiles

@@ -102,7 +102,7 @@ std::optional<Release> newestOf(const nlohmann::json& list) {
         if (rel.version.startsWith('v')) rel.version.remove(0, 1);
         if (r.contains("body") && r["body"].is_string()) rel.notes = QString::fromStdString(r["body"].get<std::string>());
         if (r.contains("html_url") && r["html_url"].is_string()) rel.page = QString::fromStdString(r["html_url"].get<std::string>());
-        const QString zipName = "TorchOfBuilding-" + rel.version + ".zip";
+        const QString zipName = packageName(rel.version);
         for (const auto& a : r.value("assets", nlohmann::json::array())) {
             if (!a.is_object() || !a.contains("name") || !a.contains("browser_download_url")) continue;
             const QString name = QString::fromStdString(a["name"].get<std::string>());
@@ -180,6 +180,14 @@ int compareVersions(const QString& a, const QString& b) {
 QString currentVersion() { return QString(TOB_VERSION); }
 
 QString installDir() { return QCoreApplication::applicationDirPath(); }
+
+QString packageName(const QString& version) {
+#ifdef Q_OS_WIN
+    return "TorchOfBuilding-" + version + ".zip";
+#else
+    return "TorchOfBuilding-" + version + "-linux-app-x64.tar.gz";
+#endif
+}
 
 bool isPackaged() { return QFile::exists(QDir(installDir()).filePath("data/package.json")); }
 
@@ -325,9 +333,15 @@ void showUpdate(QWidget* window, const Release& release, std::function<bool()> c
     notes->setOpenExternalLinks(true);
     layout->addWidget(notes);
     // A copy from a release zip in a folder it may write updates itself; anything else gets the download page.
-    const bool inPlace = isPackaged() && writable(installDir());
+    // The hand-over is a Windows script, so on Linux it is always the page.
+#ifdef Q_OS_WIN
+    constexpr bool kUpdatesItself = true;
+#else
+    constexpr bool kUpdatesItself = false;
+#endif
+    const bool inPlace = kUpdatesItself && isPackaged() && writable(installDir());
     if (!inPlace)
-        layout->addWidget(new QLabel(isPackaged() ? QCoreApplication::translate("Updater", "This folder cannot be written to: download the new version from its page.")
+        layout->addWidget(new QLabel(kUpdatesItself && isPackaged() ? QCoreApplication::translate("Updater", "This folder cannot be written to: download the new version from its page.")
                                                   : QCoreApplication::translate("Updater", "Download the new version from its page.")));
     auto* buttons = new QDialogButtonBox;
     QPushButton* update = buttons->addButton(inPlace ? QCoreApplication::translate("Updater", "Update now") : QCoreApplication::translate("Updater", "Open download page"), QDialogButtonBox::AcceptRole);

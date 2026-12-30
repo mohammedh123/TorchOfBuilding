@@ -8,14 +8,17 @@
 # and the Crafter), language_tabs (the Hero and Talents tabs), language_slates (Slates and Pactspirits), language_follower (Follower and Config), language_results
 # (the Summary tab and the results beside the build), language_ru, language_ru_tabs and so on (the same in Russian) and
 # themeswitch (every theme and App style, ~20 s; only when named, after a change to a theme).
+# On Linux (pwsh; .github/workflows/linux-app.yml): -Exe <tob_app_linkcheck, with its Qt beside it>, which is not built
+# here, and for a machine with few cores -AtOnce <runs at a time> -TimeoutSecs <for each>.
 # It uses tob_app_linkcheck.exe (the app's code), so the app itself may stay open, and never the owner's settings; the
 # feedback Worker and TLI Companion are stand-ins on this PC. Each run's report stays in build\window_check\<name>.txt.
-param([Parameter(ValueFromRemainingArguments = $true)][string[]]$Names = @(), [switch]$NoBuild, [switch]$List)
+[CmdletBinding(PositionalBinding = $false)]   # every bare word is a name
+param([Parameter(ValueFromRemainingArguments = $true)][string[]]$Names = @(), [switch]$NoBuild, [switch]$List,
+      [string]$Exe = "", [int]$AtOnce = 12, [int]$TimeoutSecs = 120)
 
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 $started = Get-Date
-$timeoutSecs = 120
 [Diagnostics.Process]::GetCurrentProcess().PriorityClass = "BelowNormal"   # everything started from here takes it too
 
 # The areas, from the app's own list (kAreas).
@@ -28,7 +31,7 @@ foreach ($n in $Names) {
     if (($areas + $starts) -notcontains $n) { Write-Host "no area or run `"$n`"; there are: $(($areas + $starts) -join ' ')"; exit 2 }
 }
 
-if (-not $NoBuild) {
+if (-not $NoBuild -and -not $Exe) {
     . (Join-Path $PSScriptRoot "vcvars_env.ps1")
     Import-VcvarsEnv
     if (-not (Test-Path (Join-Path $root "build\msvc\CMakeCache.txt"))) { cmd /c "cd /d `"$root`" && cmake --preset msvc >nul 2>&1" }
@@ -78,7 +81,7 @@ if ($Names -contains "exit") {
 # At most $atOnce at the same time, the long ones first: some areas check how quick the app is, and each has threads of its
 # own. The upgrades area's searches use every core: in part (all of
 # them when named), and last, once only $lastWith others still run.
-$atOnce = 12; $lastWith = 3
+$lastWith = [Math]::Min(3, $AtOnce - 1)
 $long = "language_results", "language_ru_results", "reload", "reload2", "results, autodps, loadouts", "config, wording", "exit", "import, dummy, summary"
 $runs = @($runs | Where-Object { $long -contains $_.name }) + @($runs | Where-Object { $long -notcontains $_.name })
 if (-not $picked) { $runs += @{ name = "upgrades"; env = @{ TOB_UITEST_AREAS = "upgrades"; TOB_UPGRADES_PART = "1" }; last = $true } }
@@ -88,7 +91,8 @@ $listeners = 1..2 | ForEach-Object { $l = New-Object Net.Sockets.TcpListener ([N
 $ports = @($listeners | ForEach-Object { $_.LocalEndpoint.Port })
 $listeners | ForEach-Object { $_.Stop() }
 
-$exe = Join-Path $root "build\msvc\app\Release\tob_app_linkcheck.exe"
+$ownQt = [bool]$Exe
+$exe = if ($Exe) { (Resolve-Path $Exe).Path } else { Join-Path $root "build\msvc\app\Release\tob_app_linkcheck.exe" }
 $folder = Join-Path $root "build\window_check"
 $failed = @(); $checks = 0; $running = @()
 function Start-Run($r) {
@@ -105,16 +109,17 @@ function Start-Run($r) {
     if ($r.name -eq "reopen") {   # Settings > General: the last build; the newest in Recent was deleted since
         New-Item -ItemType Directory -Force (Join-Path $settings "TorchOfBuilding") | Out-Null
         $builds = "$root\data\builds" -replace "\\", "/"
-        [IO.File]::WriteAllText((Join-Path $settings "TorchOfBuilding\TorchOfBuilding.ini"),
+        [IO.File]::WriteAllText((Join-Path $settings "TorchOfBuilding/TorchOfBuilding.ini"),
             "[General]`nrecentBuilds=`"$builds/gone.json`", `"$builds/Mia_Sage_2.json`"`n[start]`nreopenLast=true`n")
     }
     $info = New-Object Diagnostics.ProcessStartInfo $exe
     $info.WorkingDirectory = $root
     $info.UseShellExecute = $false
     foreach ($k in @($info.EnvironmentVariables.Keys)) { if ($k -like "TOB_*") { $info.EnvironmentVariables.Remove($k) } }
-    $vars = @{ QT_QPA_PLATFORM = "offscreen"; QT_PLUGIN_PATH = "C:\Qt\6.8.0\msvc2022_64\plugins"; PATH = "C:\Qt\6.8.0\msvc2022_64\bin;$env:PATH"
+    $vars = @{ QT_QPA_PLATFORM = "offscreen"
                TOB_SETTINGS_DIR = $settings; TOB_AUTOSAVE_MS = "400"; TOB_UITEST = $report
                TOB_FEEDBACK_URL = "http://127.0.0.1:$($ports[0])"; TOB_BUILDLINK_URL = "http://127.0.0.1:$($ports[1])" }
+    if (-not $ownQt) { $vars.QT_PLUGIN_PATH = "C:\Qt\6.8.0\msvc2022_64\plugins"; $vars.PATH = "C:\Qt\6.8.0\msvc2022_64\bin;$env:PATH" }
     foreach ($k in $vars.Keys) { $info.EnvironmentVariables[$k] = $vars[$k] }
     foreach ($k in $r.env.Keys) { $info.EnvironmentVariables[$k] = $r.env[$k] }
     $script:running += [pscustomobject]@{ name = $r.name; report = $report; process = [Diagnostics.Process]::Start($info); since = Get-Date }
