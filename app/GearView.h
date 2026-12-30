@@ -25,6 +25,7 @@ struct ItemCard {
     QString rarity;       // the card's colours: "crafted", "legendary", "ultimate" (as "vorax"), "vorax", "base" (grey,
                           // uncrafted), "netherking" (a Nether King slate's magenta) or "custom"
     QString typeLine;     // "INT Helmet(Helmet)"
+    bool priceless = false;   // the Priceless look (PricelessLook.h); "- Priceless" is put behind the name as it is shown
     int requiredLevel = 0;
     int energy = 0;
     int energyMax = 0;
@@ -76,7 +77,8 @@ class ItemTile : public QWidget {
 
 public:
     explicit ItemTile(QWidget* parent = nullptr);
-    void setItem(long long id, const QString& rarity, const QPixmap& picture, const QString& title);
+    void setItem(long long id, const QString& rarity, const QPixmap& picture, const QString& title, bool priceless = false);
+    bool priceless() const { return priceless_; }
     void setEmpty(const QString& label);
     void setCorner(const QString& letter);   // "L", "R", "M", "O"
     // A short word under the picture (Change Hero: the tree's shorthand, "Y3"); the corner letter then sits top right.
@@ -124,6 +126,7 @@ protected:
 private:
     long long id_ = 0;
     QString rarity_;
+    bool priceless_ = false;
     QPixmap picture_;
     QString title_;
     QString emptyLabel_;
@@ -221,7 +224,12 @@ public:
     void setDetails(bool on) { details_ = on; }
     bool details() const { return details_; }
 
+protected:
+    void paintEvent(QPaintEvent* e) override;
+
 private:
     QWidget* content_ = nullptr;
+    QWidget* art_ = nullptr;     // the item's picture, in content_
+    QString priceless_;          // the rarity of the Priceless card shown, else empty
     bool details_ = false;
 };

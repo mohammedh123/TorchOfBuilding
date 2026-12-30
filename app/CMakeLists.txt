@@ -20,6 +20,8 @@ add_library(tob_app_ui STATIC
     Editors.cpp
     GearView.h
     GearView.cpp
+    PricelessLook.h
+    PricelessLook.cpp
     NewItemWizard.h
     NewItemWizard.cpp
     CraftDialog.h

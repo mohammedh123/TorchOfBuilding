@@ -1,4 +1,5 @@
 #include "Editors.h"
+#include "PricelessLook.h"
 #include "CheckColour.h"
 #include "DpsAsk.h"
 #include "Searchable.h"
@@ -2723,6 +2724,7 @@ ItemCard GearEditor::cardForItem(const nlohmann::json& itemJson) const {
     }
     card.name = qs(item->value("name", ""));
     card.rarity = rarityOf(*item);
+    card.priceless = priceless::is(*item);
     card.picture = pictureOf(*item);
     card.energy = item->value("energy", 0);
     card.energyMax = energyCap(*item);
@@ -3039,7 +3041,7 @@ void GearEditor::fillWornTile(ItemTile* tile, const QString& slot) const {
         if (slot == place.slot) {
             tile->setCorner(place.corner);
             if (const nlohmann::json* item = findItem(wornId(slot)))
-                tile->setItem(item->value("id", 0LL), rarityOf(*item), pictureOf(*item), itemLabel(*item));
+                tile->setItem(item->value("id", 0LL), rarityOf(*item), pictureOf(*item), itemLabel(*item), priceless::is(*item));
             else
                 tile->setEmpty(tr(place.label));
             tile->setDisabledText(slotOpen(slot) ? QString() : tr("Two-handed weapon"));
@@ -3116,7 +3118,7 @@ void GearEditor::refresh() {
     for (auto& [slot, tile] : slots_) {
         const std::string key = slot.toStdString();
         const nlohmann::json* item = equipped.contains(key) ? findItem(equipped[key].get<long long>()) : nullptr;
-        if (item) tile->setItem(item->value("id", 0LL), rarityOf(*item), pictureOf(*item), shownLabel(*item));
+        if (item) tile->setItem(item->value("id", 0LL), rarityOf(*item), pictureOf(*item), shownLabel(*item), priceless::is(*item));
         else
             for (const SlotPlace& place : kSlotGrid)
                 if (slot == place.slot) tile->setEmpty(tr(place.label));
@@ -3141,7 +3143,7 @@ void GearEditor::refresh() {
         if (std::any_of(words.begin(), words.end(), [&](const QString& w) { return !text.contains(w, Qt::CaseInsensitive); }))
             continue;
         auto* tile = new ItemTile;
-        tile->setItem(id, rarityOf(item), pictureOf(item), shownLabel(item));
+        tile->setItem(id, rarityOf(item), pictureOf(item), shownLabel(item), priceless::is(item));
         tile->setSelected(id == selectedId_);
         connect(tile, &ItemTile::hovered, this, [this, tile] { hoverTile(tile); });
         connect(tile, &ItemTile::left, popup_, &QWidget::hide);
@@ -3262,7 +3264,7 @@ int GearEditor::addToInventory(const std::vector<nlohmann::json>& items) {
 }
 
 void GearEditor::fillTile(ItemTile* tile, long long id, const nlohmann::json& item) const {
-    tile->setItem(id, rarityOf(item), pictureOf(item), qs(item.value("name", "")));
+    tile->setItem(id, rarityOf(item), pictureOf(item), qs(item.value("name", "")), priceless::is(item));
 }
 
 // Crafted items reopen in the crafter; custom items are edited in the lines box.

@@ -3,6 +3,7 @@
 #include "Lang.h"
 #include "Keywords.h"
 #include "HoverStyle.h"
+#include "PricelessLook.h"
 #include "Theme.h"
 
 #include <QApplication>
@@ -141,9 +142,10 @@ ItemTile::ItemTile(QWidget* parent) : QWidget(parent) {
     setCursor(Qt::PointingHandCursor);
 }
 
-void ItemTile::setItem(long long id, const QString& rarity, const QPixmap& picture, const QString& title) {
+void ItemTile::setItem(long long id, const QString& rarity, const QPixmap& picture, const QString& title, bool priceless) {
     id_ = id;
     rarity_ = rarity;
+    priceless_ = priceless;
     picture_ = picture;
     title_ = title;
     emptyLabel_.clear();
@@ -153,6 +155,7 @@ void ItemTile::setItem(long long id, const QString& rarity, const QPixmap& pictu
 void ItemTile::setEmpty(const QString& label) {
     id_ = 0;
     rarity_.clear();
+    priceless_ = false;
     picture_ = {};
     title_.clear();
     emptyLabel_ = label;
@@ -228,6 +231,7 @@ void ItemTile::paintEvent(QPaintEvent*) {
         p.drawText(r.adjusted(4, 4, -4, -22), Qt::AlignCenter | Qt::TextWordWrap,
                    disabledText_.isEmpty() ? emptyLabel_ : disabledText_);
     } else {
+        const bool priceless = priceless_ && !tint_.isValid();   // a tint says something of its own ("check this")
         Palette c = colours(rarity_);
         if (tint_.isValid()) {
             // The hue of the Hero page's own background (HeroEditor::applyTheme), lit enough to stand out as a card.
@@ -237,13 +241,17 @@ void ItemTile::paintEvent(QPaintEvent*) {
             c.bottom = QColor::fromHsvF(h, 0.6f, 0.2f);
             c.name = QColor::fromHsvF(h, std::min(s, 0.7f), 0.95f);
         }
-        QLinearGradient g(r.topLeft(), r.bottomLeft());
-        g.setColorAt(0, c.top.darker(150));
-        g.setColorAt(0.55, c.top);
-        g.setColorAt(1, c.bottom);
-        p.fillPath(shape, g);
-        // The bright strip along the bottom edge.
-        p.fillRect(QRectF(r.left() + 1, r.bottom() - 4, r.width() - 2, 3), c.name);
+        if (priceless) {
+            priceless::paintTile(p, r, theme::radiusSmall(), rarity_);
+        } else {
+            QLinearGradient g(r.topLeft(), r.bottomLeft());
+            g.setColorAt(0, c.top.darker(150));
+            g.setColorAt(0.55, c.top);
+            g.setColorAt(1, c.bottom);
+            p.fillPath(shape, g);
+            // The bright strip along the bottom edge.
+            p.fillRect(QRectF(r.left() + 1, r.bottom() - 4, r.width() - 2, 3), c.name);
+        }
         if (!picture_.isNull()) {
             const QRectF art = r.adjusted(8, 10, -8, -22);
             // in the picture's own pixels (a sharp one drawn for a high-DPI screen keeps its sharpness)
@@ -266,9 +274,9 @@ void ItemTile::paintEvent(QPaintEvent*) {
             p.setFont(f);
             p.drawText(room, Qt::AlignCenter | Qt::TextWordWrap, title_);
         }
-        p.setPen(QPen(QColor(picked_ ? "#e8c050" : selected_ ? "#f2d070" : hover_ ? "#e6dccb" : "#0e141b"),
-                      picked_ || selected_ || hover_ ? 2 : 1.5));
-        p.drawPath(shape);
+        const bool marked = picked_ || selected_ || hover_;
+        p.setPen(QPen(QColor(picked_ ? "#e8c050" : selected_ ? "#f2d070" : hover_ ? "#e6dccb" : "#0e141b"), marked ? 2 : 1.5));
+        if (marked || !priceless) p.drawPath(shape);   // a Priceless tile has its own frame
         if (picked_ || checkable_) paintPickMark(p, r);
         if (!caption_.isEmpty()) {
             QFont f = font();
@@ -689,6 +697,14 @@ ItemCard inLanguage(ItemCard card) {
     return card;
 }
 
+void ItemCardPopup::paintEvent(QPaintEvent* e) {
+    QFrame::paintEvent(e);
+    if (priceless_.isEmpty()) return;
+    QPainter p(this);
+    const QPointF art = art_ ? QPointF(art_->mapTo(this, art_->rect().center())) : QPointF(width() - 46.0, 44.0);
+    priceless::paintCard(p, rect(), theme::radius(), priceless_, art);
+}
+
 void ItemCardPopup::showCard(const ItemCard& card, const QRect& tileGlobal) {
     // Rebuilt for each item (the rows differ in number and kind), in a new inner widget so nothing of the last card
     // is left showing.
@@ -700,17 +716,21 @@ void ItemCardPopup::showCard(const ItemCard& card, const QRect& tileGlobal) {
     v->setContentsMargins(14, 12, 14, 12);
     v->setSpacing(6);
     const Palette c = colours(card.rarity);
-    const QColor ink = kText, dim = kDim;
+    priceless_ = card.priceless ? card.rarity : QString();
+    const QColor ink = kText, dim = card.priceless ? QColor("#bdb8b2") : kDim;   // lighter over the coloured top
     const auto word = [&card](const char* english) { return card.translated ? tr(english) : QString(english); };
     setStyleSheet(QString("ItemCardPopup { border-radius: %4px; border: 1px solid %1; background: qlineargradient(x1:0, y1:0, "
                           "x2:0, y2:1, stop:0 %2, stop:1 %3); }")
                       .arg(c.top.name(), c.cardTop.name(), c.cardBottom.name())
                       .arg(theme::radius()));
+    if (card.priceless) setStyleSheet("ItemCardPopup { border: 1px solid transparent; background: transparent; }");   // paintEvent draws it
 
     auto* head = new QHBoxLayout;
     auto* titles = new QVBoxLayout;
     titles->setSpacing(2);
-    keywords::Label* title = label(card.name, c.name, 1.35, true);
+    // The game writes it so, with no space before the dash: "Sky Severing Sword- Priceless".
+    keywords::Label* title = card.priceless ? label(card.name + word(QT_TR_NOOP("- Priceless")), priceless::nameColour(card.rarity), 1.35, true)
+                                            : label(card.name, c.name, 1.35, true);
     title->setName();
     titles->addWidget(title);
     if (!card.typeLine.isEmpty()) {
@@ -724,11 +744,13 @@ void ItemCardPopup::showCard(const ItemCard& card, const QRect& tileGlobal) {
         titles->addWidget(new EnergyBar(card.energyMax > 0 ? double(card.energy) / card.energyMax : 1.0));
     }
     head->addLayout(titles, 1);
+    art_ = nullptr;
     if (!card.picture.isNull()) {
         auto* art = new QLabel;
         art->setPixmap(card.picture.scaled(QSize(64, 64) * card.picture.devicePixelRatio(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
         art->setAlignment(Qt::AlignTop | Qt::AlignRight);
         head->addWidget(art, 0, Qt::AlignTop);
+        art_ = art;
     }
     v->addLayout(head);
     v->addWidget(rule());

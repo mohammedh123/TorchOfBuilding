@@ -8,6 +8,7 @@
 #include "GameImages.h"
 #include "NewItemWizard.h"
 #include "PactEditor.h"
+#include "PricelessLook.h"
 #include "SlateEditor.h"
 #include "Theme.h"
 
@@ -28,6 +29,7 @@
 #include <cmath>
 #include <cstdio>
 #include <iostream>
+#include <set>
 
 namespace {
 
@@ -1068,6 +1070,107 @@ void checkPickRowHeights(const CraftData& data) {
     check(list && list->height() > list->parentWidget()->height(), "a list of affixes too long for its room scrolls");
 }
 
+// The Priceless look (owner, 2026-12-30): crafted gear of item level 100 has the game's colour, rings and frame on its tile and
+// its card, and "- Priceless" behind its name there, never in the item; below 100, legendaries and Vorax gear are as they were.
+// Dev: TOB_PRICELESS_SHOT=<folder> saves the pictures, to hold beside the owner's.
+void checkPricelessLook(const CraftData& data) {
+    struct Sample { const char *slot, *type, *base; int prefixes, suffixes; const char* rarity; };
+    static const Sample kSamples[] = {{"Ring 1", "Ring", "Punished Lightning Ring", 0, 1, "magic"},
+                                      {"Main Hand", "Pistol", "War Ender's Boomstick", 0, 0, "base"},
+                                      {"Ring 1", "Ring", "Perishing Inferno Flame Ring", 3, 3, "crafted"},
+                                      {"Main Hand", "Two-Handed Sword", "Sky Severing Sword", 2, 1, "rare"}};
+    const auto make = [&](const Sample& s, int level) {
+        nlohmann::json block = {{"kind", "crafted"}, {"type", s.type}, {"base", s.base}, {"ilvl", level}, {"corrosion", "none"},
+                                {"base_affixes", nlohmann::json::array()}};
+        for (const auto& [key, wanted] : {std::pair{"prefixes", s.prefixes}, std::pair{"suffixes", s.suffixes}}) {
+            block[key] = nlohmann::json::array();
+            std::set<long long> had;
+            for (const auto& row : data.gearTypes[s.type][key])
+                if (static_cast<int>(had.size()) < wanted && row.value("tier", "") == "1" && row.value("library", "") != "Ultimate" &&
+                    had.insert(row.value("family", 0LL)).second)
+                    block[key].push_back({{"family", row["family"]}, {"tier", "1"}, {"upgrade", 0}});
+        }
+        return craft(data, s.slot, block);
+    };
+    const char* shot = env("TOB_PRICELESS_SHOT");
+    const QFont font = QApplication::font();
+    if (shot) QApplication::setFont(QFont("Segoe UI", 9));   // as the app has it on Windows
+    GearEditor editor(data);
+    nlohmann::json none = {{"inventory", nlohmann::json::array()}, {"equipped", nlohmann::json::object()}};
+    editor.setBuild(&none);
+    ItemCardPopup popup;
+    const auto titleOf = [&] {
+        const auto labels = popup.findChildren<QLabel*>();
+        return labels.isEmpty() ? QString() : labels.front()->text();
+    };
+    const auto lightness = [](const QImage& picture, double x, double y) {
+        return picture.pixelColor(static_cast<int>(x * (picture.width() - 1)), static_cast<int>(y * (picture.height() - 1))).lightness();
+    };
+    bool look = true, plain = true, saved = true;
+    for (const Sample& s : kSamples)
+        for (const int level : {100, 86}) {
+            const nlohmann::json item = make(s, level);
+            const nlohmann::json before = item;
+            const ItemCard card = editor.cardForItem(item);
+            popup.showCard(card, QRect(0, 0, 10, 10));
+            const QImage picture = popup.grab().toImage();
+            ItemTile tile;
+            tile.setPalette(QPalette(QColor("#171b21")));
+            editor.fillTile(&tile, 1, item);
+            const QImage tilePicture = tile.grab().toImage();
+            const QString name = QString::fromStdString(s.base);
+            // the spark on the notch, at the top centre: only the look has it
+            const int cardSpark = lightness(picture, 0.5, 4.0 / picture.height()), tileSpark = lightness(tilePicture, 0.5, 5.0 / tilePicture.height());
+            std::printf("    %s, level %d: %s, \"%s\", light at the notch %d and %d\n", s.base, level, qPrintable(card.rarity), qPrintable(titleOf()), cardSpark, tileSpark);
+            if (level == 100) look = look && card.rarity == s.rarity && card.priceless && tile.priceless() && titleOf() == name + "- Priceless" && cardSpark > 150 && tileSpark > 150;
+            else plain = plain && card.rarity == s.rarity && !card.priceless && !tile.priceless() && titleOf() == name && cardSpark < 100 && tileSpark < 100;
+            saved = saved && item == before && item.dump().find("Priceless") == std::string::npos && card.name == name;
+            if (shot) {
+                const QString file = QString("%1/%2_%3").arg(shot, s.rarity).arg(level);
+                popup.grab().save(file + "_card.png");
+                tile.grab().save(file + "_tile.png");
+            }
+        }
+    // A long name wraps beside the picture, not over it.
+    ItemCard longName = editor.cardForItem(make(kSamples[2], 100));
+    longName.name = "Perishing Inferno Flame Ring of the Forgotten Netherrealm";
+    longName.picture = QPixmap(64, 64);
+    longName.picture.fill(Qt::red);
+    popup.showCard(longName, QRect(0, 0, 10, 10));
+    const QLabel *title = nullptr, *art = nullptr;
+    for (const QLabel* l : popup.findChildren<QLabel*>()) {
+        if (l->text().endsWith("- Priceless")) title = l;
+        if (!art && !l->pixmap().isNull()) art = l;
+    }
+    check(title && art && title->mapTo(&popup, title->rect().bottomRight()).x() < art->mapTo(&popup, QPoint(0, 0)).x() &&
+              title->height() > title->fontMetrics().height() * 3 / 2,
+          "a long name wraps clear of the item's picture");
+    if (shot) {
+        popup.grab().save(QString("%1/long_card.png").arg(shot));
+        QApplication::setFont(font);
+    }
+    check(look, "gear of item level 100 has the Priceless look on its card and tile, in each rarity");
+    check(plain, "gear below item level 100 looks as before");
+    check(saved, "\"- Priceless\" is only shown: the item and its name stay as they were");
+
+    // A tile filled again with another item loses it; so do an empty one, and one tinted to say "check this".
+    ItemTile tile;
+    editor.fillTile(&tile, 1, make(kSamples[0], 100));
+    tile.setTint(QColor("#e8a03c"));
+    const bool tinted = lightness(tile.grab().toImage(), 0.5, 5.0 / tile.height()) < 150;
+    tile.setTint({});
+    editor.fillTile(&tile, 1, make(kSamples[0], 86));
+    const bool again = !tile.priceless();
+    editor.fillTile(&tile, 1, make(kSamples[0], 100));
+    tile.setEmpty("Ring");
+    check(tinted && again && !tile.priceless(), "a tile keeps the look only while a level 100 item is on it");
+
+    const nlohmann::json vorax = {{"slot", "Chest"}, {"craft", {{"kind", "vorax"}, {"type", "Vorax Limb: Chest"}, {"ilvl", 100}}}};
+    const nlohmann::json legendary = {{"slot", "Helmet"}, {"craft", {{"kind", "legendary"}, {"legendary", {{"name", "Malign Embrace"}}}, {"ilvl", 100}}}};
+    const nlohmann::json custom = {{"slot", "Helmet"}, {"name", "x"}, {"lines", nlohmann::json::array()}};
+    check(!priceless::is(vorax) && !priceless::is(legendary) && !priceless::is(custom), "legendaries, Vorax gear and custom items keep their own look");
+}
+
 } // namespace
 
 void selftestGear(const Selftest& self) {
@@ -1078,6 +1181,7 @@ void selftestGear(const Selftest& self) {
     checkNewItemEnergy(self.data);
     checkGearTooltips(self);
     checkItemCards(self);
+    checkPricelessLook(self.data);
     checkRollSlider();
     checkDefaultRoll(self.data);
     checkItemLevelBrackets(self.data);

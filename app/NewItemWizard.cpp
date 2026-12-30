@@ -1,4 +1,5 @@
 #include "NewItemWizard.h"
+#include "PricelessLook.h"
 #include "GameImages.h"
 #include "Lang.h"
 
@@ -339,7 +340,7 @@ void NewItemWizard::fillItems() {
                                : kind == "crafted"   ? "base"
                                : std::find(ultimate.begin(), ultimate.end(), ss(c.name)) != ultimate.end() ? "ultimate"
                                                                                                           : "legendary";
-        tile->setItem(i + 1, colour, gearImage(ss(c.name)), lang::name(c.name));
+        tile->setItem(i + 1, colour, gearImage(ss(c.name)), lang::name(c.name), priceless::is(c.item));
         tile->setToolTip(lang::name(c.name));
         connect(tile, &ItemTile::clicked, this, [this, i] { select(i); });
         connect(tile, &ItemTile::doubleClicked, this, [this, i] {

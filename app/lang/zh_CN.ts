@@ -9423,6 +9423,10 @@ Also without it: Ctrl-click adds or removes one, Shift-click adds a run.</source
         <source>Equipped</source>
         <translation type="unfinished">已装备</translation>
     </message>
+    <message>
+        <source>- Priceless</source>
+        <translation type="unfinished">- 珍品</translation>
+    </message>
 </context>
 <context>
     <name>Keywords</name>
