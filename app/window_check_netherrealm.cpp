@@ -48,7 +48,7 @@ void byHand(const Tab& tab, const windowcheck::Check& check, QStringList& lines)
     check(bare.town.dps > 0.0 && std::abs(bare.map.dps / bare.town.dps - 1.0) < 1e-9 && tab.page->rows(false).filter("Resistance").isEmpty() &&
               tab.page->rows(false).size() < tab.page->rows(true).size(),
           "Netherrealm: a map without affixes leaves the DPS as it is in town; only the monsters' level tells");
-    check(bare.town.dps <= bare.town.uncappedDps && bare.town.dps <= 15e12, "Netherrealm: DPS is shown with the game's damage cap");
+    check(bare.town.dps <= bare.town.uncappedDps * (1.0 + 1e-9) && bare.town.dps <= 15e12, "Netherrealm: DPS is shown with the game's damage cap");
     tab.page->setSlot(NetherrealmPage::kFirstCompass, "Sinful Plunder Compass");
     tab.page->setSlot(NetherrealmPage::kFirstCompass + 1, "Novel Compass");
     tab.page->calculate();

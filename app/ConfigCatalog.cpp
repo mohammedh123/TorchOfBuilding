@@ -359,6 +359,7 @@ const std::set<std::string, std::less<>> kInternalVars = {
     "links under the maximum", "legendary medium talents allocated", "minion skill area", "spell skill level bonus",
     "non-exclusive support skill equipped",
     "closeness to the enemy", "enemies defeated a focus strike",
+    "follower arcane circle interval", "follower mystic spread chance", "follower spell burst",
 };
 
 const std::map<std::string, const Row*, std::less<>>& table() {
