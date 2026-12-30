@@ -41,8 +41,8 @@ SkillDpsResult heatUpFromShots(const BuildState& build, SkillDpsResult r) {
         out.sheetRanges = hotPass.sheetRanges;
         out.breakdown = hotPass.breakdown;
     }
-    out.breakdown.add("Speed", std::format("Heat Up from your shots: {:g} stacks, {:.1f}% of the time {}", *most, hot * 100.0,
-                                           red ? "in Burning Red" : "Blank Firing"));
+    out.breakdown.add("Speed", red ? std::format("Heat Up from your shots: {:g} stacks, {:.1f}% of the time in Burning Red", *most, hot * 100.0)
+                                   : std::format("Heat Up from your shots: {:g} stacks, {:.1f}% of the time Blank Firing", *most, hot * 100.0));
     return out;
 }
 
