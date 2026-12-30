@@ -1426,7 +1426,8 @@ void HeroEditor::refreshAffixRows(int i) {
                 row.tier->addItem("T" + QString::number(tier) + (e != extra.end() ? e->second : QString()), QString::number(tier));
                 if (e != extra.end()) row.tier->setItemData(row.tier->count() - 1, text, Qt::UserRole + 1);
             }
-            row.tier->setCurrentIndex(std::max(0, row.tier->findData(currentTier)));
+            const int kept = row.tier->findData(currentTier);
+            row.tier->setCurrentIndex(kept >= 0 ? kept : tiers.empty() ? 0 : newAffixTier(i, rows == &p.fixed[0], tiers));
             QString text;
             for (const auto& [tier, t] : tiers)
                 if (QString::number(tier) == row.tier->currentData().toString()) text = t;
@@ -2303,7 +2304,15 @@ nlohmann::json HeroEditor::withMemory(int slot, const nlohmann::json& entry) {
     return copy;
 }
 
-// The saved row of an affix put in the slot's panel (its tier `tier` when this rarity rolls it, else its best), at the
+// The tier a newly picked affix starts at, by its place in `tiers` (best first). A fixed affix's T0 comes from Memory Revival, so
+// any other memory starts at the next one (owner, 2026-12-30); T0 can still be picked by hand.
+int HeroEditor::newAffixTier(int i, bool fixed, const std::vector<std::pair<int, QString>>& tiers) const {
+    const bool revived = build_ && (*build_)["hero_memories"].is_array() && i < static_cast<int>((*build_)["hero_memories"].size()) &&
+                         (*build_)["hero_memories"][i].contains("revival");
+    return fixed && !revived && tiers.size() > 1 && tiers.front().first == 0 ? 1 : 0;
+}
+
+// The saved row of an affix put in the slot's panel (its tier `tier` when this rarity rolls it, else newAffixTier), at the
 // default roll: as reconstruct() would.
 nlohmann::json HeroEditor::affixEntry(int i, bool fixed, const QString& family, const QString& tier) const {
     const int rarity = panels_[i].rarity->currentIndex();
@@ -2320,7 +2329,7 @@ nlohmann::json HeroEditor::affixEntry(int i, bool fixed, const QString& family, 
     if (tiers.empty()) return nullptr;
     std::sort(tiers.begin(), tiers.end());
     auto at = std::find_if(tiers.begin(), tiers.end(), [&](const auto& x) { return QString::number(x.first) == tier; });
-    if (at == tiers.end()) at = tiers.begin();
+    if (at == tiers.end()) at = tiers.begin() + newAffixTier(i, fixed, tiers);
     nlohmann::json row = {{"family", family.toStdString()}, {"tier", std::to_string(at->first)}, {"values", RollEditor::defaults(at->second)}};
     if (const auto o = owner.find(at->first); o != owner.end()) {
         row["text"] = o->second.toStdString();
@@ -3386,7 +3395,7 @@ void HeroEditor::refreshEnhancing(int i) {
     const int randomRows = built ? kRandomMax[rarity] : 0;
     const int randomOpen = built ? randomCount(rarity, p.level->value()) : 0;
     if (affixRow_[i] < 2 ? affixRow_[i] >= fixedCount : affixRow_[i] - 2 >= randomOpen)
-        affixRow_[i] = randomOpen > 0 ? 2 : fixedCount > 0 ? 0 : 2;
+        affixRow_[i] = affixRow_[i] >= 2 && randomOpen > 0 ? 2 : fixedCount > 0 ? 0 : 2;
 
     auto* layout = static_cast<QVBoxLayout*>(enhanceCard_[i]->layout());
     clearBox(layout);

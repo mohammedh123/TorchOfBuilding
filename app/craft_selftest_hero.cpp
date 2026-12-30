@@ -549,6 +549,27 @@ void checkCreativeGenius(const Selftest& self) {
 
 // The Hero page as the game's Hero Trait screen (owner, 2026-10-31): the board in both layouts, picking, the hover
 // cards, the memory inventory and the Memory Enhancing window. Screenshots: TOB_HERO_PAGE_SHOT=<folder>.
+// The Enhancing window opens on the fixed affix, which starts at T1: its T0 comes from Memory Revival (owner, 2026-12-30).
+void checkFixedAffixTier(HeroEditor& page, nlohmann::json& build) {
+    page.enhancingDialog(0)->hide();
+    const nlohmann::json before = build["hero_memories"][0];
+    nlohmann::json& memory = build["hero_memories"][0];
+    const auto tierOfPick = [&] {
+        page.reconstruct(0, QString());
+        page.reconstruct(0, "+# to Hero Trait Level");
+        const auto fixed = memory["memory"].value("fixed", nlohmann::json::array());
+        return fixed.empty() ? std::string("none") : fixed[0].value("tier", "");
+    };
+    const std::string plain = tierOfPick();
+    memory["revival"] = {{"text", "+5% damage"}, {"values", nlohmann::json::array()}};
+    const std::string revived = tierOfPick();
+    std::printf("    fixed affix: T%s, revived T%s\n", plain.c_str(), revived.c_str());
+    check(plain == "1" && revived == "0", "a fixed affix, selected at the start, is T1, and T0 on a revived memory");
+    page.reconstruct(0, QString());
+    memory.erase("revival");
+    memory = before;
+}
+
 void checkHeroPage(const Selftest& self) {
     const CraftData& data = self.data;
     const tob::GameData& game = self.game;
@@ -609,6 +630,7 @@ void checkHeroPage(const Selftest& self) {
     check(made && youga["memory_equipped"].value("Origin", 0LL) == made && youga["hero_memories"][0]["memory"].value("rarity", 0) == 4 &&
               youga["hero_memories"][0]["memory"].value("level", 0) == 50 && page.memoryInventoryLabels().size() == 4,
           "New memory makes an Ultimate level 50 memory and wears it");
+    checkFixedAffixTier(page, youga);
     page.selectAffix(0, 2);
     const QStringList possible = page.possibleAffixes(0);
     check(possible.size() > 3 && possible[0] == "(Empty: no affix)", "Memory Reconstruction lists the affixes a random affix can be");

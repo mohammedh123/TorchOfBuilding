@@ -312,6 +312,7 @@ private:
     ModDpsAsk memoryAsk(int i, const QString& id, const nlohmann::json& entry, bool own, const std::string& context);
     QStringList entryLines(const nlohmann::json& entry, int slot) const;
     nlohmann::json withMemory(int slot, const nlohmann::json& entry);
+    int newAffixTier(int i, bool fixed, const std::vector<std::pair<int, QString>>& tiers) const;
     nlohmann::json affixEntry(int i, bool fixed, const QString& family, const QString& tier) const;
     nlohmann::json openedSlotEntry(const BaseSlot& slot, bool picked);
     void buildEnhancing(int i);
@@ -378,7 +379,7 @@ private:
     bool undoingMemory_ = false;      // an Enhancing window's Undo is putting a memory back
     void buildEnhancingUndo(int i, QVBoxLayout* column);
     void resetEnhancingUndo(int slot = -1);   // -1: every slot
-    int affixRow_[4] = {2, 2, 2, 2};   // the Enhancing window's selected affix
+    int affixRow_[4] = {0, 0, 0, 0};   // the Enhancing window's selected affix: the first fixed one (or random, without any)
     QListWidget* possible_[4] = {};
     QLineEdit* possibleSearch_[4] = {};
     QWidget* tierRow_[4] = {};
