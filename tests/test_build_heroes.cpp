@@ -4,6 +4,7 @@
 #include "tob/Constants.h"
 #include "tob/Defence.h"
 
+#include <cmath>
 #include <optional>
 #include <regex>
 
@@ -349,13 +350,13 @@ TEST_CASE("Vendetta's Sting: Vendetta triggers the main skill, Incisive (owner, 
     const auto row = std::ranges::find_if(area.sheet, [](const SheetStat& s) { return s.name == "Vendetta Skill Area"; });
     REQUIRE(row != area.sheet.end());
     CHECK(row->value == "50%");
-    // Its radius: the card's 9 m x 1.5; Skill Area scales the radius directly (owner, 2026-11-08).
+    // Its radius: the card's 9 m x the square root of 1.5 (owner, 2026-12-30).
     const auto radius = std::ranges::find_if(area.sheet, [](const SheetStat& s) { return s.name == "Vendetta Radius"; });
     REQUIRE(radius != area.sheet.end());
-    CHECK(radius->value == "13.50 m");
+    CHECK(radius->value == "11.02 m");
     const auto reach = std::ranges::find(area.areas, std::string("Vendetta"), &AreaCircle::name);   // and the Area tab's
     REQUIRE(reach != area.areas.end());
-    CHECK(reach->radius == Approx(13.5));
+    CHECK(reach->radius == Approx(9.0 * std::sqrt(1.5)));
     CHECK((reach->ownSkill && reach->kind == AreaCircle::Kind::Reach));
     // Vendetta triggers only a Main Melee Attack skill.
     CHECK(erika({"Vendetta's Sting"}, {}, "Test Arrows").castsPerSecond == Approx(erika({}, {}, "Test Arrows").castsPerSecond));
@@ -489,7 +490,7 @@ TEST_CASE("Anger: Rage, Berserk and Burst (owner, 2026-11-09)") {
         REQUIRE(r.areas.size() == 1);   // Burst's 3 m, for the Area tab
         CHECK((r.areas[0].name == "Burst" && r.areas[0].ownSkill));
         CHECK(r.areas[0].radius == Approx(3.0));
-        CHECK(rehan({"Anger", "Uncontrolled Anger"}, {"+50% Skill Area"}).areas.at(0).radius == Approx(3.0 * 1.5 * 3.0));
+        CHECK(rehan({"Anger", "Uncontrolled Anger"}, {"+50% Skill Area"}).areas.at(0).radius == Approx(3.0 * std::sqrt(1.5 * 3.0)));
         CHECK(r.burst->dps == Approx(r.burstDps));
         CHECK(r.burst->castsPerSecond == Approx(up * 1.8));
         CHECK(r.burst->averageHit == Approx(burstHit * 1.44));

@@ -1533,6 +1533,21 @@ TEST_CASE("Damage taken by the sum of All Stats and by the Kismets installed") {
           Approx(std::pow(0.99, 5) * run({}).coldEhp.taken));
 }
 
+TEST_CASE("Light Hunter Belt: Energy Shield is active while you have any (owner, 2026-12-30)") {
+    const char* belt = "-25% additional damage taken while Energy Shield is active";
+    const auto run = [](std::vector<std::string> lines, const char* list = nullptr) {
+        nlohmann::json build = attackBuild(false, false);
+        build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}});
+        if (list) build["config"][list] = {"energy shield is active"};
+        return calculateDefences(loadBuild(attackData(), build)).fireEhp.taken;
+    };
+    const char* shield = "+1000 Max Energy Shield";
+    CHECK(run({belt}) == Approx(run({})));                                      // none: nothing
+    CHECK(run({shield, belt}) == Approx(0.75 * run({shield})));
+    CHECK(run({shield, belt}, "flags_off") == Approx(run({shield})));           // the Config still wins
+    CHECK(run({belt}, "flags") == Approx(0.75 * run({})));
+}
+
 TEST_CASE("Pools from Max Mana, additional lines for all three, and pools a line fixes") {
     const auto run = [](std::vector<std::string> lines) { return defencesWith(lines); };
     const Defences base = run({});

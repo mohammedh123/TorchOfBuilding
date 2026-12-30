@@ -2734,6 +2734,10 @@
         <source>Evasions in the last 60 s</source>
         <translation type="unfinished">最近 60 秒内的闪避次数</translation>
     </message>
+    <message>
+        <source>Spell Bursts triggered recently</source>
+        <translation type="unfinished">最近触发法术迸发次数</translation>
+    </message>
 </context>
 <context>
     <name>CraftDialog</name>
@@ -7989,6 +7993,10 @@ The App Prediction line stays the app&apos;s DPS.</source>
     <message>
         <source>Double Damage guaranteed on %1 of casts</source>
         <translation type="unfinished">%1 的施放必定造成双倍伤害</translation>
+    </message>
+    <message>
+        <source>Jumps and Splits: %1 explosions a cast hit the dummy</source>
+        <translation type="unfinished">弹跳与分裂：每次施放有 %1 次爆炸命中假人</translation>
     </message>
 </context>
 <context>

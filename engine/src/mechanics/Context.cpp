@@ -57,6 +57,7 @@ void CalcContext::situationDefaults() {
                                      {"mana sealed", r.defences.sealedManaPercent},
                                      {"sealed mana points", r.defences.sealedMana}})   // Lunar Eclipse's "every 100 Mana sealed"
         if (!cfg.var(var)) cfg.vars[var] = value;
+    cfg.flags.try_emplace("energy shield is active", r.defences.maxEnergyShield > 0.0);   // as in Defence.cpp
     evasionsRecently();   // Counts.cpp
     // "For every 1% Fire Resistance, ...": the uncapped total (owner, 2026-11-02).
     for (const auto& [var, res] : {std::pair{"fire resistance", &r.defences.fire}, {"cold resistance", &r.defences.cold},
@@ -191,6 +192,11 @@ void CalcContext::varResolver() {
             return db.varValue(name.substr(0, plus), ctx) + db.varValue(name.substr(plus + 3), ctx);
         if (name == "your hits in the last 2 s") return cfg.varOr("your hits per second", 0.0) * 2.0;   // Calibrate
         if (name == "evasion") return cfg.varOr(name, r.defences.evasion);   // Config sets it
+        // "+40% additional damage when having at least 25000 Armor" (Unbreakable Armor), "per 10000 Armor" (Forlorn Crystal).
+        if (name == "armor") return cfg.varOr(name, r.defences.armor);
+        // Split Shot: Collaboration's "for every +1 Projectile Quantity": every Projectile Quantity line, the skill's own too, as Blazing
+        // Meteor: Detonation reads them (ASSUMED).
+        if (name == "projectile quantity") return std::floor(std::max(0.0, db.sum(ModType::Base, {"ProjectileQuantity"}, ctx)) + 1e-9);
         if (name == "projectile speed") return db.sum(ModType::Increased, {"ProjectileSpeed"}, ctx);
         // "for every +1% Movement Speed" (Wild Lightning): the sheet's Movement Speed, the "+X% Movement Speed" lines added
         // up without the additional ones (owner, 2026-11-10). Config "movement speed" sets it.
@@ -254,8 +260,8 @@ void CalcContext::varResolver() {
                          intel = std::floor(db.varValue("intelligence", ctx) + 1e-9);
             return str == dex || str == intel || dex == intel ? 1.0 : 0.0;
         }
-        // "per stack of Blessing" (Gauze of Phantom Sin): every Blessing you hold.
-        if (name == "stack of blessing")
+        // "per stack of Blessing" (Gauze of Phantom Sin), "per stack of any Blessing" (Necklaces): every Blessing you hold.
+        if (name == "stack of blessing" || name == "stack of any blessing")
             return cfg.varOr("focus blessing", 0.0) + cfg.varOr("agility blessing", 0.0) + cfg.varOr("tenacity blessing", 0.0);
         // "0.2% additional damage for this skill for every +1% Attack Speed" (Gale Slash): the increased Attack Speed bonus,
         // as the sheet shows it, before the Mobility falloff (owner's sheet shots, 2026-11-20); none with Soaring.
@@ -297,6 +303,7 @@ bool CalcContext::flagSet(std::string_view stat) {
 void CalcContext::countJumps() {
     jumps = base("LassoBolts") > 0.0 ? 0.0 : std::max(0.0, base("Jumps"));
     if (!jumpsConfigured) cfg.vars["jumps"] = jumps;
+    throwJumpsSoFar();   // Projectiles.cpp
 }
 
 // "+25% Movement Speed for 3 s on defeat", "Gains 70% Movement Speed when consuming Demolisher Charge ... falls off to 0 within 2 s":

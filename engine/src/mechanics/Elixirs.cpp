@@ -69,8 +69,10 @@ std::vector<Mod> elixirEffects(const BuildState& build, Config& cfg, Breakdown& 
         totalCasts += rate;
     }
     if (!cfg.var("elixir skills cast recently")) cfg.vars["elixir skills cast recently"] = totalCasts * constants::kRecentlySeconds;
-    // "if you have cast an Elixir Skill recently" (owner, 2026-11-06): on while one gets cast.
-    if (!cfg.flags.contains("cast an elixir skill recently")) cfg.flags["cast an elixir skill recently"] = totalCasts > 0.0;
+    // "if you have cast an Elixir Skill recently" (owner, 2026-11-06): on while one gets cast, or the Config
+    // counts some.
+    if (!cfg.flags.contains("cast an elixir skill recently"))
+        cfg.flags["cast an elixir skill recently"] = cfg.varOr("elixir skills cast recently", totalCasts) > 0.0;
     const double lifeBonus = std::max(db.sum(ModType::Increased, {"MaxLife"}, character),
                                       db.sum(ModType::Increased, {"MaxMana"}, character));
     for (std::size_t i = 0; i < build.elixirs.size(); ++i) {

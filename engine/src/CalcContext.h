@@ -520,7 +520,15 @@ struct CalcContext {
     void smallFireballs();
     void convergeExplosions();
     void splitCount();   // a Parabolic skill's Splits, before damage (Grenade reads them)
-    double splitQuantity = 0.0;
+    double splitQuantity = 0.0;   // the average cast's; with Projectile Split splitLuck of the casts have splitsLucky, the rest splitsUsual
+    double splitsUsual = 0.0, splitsLucky = 0.0, splitLuck = 0.0;
+    struct ThrownHits { double hits, jumps; };
+    static constexpr double kThunderboltRadius = 3.5;   // metres, its explosion with no Skill Area
+    double thunderboltRadius();
+    ThrownHits thrownHits(double splits);
+    ThrownHits thrownHits();   // Thunderbolt Overload: its explosions on the dummy, Splits and Jumps
+    void throwHits();
+    void throwJumpsSoFar();
     void projectileCount();
     double multipleDamageNow();   // Double / Triple / Quadruple Damage under the current Config (a combo stage's)
     void projectileHits();

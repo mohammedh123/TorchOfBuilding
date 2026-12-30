@@ -530,6 +530,13 @@ TOB_NOINLINE void addIceLancesRules(std::vector<Rule>& r) {
                          out.push_back(make("JumpOffGround", ModType::Flag, 1.0));
                          return true;
                      }});
+    // Thunderbolt Overload: Retribution: every Jump goes for the highest rarity enemy nearby, the dummy (owner's clips,
+    // 2026-12-30; CalcContext::projectileHits).
+    r.push_back(Rule{re(R"(^after the supported skill's projectiles land, they target an enemy with the highest rarity within [\d.]+ ?m and jump at the target\. projectiles jump on the spot after the target is defeated$)"),
+                     [](const std::smatch&, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("JumpsAtRarest", ModType::Flag, 1.0));
+                         return true;
+                     }});
     // Permafrost: a Frost Terra under the dummy every N s; its +X% Duration; the bonus against enemies on a Frost Terra
     // stacked by the Frost Terras on it.
     r.push_back(Rule{re(R"(^every ([\d.]+) ?s, the next supported skill triggers a lv\. \d+ frost terra on hit$)"),

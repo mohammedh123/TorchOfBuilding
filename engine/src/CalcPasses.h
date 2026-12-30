@@ -26,6 +26,10 @@ constexpr double kBreezeDamage = 16.0, kMagusLifeRegen = 4.0, kReconjuringHeal =
 // 2026-11-22, from the game's manual, "the second attack receives the bonus once, the third twice", and dummy clips: at
 // 209% the hits of a chain read 1 : 3.1 : 5.3 : 7.4). The increment itself is the sum of its sources times the
 // additional increments.
+// Metres of a circle whose area grows to `area` times its base (tlidb's Area manual: "Skill Area = Base Skill Area x ...", so the
+// radius grows by the square root; owner, 2026-12-30, from the Thunderbolt Overload clips: +54% reached x1.24).
+inline double radiusForArea(double base, double area) { return base * std::sqrt(std::max(0.0, area)); }
+
 inline double multistrikeMultiplier(double increment, double count) { return 1.0 + increment * count; }
 
 // The chance of each of the three elements where one is picked at random and the bigger share less often: Law of Trinity (shares

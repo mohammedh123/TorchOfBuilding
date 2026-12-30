@@ -136,6 +136,7 @@ struct MainSkill {
         // Thunder Core: "If the player is within 10m from the Sentry, the skills cast by the Sentry can Jump at the same enemy
         // repetitively" (the player stands by it): each Jump hits the dummy again.
         bool jumpsRepeat = false;
+        double throwJumps = 0.0;   // Thunderbolt Overload: "throws a Thunderbolt that can jump 2 time(s)", the throw one of them
     };
     Projectiles projectiles;
 

@@ -94,6 +94,7 @@ const Row kRows[] = {
     {"main attack skill casts recently", QT_TRANSLATE_NOOP("ConfigPage", "Main Attack Skill casts recently"), G::Combat, K::Count, true},
     {"empower or defensive skills cast recently", QT_TRANSLATE_NOOP("ConfigPage", "Empower or Defensive Skills cast recently"), G::Combat, K::Count, true},
     {"spell projectiles generated recently", QT_TRANSLATE_NOOP("ConfigPage", "Spell Projectiles generated recently"), G::Combat, K::Count, true},
+    {"spell bursts triggered recently", QT_TRANSLATE_NOOP("ConfigPage", "Spell Bursts triggered recently"), G::Combat, K::Count, true},
     {"numbed inflicted recently", QT_TRANSLATE_NOOP("ConfigPage", "Numbed inflicted recently"), G::Combat, K::Count, true},
     {"ignite inflicted recently", QT_TRANSLATE_NOOP("ConfigPage", "Ignite inflicted recently"), G::Combat, K::Count, true},
     {"channeled skill uses recently", QT_TRANSLATE_NOOP("ConfigPage", "Channeled Skill uses recently"), G::Combat, K::Count},

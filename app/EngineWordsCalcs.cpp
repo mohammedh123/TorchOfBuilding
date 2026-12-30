@@ -157,6 +157,7 @@ const char* const kProjectiles[] = {   // projectiles
     QT_TRANSLATE_NOOP("EngineWords", "%1 chance to double the projectiles: %2 on average"),
     QT_TRANSLATE_NOOP("EngineWords", "%1: %2 of uses split twice as much"),
     QT_TRANSLATE_NOOP("EngineWords", "%1 Splits: %2 pieces a projectile land, each %3 of it"),
+    QT_TRANSLATE_NOOP("EngineWords", "Jumps and Splits: %1 explosions a cast hit the dummy"),
     QT_TRANSLATE_NOOP("EngineWords", "%1 %2s a cast, %3 hit the dummy (later ones at %4): %5 hits' worth"),
     QT_TRANSLATE_NOOP("EngineWords", "%1 %2s per thrust hit, %3 hit the dummy, %4 hits' worth"),
     QT_TRANSLATE_NOOP("EngineWords", "icy blade"),

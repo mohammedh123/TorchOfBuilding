@@ -1076,11 +1076,13 @@ TOB_NOINLINE void addSplitRules(std::vector<Rule>& r) {
                          out.push_back(std::move(mod));
                          return true;
                      }});
-    // Projectile Split: "+50% chance to +2 Split Quantity for that cast": on average the chance x the Splits (ASSUMED).
+    // Projectile Split: "+50% chance to +2 Split Quantity for that cast": the cast's own Splits, so a skill's
+    // max Split Quantity caps each cast before the average (CalcContext::splitCount).
     r.push_back(Rule{re(R"(^when casting the supported skill, \+?([\d.]+)% chance to \+(\d+) split quantity for that cast$)"),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
-                         out.push_back(make("SplitQuantity", ModType::Base,
-                                            std::min(100.0, std::stod(m[1].str())) / 100.0 * std::stod(m[2].str())));
+                         Mod mod = make("SplitQuantityChance", ModType::Base, std::min(100.0, std::stod(m[1].str())));
+                         mod.group = m[2].str();
+                         out.push_back(std::move(mod));
                          return true;
                      }});
     r.push_back(Rule{re(R"(^(?:the )?projectiles(?: from the supported skill)? cannot split$)"),

@@ -2682,7 +2682,7 @@ TEST_CASE("Area map: known radii at Skill Area, the others named, never guessed"
         for (const char* l : lines) build["extra_lines"].push_back(l);
         return calculateMainSkillDps(loadBuild(gameData(), build));
     };
-    // The Massive Fang's "to enemies within 8m"; Skill Area scales the radius directly (owner, 2026-11-08).
+    // The Massive Fang's "to enemies within 8m"; Skill Area scales the radius by its square root (owner, 2026-12-30).
     const SkillDpsResult plain = fangs({});
     REQUIRE(plain.areas.size() == 1);
     CHECK(plain.areaSkill);
@@ -2690,7 +2690,7 @@ TEST_CASE("Area map: known radii at Skill Area, the others named, never guessed"
     CHECK(plain.areas[0].base == Approx(8.0));
     CHECK(plain.areas[0].radius == Approx(8.0));
     const SkillDpsResult wide = fangs({"+50% Skill Area", "+20% additional Skill Area"});
-    CHECK(wide.areas.at(0).radius == Approx(8.0 * 1.5 * 1.2));
+    CHECK(wide.areas.at(0).radius == Approx(8.0 * std::sqrt(1.5 * 1.2)));
     CHECK(fangs({}, "Hound's Fangs: Volley (Noble)").areas.empty());   // no Massive Fang
 
     // A card with a Radius stat of its own, one with an area and no radius, one with Shadows, one without an area.
@@ -2718,7 +2718,7 @@ TEST_CASE("Area map: known radii at Skill Area, the others named, never guessed"
     CHECK(map.circles[0].circle.radius == Approx(9.5));   // not Skill Area's, without the card's share
     CHECK(map.circles[1].skill == "Hound's Fangs");
     CHECK(map.circles[2].skill == "Test Blast");
-    CHECK(map.circles[2].circle.radius == Approx(6.0));
+    CHECK(map.circles[2].circle.radius == Approx(3.0 * std::sqrt(2.0)));
     CHECK(map.unknown == std::vector<std::string>{"Test Wave"});
     CHECK(map.noArea == std::vector<std::string>{"Test Spike", "Test Strike"});
     CHECK(areaMap({}).circles.empty());

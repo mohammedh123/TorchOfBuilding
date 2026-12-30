@@ -2734,6 +2734,10 @@
         <source>Evasions in the last 60 s</source>
         <translation type="unfinished">Уклонения за последние 60 с</translation>
     </message>
+    <message>
+        <source>Spell Bursts triggered recently</source>
+        <translation type="unfinished">Недавние запуски заклинания</translation>
+    </message>
 </context>
 <context>
     <name>CraftDialog</name>
@@ -7989,6 +7993,10 @@ The App Prediction line stays the app&apos;s DPS.</source>
     <message>
         <source>Double Damage guaranteed on %1 of casts</source>
         <translation type="unfinished">Двойной урон гарантирован в %1 применений</translation>
+    </message>
+    <message>
+        <source>Jumps and Splits: %1 explosions a cast hit the dummy</source>
+        <translation type="unfinished">Отскоки и разделения: взрывов по манекену за применение: %1</translation>
     </message>
 </context>
 <context>

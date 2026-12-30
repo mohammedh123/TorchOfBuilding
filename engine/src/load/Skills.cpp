@@ -379,6 +379,8 @@ void loadMainSkillCard(BuildState& b, const nlohmann::json& card, ReadLines& rea
         for (const auto& l : card["description"][0]) {
             const std::string summary = normalizeText(l.get<std::string>());
             if (rxSearch(summary, m, kChainEnd)) s.chainEndComponent = m[1].str();
+            static const Re kThrowJumps(R"(throws a thunderbolt that can jump (\d+) times?)");
+            if (rxSearch(summary, m, kThrowJumps)) s.projectiles.throwJumps = std::stod(m[1].str());
         }
     }
     // Forking Thunder (owner, 2026-10-30): "Electric spear forks up to 2 time(s)", "Forks into 2 projectile(s) by

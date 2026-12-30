@@ -840,6 +840,8 @@ Defences calculateDefences(const BuildState& build) {
                                      {"max mana", d.maxMana}, {"max energy shield", d.maxEnergyShield},
                                      {"block ratio", ratio(equalBlock)}, {"max spell burst", std::floor(db.sum(ModType::Base, {"MaxSpellBurst"}, ctx))}, {"sum of all stats", d.strength + d.dexterity + d.intelligence}})
         if (!cfg.var(var)) cfg.vars[var] = value;
+    // "-25% additional damage taken while Energy Shield is active" (Light Hunter Belt): on while you have any (owner, 2026-12-30).
+    cfg.flags.try_emplace("energy shield is active", d.maxEnergyShield > 0.0);
     const EvalContext ectx{0, 0, &cfg, "", nullptr};
 
     setLosses(d, db, ectx);

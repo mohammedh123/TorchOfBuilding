@@ -3,6 +3,8 @@
 
 #include "CalcContext.h"
 
+#include <cmath>
+
 namespace tob::calc {
 
 // Projectiles fired (owner, 2026-10-27): the card's base, +1 per +1 Projectile Quantity unless the card rules it
@@ -13,7 +15,19 @@ namespace tob::calc {
 // Quantity" reads them.
 void CalcContext::splitCount() {
     if (!(s.tags & bit(SkillTag::Parabolic))) return;
-    splitQuantity = flagSet("CannotSplit") ? 0.0 : std::max(0.0, base("SplitQuantity"));
+    if (flagSet("CannotSplit")) {
+        cfg.vars.try_emplace("split quantity", 0.0);
+        throwJumpsSoFar();
+        return;
+    }
+    splitQuantity = splitsLucky = std::max(0.0, base("SplitQuantity"));
+    // Projectile Split: a chance for a cast to have more, below the same max (owner's clip, 2026-12-30: with 2 Splits and "50%
+    // chance to +2", 6 of 12 Thunderbolt Overload casts had 3 and the rest 2).
+    for (const Mod& m : db.mods())
+        if (m.stat == "SplitQuantityChance" && db.applies(m, ctx)) {
+            splitsLucky += std::stod(m.group);
+            splitLuck = std::clamp(db.effectiveValue(m, ctx) / 100.0, 0.0, 1.0);
+        }
     // Thunderbolt Overload: +30% additional damage for each Split past its max, those of its supports left out. ASSUMED: the
     // Splits' shares add up (3 past it: +90%).
     if (const double each = base("SplitExcessDamage"); each > 0.0 && splitQuantity > 0.0) {
@@ -25,8 +39,81 @@ void CalcContext::splitCount() {
         if (own > allowed)
             db.add(builtin("Damage", ModType::Additional, each * (own - allowed), std::format("{:g} Splits past {:g}", own - allowed, allowed)));
     }
-    if (const double cap = base("SplitQuantityMax"); cap > 0.0) splitQuantity = std::min(splitQuantity, cap);
+    if (const double cap = base("SplitQuantityMax"); cap > 0.0) {
+        splitQuantity = std::min(splitQuantity, cap);
+        splitsLucky = std::min(splitsLucky, cap);
+    }
+    splitsUsual = splitQuantity;
+    splitQuantity += splitLuck * (splitsLucky - splitsUsual);   // what the average cast has
     cfg.vars.try_emplace("split quantity", splitQuantity);
+    throwJumpsSoFar();
+}
+
+// Thunderbolt Overload (owner's clips, 2026-12-30; docs/mechanics/needs-dummy-testing.md): an explosion hits up to 3.8 m from the
+// dummy's centre, 4.65 m with +54% Skill Area, so its area grows by the bonus and its radius by the square root: 3.5 m, and 0.3 m
+// of dummy. A Split's piece first lands 4.13 m away.
+constexpr double kDummySize = 0.3, kSplitLanding = 4.13;
+
+// The share of the Jumps of a bolt with no other target that land within `metres` of the dummy. They land at random: of the 27
+// in the owner's clips 45% came down 3.6 to 4.05 m away and the rest up to about 6.2 m, so 1 in 5 hits with no Skill Area
+// (5 of 27 did). ASSUMED: evenly spread within each group.
+double jumpsLandingWithin(double metres) {
+    constexpr double kNearest = 3.6, kNear = 4.05, kFarthest = 6.2, kNearShare = 0.45;
+    if (metres <= kNear) return kNearShare * std::max(0.0, metres - kNearest) / (kNear - kNearest);
+    return std::min(1.0, kNearShare + (1.0 - kNearShare) * (metres - kNear) / (kFarthest - kNear));
+}
+
+double CalcContext::thunderboltRadius() {
+    const double area = (1.0 + db.sum(ModType::Increased, {"SkillArea"}, ctx) / 100.0) * db.more({"SkillArea"}, ctx);
+    return radiusForArea(kThunderboltRadius, area);
+}
+
+// A cast's hits on the dummy and the Jumps behind them, summed. The throw is one of the card's 2 Jumps, and its landing Splits
+// the bolt: one bolt per Split goes on (one with no Split too). With Retribution (+2 Jumps) every later round is back on the
+// dummy: 4 hits, 1 + 2 + 2 + 2 with 2 Splits. Without it a bolt on the dummy Jumps off beside it, where only its reach decides,
+// and one beside it Jumps back; the pieces of a Split start beside it (1 + 2). With enough Skill Area their own landing hits too.
+// With Leap it goes on so, off and back (owner's clip, 2026-12-30: 2.57 hits a cast at +54% Skill Area).
+CalcContext::ThrownHits CalcContext::thrownHits(double splits) {
+    auto reach = [&](double jumped) {
+        cfg.vars["time the supported skill jumps"] = jumped;   // Augmentation's Skill Area a Jump
+        return thunderboltRadius() + kDummySize;
+    };
+    const bool always = flagSet("JumpsAtRarest");
+    ThrownHits out{1.0, 0.0};
+    if (splits > 0.0 && reach(0.0) >= kSplitLanding) out.hits += splits;
+    const double bolts = std::max(1.0, splits);
+    bool beside = splits > 0.0;
+    for (int round = 1; round < static_cast<int>(s.projectiles.throwJumps + jumps); ++round) {
+        const double hits = bolts * (always || beside ? 1.0 : jumpsLandingWithin(reach(round)));
+        out.hits += hits;
+        out.jumps += hits * round;
+        beside = !beside;
+    }
+    return out;
+}
+
+// The average cast's, with Projectile Split's chance for more Splits.
+CalcContext::ThrownHits CalcContext::thrownHits() {
+    const ThrownHits usual = thrownHits(splitsUsual);
+    if (splitLuck <= 0.0) return usual;
+    const ThrownHits lucky = thrownHits(splitsLucky);
+    return {usual.hits + splitLuck * (lucky.hits - usual.hits), usual.jumps + splitLuck * (lucky.jumps - usual.jumps)};
+}
+
+void CalcContext::throwHits() {
+    const ThrownHits thrown = thrownHits();
+    throwJumpsSoFar();
+    if (thrown.hits <= 1.0) return;
+    projectiles *= thrown.hits;
+    r.breakdown.add("Speed", std::format("Jumps and Splits: {:.3g} explosions a cast hit the dummy", thrown.hits));
+}
+
+// Augmentation's "for every time the supported skill Jumps", averaged over the explosions that hit the dummy. The throw's
+// own landing has none yet (its pieces' neither) and each later round has one more, adding up (owner's clips, 2026-12-30, +25%).
+void CalcContext::throwJumpsSoFar() {
+    if (s.projectiles.throwJumps <= 0.0) return;
+    const ThrownHits thrown = thrownHits();
+    cfg.vars["time the supported skill jumps"] = thrown.jumps / thrown.hits;
 }
 
 // "Projectile Quantity is fixed at 1" over `fired`, what the skill fires without it. A buff's that is up part of the time
@@ -126,7 +213,9 @@ void CalcContext::projectileCount() {
         // 2 pieces a shell, Cannon's landing together), each at the card's "after splitting" damage (Bombard's -50%).
         // Config "split projectiles hitting the dummy" (per projectile) lowers it. ASSUMED: a piece rolls no crit of its own
         // and counts as one hit's worth of its share (its ailments too).
-        if (s.tags & bit(SkillTag::Parabolic)) {
+        if (s.projectiles.throwJumps > 0.0) {
+            throwHits();
+        } else if (s.tags & bit(SkillTag::Parabolic)) {
             const double splits = splitQuantity;
             if (splits > 0.0) {
                 const auto land = [&](double n) { return std::clamp(cfg.varOr("split projectiles hitting the dummy", n), 0.0, n); };

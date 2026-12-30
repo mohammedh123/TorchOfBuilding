@@ -1,4 +1,5 @@
 // Build tests: attacks and weapons (dual wielding, multi-part attacks, Slash-Strike, Multistrike, Combo, Shadows, attack speed).
+#include <cmath>
 #include "build_fixtures.h"
 
 using namespace tob;
@@ -400,11 +401,11 @@ TEST_CASE("Shadow Tracking Area in the breakdown, for every Shadow Strike skill"
         CHECK(tracking(skill, {"+1 Shadow Quantity", "+160% Skill Area", share}).starts_with("+100% (+100% from Skill Area (max), +0% "));
         // The cap is on Skill Area's share, not the total (owner, 2026-12-22).
         CHECK(tracking(skill, {"+1 Shadow Quantity", "+160% Skill Area", share, "+150% Shadows Tracking Area"}) ==
-              "+250% (+100% from Skill Area (max), +150% from its own bonuses), 33.25 m around you");
+              "+250% (+100% from Skill Area (max), +150% from its own bonuses), 17.77 m around you");
         CHECK(tracking(skill, {"+1 Shadow Quantity", "-20% Skill Area", share}).starts_with("-20% "));
         // Frantic Shadow and Ghost Bee, Charging Warcry, Tartarus's 5 stacks.
         CHECK(tracking(skill, {"+1 Shadow Quantity", "+100% Shadows Tracking Area", "+50% Shadow Tracking Area"}) ==
-              "+150% (+0% from Skill Area, +150% from its own bonuses), 23.75 m around you");
+              "+150% (+0% from Skill Area, +150% from its own bonuses), 15.02 m around you");
         CHECK(tracking(skill, {"+1 Shadow Quantity", "+20% Tracking Area for Shadow Strike Skills while the skill lasts"}).starts_with("+20% "));
         CHECK(tracking(skill, {"+1 Shadow Quantity", "+10% Shadow Tracking Area for 4 s when the True Body of this skill hits. "
                                                      "Stacks up to 5 time(s)"}).starts_with("+50% "));
@@ -1540,9 +1541,87 @@ TEST_CASE("Bombard: every shell lands, each a shell and its explosion, one crit 
     };
     const auto two = splits("+2 to Parabolic Projectile Splits quantity"), three = splits("+3 to Parabolic Projectile Splits quantity"),
                five = splits("+5 to Parabolic Projectile Splits quantity");
-    CHECK(three.projectiles / two.projectiles == Approx(4.0 / 3.0));
+    CHECK(two.projectiles == Approx(3.0));   // the Splits Jump back at the dummy, 1 + 2 (owner's clip, 2026-12-30)
+    CHECK(three.projectiles == Approx(4.0));
     CHECK(five.projectiles == Approx(three.projectiles));
     CHECK(five.hitDps == Approx(three.hitDps * 1.6));
+    // Retribution (owner's clips, 2026-12-30): 2 Jumps on the card and 2 more, the throw one of them: 4 explosions a cast on
+    // the dummy, each in full, against 1.2 without it (the next Jump lands in reach 1 time in 5). At 1 star the support adds no damage of its own.
+    auto thunderbolt = [&](const nlohmann::json& third, const nlohmann::json& fifth, const char* ring = "+1 Strength") {
+        nlohmann::json b = overload;
+        b["skills"]["active"][0]["supports"] = {nullptr, nullptr, third, nullptr, fifth};
+        b["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", {ring}}});
+        return calculateMainSkillDps(loadBuild(gameData(), b));
+    };
+    const nlohmann::json retribution = {{"name", "Thunderbolt Overload: Retribution (Magnificent)"}, {"stars", 1},
+                                        {"lines", {"-40% additional damage for the supported skill"}}};
+    const nlohmann::json growing = {{"name", "Thunderbolt Overload: Augmentation (Noble)"}, {"stars", 1},
+                                    {"lines", {"+30% additional damage for every time the supported skill Jumps"}}};
+    const auto thrown = thunderbolt(nullptr, nullptr), back = thunderbolt(retribution, nullptr);
+    CHECK(thrown.hitsPerCast == Approx(1.2));
+    CHECK(back.hitsPerCast == Approx(4.0));
+    CHECK(back.hitDps / thrown.hitDps == Approx(4.0 * 0.6 / 1.2));
+    CHECK(thunderbolt(retribution, nullptr, "+1 Jumps").hitsPerCast == Approx(5.0));
+    // Splits (owner's clips): the first landing Splits it, so +1 changes nothing and +2 gives 1 + 2 + 2 + 2.
+    CHECK(thunderbolt(retribution, nullptr, "+1 to Parabolic Projectile Splits quantity").hitsPerCast == Approx(4.0));
+    CHECK(thunderbolt(retribution, nullptr, "+2 to Parabolic Projectile Splits quantity").hitsPerCast == Approx(7.0));
+    // Skill Area (owner's radius clips): the explosion's 3.5 m grow by the square root, the dummy adds 0.3 m; the pieces land
+    // 4.13 m away, a Jump off the dummy 45% of the time 3.6 to 4.05 m, else up to 6.2 m.
+    const auto measured = splits("+54% Skill Area");
+    REQUIRE(measured.areas.size() == 1);
+    CHECK(measured.areas[0].base == Approx(3.5));
+    CHECK(measured.areas[0].radius + 0.3 == Approx(4.65).margin(0.02));
+    auto offDummy = [](double area) {
+        const double reach = 3.5 * std::sqrt(area) + 0.3;
+        return reach <= 4.05 ? reach - 3.6 : std::min(1.0, 0.45 + 0.55 * (reach - 4.05) / 2.15);
+    };
+    auto wide = [&](const nlohmann::json& third, const char* splitLine, const char* area) {
+        nlohmann::json b = overload;
+        b["skills"]["active"][0]["supports"] = {nullptr, nullptr, third, nullptr, nullptr};
+        b["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", {splitLine, area}}});
+        return calculateMainSkillDps(loadBuild(gameData(), b)).hitsPerCast;
+    };
+    const char* twoSplits = "+2 to Parabolic Projectile Splits quantity";
+    CHECK(wide(nullptr, twoSplits, "+15% Skill Area") == Approx(3.0));
+    // One Split (owner's clip, +54% Skill Area: 3 hits in each of 6 casts): the throw, the piece's landing, its Jump back.
+    CHECK(wide(nullptr, "+1 to Parabolic Projectile Splits quantity", "+54% Skill Area") == Approx(3.0));
+    CHECK(wide(nullptr, "+1 to Parabolic Projectile Splits quantity", "+1 Strength") == Approx(2.0));
+    CHECK(wide(nullptr, twoSplits, "+25% Skill Area") == Approx(5.0));
+    CHECK(wide(retribution, twoSplits, "+25% Skill Area") == Approx(9.0));
+    CHECK(wide(retribution, "+1 Strength", "+200% Skill Area") == Approx(4.0));
+    CHECK(wide(nullptr, "+1 Strength", "+54% Skill Area") == Approx(1.0 + offDummy(1.54)));
+    CHECK(wide(nullptr, "+1 Strength", "+200% Skill Area") == Approx(2.0));
+    CHECK(wide(nullptr, "+1 Jumps", "+1 Strength") == Approx(2.2));   // off the dummy, then back (owner's Leap clip)
+    CHECK(wide(nullptr, twoSplits, "+1 Jumps") == Approx(3.4));
+    // Projectile Split: half the casts have 2 more Splits, at most 3 (owner's clip: 9 or 13 hits at +54% Skill Area, 6 casts each).
+    {
+        nlohmann::json b = overload;
+        const nlohmann::json chance = {{"name", "Projectile Split"}, {"level", 1}};
+        b["skills"]["active"][0]["supports"] = {chance, nullptr, retribution, nullptr, nullptr};
+        b["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", {twoSplits}}});
+        CHECK(calculateMainSkillDps(loadBuild(gameData(), b)).hitsPerCast == Approx((7.0 + 10.0) / 2.0));
+        b["items"].back()["lines"] = {twoSplits, "+54% Skill Area"};
+        CHECK(calculateMainSkillDps(loadBuild(gameData(), b)).hitsPerCast == Approx((9.0 + 13.0) / 2.0));
+        b["items"].back()["lines"] = {"+1 Strength"};
+        CHECK(calculateMainSkillDps(loadBuild(gameData(), b)).hitsPerCast == Approx((4.0 + 7.0) / 2.0));   // 0 or 2 Splits
+    }
+    // Leap in Retribution's place, with Augmentation at 25% (owner's clip: 132 hits in 17 casts, 7.76 a cast, 29 of the 43 last Jumps
+    // landing in reach): the throw, its pieces' landing, their Jump back, then off the dummy with +10% Skill Area for each of 2 Jumps.
+    {
+        nlohmann::json b = overload;
+        b["skills"]["active"][0]["supports"] = {{{"name", "Projectile Split"}, {"level", 1}}, nullptr,
+                                                {{"name", "Thunderbolt Overload: Leap (Magnificent)"}, {"stars", 1}, {"lines", {"-14% additional damage for the supported skill"}}},
+                                                nullptr,
+                                                {{"name", "Thunderbolt Overload: Augmentation (Noble)"}, {"stars", 1}, {"lines", {"+25% additional damage for every time the supported skill Jumps"}}}};
+        b["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", {twoSplits, "+54% Skill Area"}}});
+        const double hits = calculateMainSkillDps(loadBuild(gameData(), b)).hitsPerCast;
+        CHECK(hits == Approx(1.0 + 2.5 + 2.5 + 2.5 * offDummy(1.54 * 1.2)));
+        CHECK(hits == Approx(132.0 / 17.0).epsilon(0.02));
+    }
+    // Augmentation: the explosions have 0, 1, 2 and 3 Jumps behind them (owner's clips), so +45% on average.
+    // Without Retribution its +10% Skill Area a Jump widens the one Jump, at +30%.
+    CHECK(thunderbolt(retribution, growing).hitDps / back.hitDps == Approx(1.45));
+    CHECK(thunderbolt(nullptr, growing).hitDps == Approx(thrown.hitDps / 1.2 * (1.0 + offDummy(1.1) * 1.3)));
     // Fission: every 1.5 s one use's Splits double (2 -> 4).
     split["skills"]["active"][0]["supports"][4] = {{"name", "Bombard: Fission (Noble)"}, {"stars", 1}, {"lines", nlohmann::json::array()}};
     const auto fission = calculateMainSkillDps(loadBuild(gameData(), split));

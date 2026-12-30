@@ -425,10 +425,10 @@ TOB_NOINLINE void CalcContext::fillSheet() {
             }
         row.value = pctText(total);
         // Its radius: the card's 9 m (owner) for Skill Area x (1 + bonuses) x additional (tlidb's Area manual).
-        // Skill Area scales the radius directly (owner, 2026-11-08).
+        // The radius grows by the square root of that (owner, 2026-12-30).
         if (build.vendetta.radius > 0.0) {
-            const double scale = (1.0 + total / 100.0) * db.more({"VendettaArea"}, vendetta);
-            const double metres = build.vendetta.radius * std::max(0.0, scale);
+            const double scale = radiusForArea(1.0, (1.0 + total / 100.0) * db.more({"VendettaArea"}, vendetta));
+            const double metres = build.vendetta.radius * scale;
             r.areas.push_back({"Vendetta", build.vendetta.radius, metres, AreaCircle::Kind::Reach, true});
             SheetStat& radius = add(group, "Vendetta Radius", std::format("{:.2f} m", metres));
             radius.sources.push_back({"Base (Vendetta's card)", std::format("{:g} m", build.vendetta.radius)});

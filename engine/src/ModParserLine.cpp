@@ -1424,7 +1424,8 @@ TOB_NOINLINE void readParts(std::string& s, ParseResult& result, const std::stri
         if (p.var == "warcries cast recently" || p.var == "hits recently" || p.var == "mana consumed recently" || p.var == "mobility skills cast recently" ||
             p.var == "follower steep strikes recently" || p.var == "follower sweep slashes recently" ||
             p.var == "empower or defensive skills cast recently" || p.var == "main spell skill casts recently" ||
-            p.var == "spell projectiles generated recently" || p.var == "numbed inflicted recently")
+            p.var == "spell projectiles generated recently" || p.var == "numbed inflicted recently" ||
+            p.var == "spell bursts triggered recently" || p.var == "time the supported skill jumps")
             p.exact = true;
         // Blade-dancer's Fingers: a stack each time another 3300 Life has been consumed, each lasting 4 s (owner's clip,
         // 2026-12-04: 1.39 stacks on average, bursts of 2, never 0), so on average the Life consumed in 4 s / 3300.

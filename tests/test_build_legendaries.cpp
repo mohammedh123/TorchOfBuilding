@@ -1780,6 +1780,65 @@ TEST_CASE("Barrier sources: Guard, Defensive and Mobility Skills, defeats; Refor
     CHECK(row("Barrier Shield Additional Bonus") == "20%");
 }
 
+// Lines that were read but changed nothing (coverage, 2026-12-30): what they count or need was never filled in.
+TEST_CASE("Your Armor, stacks of any Blessing and Spell Bursts reach the damage lines that count them") {
+    const auto spark = [](std::initializer_list<const char*> lines, const nlohmann::json& vars = nlohmann::json::object()) {
+        return skillWith("Test Spark", lines, vars).hitDps;
+    };
+    // Unbreakable Armor and Forlorn Crystal.
+    const double plain = spark({"+30000 Armor"});
+    CHECK(spark({"+30000 Armor", "+40% additional damage when having at least 25000 Armor"}) == Approx(plain * 1.4));
+    CHECK(spark({"+20000 Armor", "+40% additional damage when having at least 25000 Armor"}) == Approx(plain));
+    CHECK(spark({"+30000 Armor", "+3% additional damage per 10000 Armor, up to +300%"}) == Approx(plain * 1.09));
+    CHECK(spark({"+3% additional damage per 10000 Armor, up to +300%"}, {{"armor", 2000000}}) == Approx(plain * 4.0));
+    // A Necklace affix: the stacks of all three added together.
+    const nlohmann::json stacks = {{"focus blessing", 4}, {"agility blessing", 3}, {"tenacity blessing", 2}};
+    CHECK(spark({"+10% damage per stack of any Blessing"}, stacks) == Approx(spark({"+90% damage"}, stacks)));
+    CHECK(spark({"+6% damage for each stack of any Blessing you have"}, stacks) == Approx(spark({"+54% damage"}, stacks)));
+    // Dual Kismet: Flash Flood: the bursts of the last 4 s, with their fractions, up to 40%.
+    const char* flood = "+8% additional Attack and Cast Speed for every Spell Burst triggered recently, up to 40%";
+    CHECK(skillWith("Test Spark", {flood}, {{"spell bursts triggered recently", 2.5}}).castsPerSecond ==
+          Approx(skillWith("Test Spark", {}).castsPerSecond * 1.2));
+    CHECK(skillWith("Test Spark", {flood}, {{"spell bursts triggered recently", 9}}).castsPerSecond ==
+          Approx(skillWith("Test Spark", {}).castsPerSecond * 1.4));
+    const SkillDpsResult burst = skillWith("Test Spark", {"+3 Max Spell Burst"});
+    REQUIRE(burst.spellBurstsPerSecond > 0.0);
+    CHECK(skillWith("Test Spark", {"+3 Max Spell Burst", flood}).castsPerSecond > burst.castsPerSecond);
+}
+
+TEST_CASE("Split Shot: Collaboration counts every +1 Projectile Quantity") {
+    const char* line = "+4% additional damage for the supported skill for every +1 Projectile Quantity";
+    const auto hit = [](std::initializer_list<const char*> lines) { return skillWith("Test Shot", lines).hitDps; };
+    CHECK(hit({line}) == Approx(hit({})));
+    CHECK(hit({"+3 to Projectile Quantity", line}) == Approx(hit({"+3 to Projectile Quantity"}) * 1.12));
+}
+
+TEST_CASE("Fiery Oath, Divine Ember and Kismet: Double Blade read as their cards say") {
+    // "Fire Spell" is the skill's own tag: a Lightning Spell gets nothing.
+    const ParseResult oath = parseModLine("+200 Fire Spell Critical Strike Rating when at max Tenacity Blessing");
+    REQUIRE(oath.mods.size() == 1);
+    CHECK(oath.mods[0].damageTypes == 0);
+    CHECK(oath.mods[0].requiredTags == (bit(SkillTag::Fire) | bit(SkillTag::Spell)));
+    // Divine Ember counts Max Life, and only at max Tenacity Blessing.
+    const ParseResult ember = parseModLine("+1% additional Attack Fire Damage for every 100 Max Life when at max Tenacity Blessing stacks, up to +30%");
+    REQUIRE(ember.mods.size() == 1);
+    REQUIRE(ember.mods[0].per);
+    CHECK(ember.mods[0].per->var == "max life");
+    CHECK(ember.mods[0].per->per == 100.0);
+    CHECK(ember.mods[0].per->limit == 30.0);
+    REQUIRE(ember.mods[0].conditions.size() == 1);
+    CHECK(ember.mods[0].conditions[0].flag == "tenacity blessing at max");
+    // Double Blade: the crit is the main hand's, the flat damage the off hand's.
+    const ParseResult blade = parseModLine("+15% Main-Hand Weapon Critical Strike Rating and adds 12 - 17 Physical Damage to the Off-Hand Weapon while Dual Wielding");
+    REQUIRE(blade.mods.size() == 3);
+    const auto has = [](const Mod& m, const char* flag) {
+        return std::ranges::any_of(m.conditions, [&](const Condition& c) { return c.flag == flag && !c.negate; });
+    };
+    CHECK((has(blade.mods[0], "main hand") && !has(blade.mods[0], "off hand")));
+    CHECK((has(blade.mods[1], "off hand") && !has(blade.mods[1], "main hand")));
+    CHECK((has(blade.mods[2], "off hand") && has(blade.mods[2], "dual wielding")));
+}
+
 TEST_CASE("Broken Sun Ring: Solar Ring and Corona give +48% Skill Area (tlidb; owner, 2026-12-29)") {
     for (const char* ring : {"Solar Ring", "Corona"}) {
         const ParseResult parsed = parseModLine(ring);

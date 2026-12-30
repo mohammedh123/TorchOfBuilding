@@ -986,6 +986,9 @@ TOB_NOINLINE void rewriteWordings(std::string& s, ParseResult& result) {
     static const Re kAtMaxBlessing = re(
         R"(^(.*?),? (?:when )?(?:at max|when reaching max) (focus|agility|tenacity) blessings?(?: stacks)?$)");
     s = rxReplace(s, kAtMaxBlessing, "$1 while $2 blessing is at max");
+    // Divine Ember: "for every 100 Max Life when at max Tenacity Blessing stacks, up to +30%": the cap comes last.
+    static const Re kAtMaxCapped = re(R"(^(.+) when at max (focus|agility|tenacity) blessing stacks(, up to [+-]?[\d.]+%)$)");
+    s = rxReplace(s, kAtMaxCapped, "$1 while $2 blessing is at max$3");
     static const Re kReachesMax = re(R"(^(.*?),? when (focus|agility|tenacity) blessing reaches max stacks$)");
     s = rxReplace(s, kReachesMax, "$1 while $2 blessing is at max");
     // "When Tenacity Blessing is at least at 5 stack(s), +300 Attack Critical Strike Rating and ...".

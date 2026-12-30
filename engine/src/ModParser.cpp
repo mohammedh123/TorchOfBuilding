@@ -103,7 +103,10 @@ bool applyQualifiers(const std::string& words, Mod& mod, std::string& error) {
             continue;
         }
         if (auto mask = damageTypeMaskFromString(w)) {
-            if (!skillQualified) {
+            // "+200 Fire Spell Critical Strike Rating" (Fiery Oath): a skill rolls one crit whatever types it deals, so the
+            // word is the skill's tag, as in "Fire Skill Critical Strike Damage".
+            const auto critTag = mod.stat == "CritRating" ? skillTagFromString(w) : std::nullopt;
+            if (!skillQualified && !critTag) {
                 mod.damageTypes |= *mask;
                 continue;
             }
@@ -409,6 +412,8 @@ std::string canonicalVar(std::string v) {
     if (v == "empower or defensive skill cast recently") return "empower or defensive skills cast recently";   // load/Skills.cpp empowerUptime
     // The main skill's own casts, and what your Minions of the skill did (mechanics/Counts.cpp, SkillDps.cpp).
     if (v == "main spell skill cast recently") return "main spell skill casts recently";
+    if (v == "spell burst triggered recently") return "spell bursts triggered recently";   // Dual Kismet: Flash Flood
+    if (v == "stack of any blessing you have") return "stack of any blessing";   // Origin followers' temper
     if (v == "spell projectile generated recently") return "spell projectiles generated recently";
     if (v == "critical strike landed by minions summoned by this skill recently") return "minion critical strikes recently";
     if (v == "skill area of minions summoned by this skill") return "minion skill area";
@@ -667,13 +672,26 @@ ParseResult parseModLine(std::string_view line, const std::string& source) {
                                                           (text.find("enem") != std::string::npos || text.find("the target") != std::string::npos))
             for (Mod& mod : result.mods)
                 if (mod.stat == "Penetration" && mod.group.empty()) mod.group = kEnemyDebuffGroup;
+        const std::string text = normalizeText(key);
         // The per clause in front, when nothing reads the line as written: "For every +40% Spell Burst Charge Speed,
         // +30% additional Hit Damage for skills cast by Spell Burst, up to +180%" is read as "+30% additional ... for
         // every +40% spell burst charge speed, up to +180%"; a cap that repeats the stat ("up to +16% additional Spell
         // Damage") keeps its number.
+        // Kismet: Double Blade: "+15% Main-Hand Weapon Critical Strike Rating and adds 12 - 17 Physical Damage to the Off-Hand
+        // Weapon while Dual Wielding": two lines in one, each with its own hand.
+        static const Re kEachHand =
+            re(R"(^(.+ main-hand weapon critical strike rating) and (adds .+ to the off-hand weapon)( while dual wielding)$)");
+        if (std::smatch hm; result.ok && rxMatch(text, hm, kEachHand)) {
+            ParseResult first = parseUncached(hm[1].str() + hm[3].str(), {});
+            const ParseResult second = parseUncached(hm[2].str() + hm[3].str(), {});
+            if (first.ok && second.ok) {
+                first.mods.insert(first.mods.end(), second.mods.begin(), second.mods.end());
+                first.line = result.line;
+                result = first;
+            }
+        }
         static const Re kForEveryFirst =
             re(R"(^(?:\[[^\]]+\] )?for every ([^,]+?) ?, ([+-]?[\d.]+% [^,]+?)(?: ?, up to ([+-]?[\d.]+%)(?: [a-z ]+)?)?\.?$)");
-        const std::string text = normalizeText(key);
         // "+50% Critical Strike Rating and Critical Strike Damage if ...": one line, two stats, the same qualifiers.
         if (const auto both = text.find("critical strike rating and critical strike damage");
             !result.ok && both != std::string::npos) {
