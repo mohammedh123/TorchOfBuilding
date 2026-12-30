@@ -84,11 +84,11 @@ bool writable(const QString& dir) {
     return true;
 }
 
-// The folder in the unpacked package that holds the app (package.ps1 zips one folder, TorchOfBuilding-<v>).
+// The folder in the unpacked zip that holds TorchOfBuilding.exe (package.ps1 zips one folder, TorchOfBuilding-<v>).
 QString packageRoot(const QString& unpacked) {
-    if (QFile::exists(QDir(unpacked).filePath(programName()))) return unpacked;
+    if (QFile::exists(QDir(unpacked).filePath("TorchOfBuilding.exe"))) return unpacked;
     for (const QFileInfo& sub : QDir(unpacked).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot))
-        if (QFile::exists(QDir(sub.filePath()).filePath(programName()))) return sub.filePath();
+        if (QFile::exists(QDir(sub.filePath()).filePath("TorchOfBuilding.exe"))) return sub.filePath();
     return {};
 }
 
@@ -129,7 +129,7 @@ QString sha256Of(const QString& path) {
     return QString::fromLatin1(hash.result().toHex());
 }
 
-// Unpacks with the system's own tar (Windows' reads zip), then checks the result and writes the hand-over script.
+// Unpacks with Windows' own tar (bsdtar reads zip), then checks the result and writes the hand-over script.
 void unpack(QObject* context, const QString& zip, const QString& folder, const QString& install, Prepared done) {
     auto* tar = new QProcess(context);
     QObject::connect(tar, &QProcess::finished, context, [=](int code, QProcess::ExitStatus status) {
@@ -140,29 +140,17 @@ void unpack(QObject* context, const QString& zip, const QString& folder, const Q
         done(true, writeSwapScript(root, install, QCoreApplication::applicationPid(),
                                    QFileInfo(QCoreApplication::applicationFilePath()).fileName()), {});
     });
-    QObject::connect(tar, &QProcess::errorOccurred, context, [=](QProcess::ProcessError error) {
-        if (error != QProcess::FailedToStart) return;   // anything else ends in finished
-        tar->deleteLater();
-        done(false, {}, "Could not unpack the download (" + tar->errorString() + ")");
-    });
-#ifdef Q_OS_WIN
-    const QString program = QDir(qEnvironmentVariable("SystemRoot", "C:\\Windows")).filePath("System32/tar.exe");
-#else
-    const QString program = "tar";
-#endif
-    tar->setWorkingDirectory(folder);   // names no path: Windows' tar reads its arguments in the PC's code page
-    tar->start(program, {"-xf", QFileInfo(zip).fileName()});
+    const QString system = qEnvironmentVariable("SystemRoot", "C:\\Windows");
+    tar->setWorkingDirectory(folder);   // names no path: tar reads its arguments in the PC's code page
+    tar->start(QDir(system).filePath("System32/tar.exe"), {"-xf", QFileInfo(zip).fileName()});
 }
 
 void startHidden(const QString& script) {
     QProcess process;
-#ifdef Q_OS_WIN
     process.setProgram(qEnvironmentVariable("ComSpec", "cmd.exe"));
     process.setArguments({"/c", QDir::toNativeSeparators(script)});
+#ifdef Q_OS_WIN
     process.setCreateProcessArgumentsModifier([](QProcess::CreateProcessArguments* a) { a->flags |= CREATE_NO_WINDOW; });
-#else
-    process.setProgram("/bin/sh");
-    process.setArguments({script});
 #endif
     process.startDetached();
 }
@@ -201,14 +189,6 @@ QString packageName(const QString& version) {
 #endif
 }
 
-QString programName() {
-#ifdef Q_OS_WIN
-    return "TorchOfBuilding.exe";
-#else
-    return "TorchOfBuilding";
-#endif
-}
-
 bool isPackaged() { return QFile::exists(QDir(installDir()).filePath("data/package.json")); }
 
 void check(QObject* context, Found found) {
@@ -227,17 +207,9 @@ void check(QObject* context, Found found) {
     });
 }
 
-void prepare(QObject* context, const Release& release, const QString& install, Prepared finished,
+void prepare(QObject* context, const Release& release, const QString& install, Prepared done,
              std::function<void(qint64, qint64)> progress) {
-#ifdef Q_OS_WIN
     const QString folder = QDir(QDir::tempPath()).filePath("TorchOfBuilding-update-" + release.version);
-#else
-    const QString folder = QDir(install).filePath(".update");
-#endif
-    const Prepared done = [folder, finished](bool ok, const QString& script, const QString& error) {
-        if (!ok) QDir(folder).removeRecursively();
-        finished(ok, script, error);
-    };
     QDir(folder).removeRecursively();
     QDir().mkpath(folder);
     const QString zip = QDir(folder).filePath("package.zip");
@@ -255,7 +227,6 @@ void prepare(QObject* context, const Release& release, const QString& install, P
             return done(false, {}, "Cannot write " + zip);
         }
         QNetworkReply* zipReply = network().get(request(release.zipUrl));
-        QObject::connect(alive.data(), &QObject::destroyed, zipReply, &QNetworkReply::abort);   // Cancel
         QObject::connect(zipReply, &QNetworkReply::readyRead, zipReply, [zipReply, file] { file->write(zipReply->readAll()); });
         if (progress) QObject::connect(zipReply, &QNetworkReply::downloadProgress, alive.data(), progress);
         QObject::connect(zipReply, &QNetworkReply::finished, zipReply, [=] {
@@ -263,7 +234,7 @@ void prepare(QObject* context, const Release& release, const QString& install, P
             file->write(zipReply->readAll());
             file->close();
             delete file;
-            if (!alive) return void(QDir(folder).removeRecursively());
+            if (!alive) return;
             if (zipReply->error() != QNetworkReply::NoError) return done(false, {}, "Download: " + zipReply->errorString());
             if (expected.isEmpty() || sha256Of(zip) != expected) return done(false, {}, QCoreApplication::translate("Updater", "The download does not match its checksum"));
             unpack(alive.data(), zip, folder, install, done);
@@ -271,7 +242,6 @@ void prepare(QObject* context, const Release& release, const QString& install, P
     });
 }
 
-#ifdef Q_OS_WIN
 QString writeSwapScript(const QString& from, const QString& install, qint64 pid, const QString& image) {
     const QString script = QDir(QFileInfo(from).absolutePath()).filePath("apply_update.cmd");
     const QString src = QDir::toNativeSeparators(QDir(from).absolutePath());
@@ -300,35 +270,6 @@ QString writeSwapScript(const QString& from, const QString& install, qint64 pid,
     if (f.open(QIODevice::WriteOnly | QIODevice::Truncate)) f.write(text.toUtf8());
     return script;
 }
-#else
-QString writeSwapScript(const QString& from, const QString& install, qint64 pid, const QString& image) {
-    const QString script = QDir(QFileInfo(from).absolutePath()).filePath("apply_update.sh");
-    auto quoted = [](QString path) { return "'" + path.replace("'", "'\\''") + "'"; };
-    // Each file is moved over the old one: at once, with no room needed on the disk, and a file still in use stays whole for
-    // whoever has it open. A move that fails leaves the old file, and the app is started again either way.
-    const QString text = QString(R"(#!/bin/sh
-from=%1
-install=%2
-log=%3
-echo "Updating TorchOfBuilding in $install" > "$log"
-# Wait for the app to close.
-while exe=$(readlink "/proc/%4/exe") && [ "${exe##*/}" = %5 ]; do sleep 0.2; done
-export install
-if cd "$from" && find . -type d -exec sh -c 'for d; do mkdir -p "$install/$d" || exit 1; done' sh {} + >> "$log" 2>&1 &&
-    find . ! -type d -exec sh -c 'for f; do mv -f "$f" "$install/$f" || exit 1; done' sh {} + >> "$log" 2>&1; then
-    echo OK >> "$log"
-else
-    echo FAILED >> "$log"
-fi
-cd "$install" && rm -rf "$from" "$(dirname "$log")/package.zip"
-[ ! -x ./%6 ] || exec ./%6 > /dev/null 2>&1
-)").arg(quoted(QDir(from).absolutePath()), quoted(QDir(install).absolutePath()), quoted(QDir(QFileInfo(from).absolutePath()).filePath("update.log")),
-        QString::number(pid), quoted(image), programName());
-    QFile f(script);
-    if (f.open(QIODevice::WriteOnly | QIODevice::Truncate)) f.write(QFile::encodeName(text));
-    return script;
-}
-#endif
 
 bool checkOnStart() { return QSettings().value("update/checkOnStart", true).toBool(); }
 
@@ -367,7 +308,6 @@ void applyUpdate(QWidget* window, const Release& release, std::function<bool()> 
     bar->setAutoClose(false);
     bar->setAutoReset(false);
     bar->show();
-    QObject::connect(bar, &QProgressDialog::canceled, bar, &QObject::deleteLater);   // Cancel only hides it by itself
     QPointer<QProgressDialog> live(bar);
     prepare(bar, release, installDir(),
             [window, live, closeForUpdate](bool ok, const QString& script, const QString& error) {
@@ -375,7 +315,6 @@ void applyUpdate(QWidget* window, const Release& release, std::function<bool()> 
                 if (!ok) return void(QMessageBox::warning(window, QCoreApplication::translate("Updater", "Update"), QCoreApplication::translate("Updater", "The update was not applied: %1").arg(error)));
                 // The window keeps the build to reopen and closes; the script starts only if it really closed.
                 if (closeForUpdate()) startHidden(script);
-                else QFileInfo(script).absoluteDir().removeRecursively();
             },
             [live](qint64 got, qint64 total) {
                 if (live && total > 0) live->setValue(static_cast<int>(got * 100 / total));
@@ -394,9 +333,15 @@ void showUpdate(QWidget* window, const Release& release, std::function<bool()> c
     notes->setOpenExternalLinks(true);
     layout->addWidget(notes);
     // A copy from a release zip in a folder it may write updates itself; anything else gets the download page.
-    const bool inPlace = isPackaged() && writable(installDir());
+    // The hand-over is a Windows script, so on Linux it is always the page.
+#ifdef Q_OS_WIN
+    constexpr bool kUpdatesItself = true;
+#else
+    constexpr bool kUpdatesItself = false;
+#endif
+    const bool inPlace = kUpdatesItself && isPackaged() && writable(installDir());
     if (!inPlace)
-        layout->addWidget(new QLabel(isPackaged() ? QCoreApplication::translate("Updater", "This folder cannot be written to: download the new version from its page.")
+        layout->addWidget(new QLabel(kUpdatesItself && isPackaged() ? QCoreApplication::translate("Updater", "This folder cannot be written to: download the new version from its page.")
                                                   : QCoreApplication::translate("Updater", "Download the new version from its page.")));
     auto* buttons = new QDialogButtonBox;
     QPushButton* update = buttons->addButton(inPlace ? QCoreApplication::translate("Updater", "Update now") : QCoreApplication::translate("Updater", "Open download page"), QDialogButtonBox::AcceptRole);

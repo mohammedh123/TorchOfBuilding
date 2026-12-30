@@ -1790,6 +1790,7 @@ static SkillDpsResult withLifeSwing(const BuildState& build, BuildState& swung) 
     constexpr int kRounds = 4;
     double last = -1.0;
     for (int round = 0; round < kRounds; ++round) {
+        calc::restorationEvents(r, build);
         LifeLoad load;
         load.rates = &r.defences;
         load.regains = !(build.main.tags & bit(SkillTag::Minion)) || build.mods.flag("PassiveLifeRegain", character);
@@ -1977,6 +1978,7 @@ static SkillDpsResult berserkCycle(const BuildState& build, CycleLife& life) {
     const EvalContext lifeCtx{0, 0, &lifeCfg, "", nullptr};
     const double rageMult = (1.0 + db.sum(ModType::Increased, {"RageGained"}, lifeCtx) / 100.0) * db.more({"RageGained"}, lifeCtx);
     const bool swinging = swingsLife(db);
+    calc::restorationEvents(inBerserk, build);   // the swing casts them
     const Defences& defences = inBerserk.defences;
     LifeSwing buildingLife, berserkLife;
     double buildUpLifeRage = 0.0;

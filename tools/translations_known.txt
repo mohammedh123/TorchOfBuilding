@@ -240,6 +240,3 @@ it cannot support
 it only supports 
 it supports 
 the game does not allow it on 
-it only goes on Active Skills
-it supports neither 
- nor its Minions' skills
