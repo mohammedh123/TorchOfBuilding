@@ -1,6 +1,34 @@
 TorchOfBuilding - patch notes
 =============================
 
+0.13.8-alpha
+------------
+Skills
+- Thunderbolt Overload: Jumps and Splits count, measured on the dummy. With no supports a cast hits the dummy 1.2 times
+  on average, more with Retribution, Splits and Skill Area. Leap and Augmentation follow the same Jumps.
+- Charging Warcry gives its damage to Shadow Strike Skills. It gave nothing before.
+- Hound's Fangs: +8% additional damage for every +1 Projectile Quantity counts.
+- Skill Area scales the area, so a radius grows by its square root: radii with Skill Area bonuses read smaller
+  than before.
+
+Counted too high before
+- The same curse, aura, Warcry, Empower Skill, Focus buff, Origin or Dew from several places counts once, the strongest
+  copy. Builds that had one twice can read lower.
+- Fearless Warcry, Raging Warcry, Aim, Precise Projectiles and Steamroll gave Ailments their bonus twice.
+
+Dummy
+- Curses cast by hand take no cast time, as in game. They paused your main skill for each cast, which could halve the
+  damage of a run.
+
+Defence
+- Stoneskin, Brisk Wind, Reform, Frost Shield and Delayed Pain count when your gear triggers them.
+- Defensive Skill Level and Defensive Skill Effect count.
+
+Lines that did nothing before
+- Lines per Armor, per stack of any Blessing, per Projectile Quantity and per Spell Burst triggered recently, and lines
+  while Energy Shield is active.
+- Kismet: Double Blade's two hands and Divine Ember's cap.
+
 0.13.7-alpha
 ------------
 Fixes
