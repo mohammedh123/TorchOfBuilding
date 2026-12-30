@@ -14,9 +14,11 @@ struct Variant {
     int medium;
     int micro;
 };
+// The Undetermined Fates by the extra slots they open (owner, 2026-10-24; 2 Medium + 1 Micro: a player's report, 2026-12-30).
 inline constexpr Variant kVariants[] = {
     {"1 Micro", 0, 1}, {"2 Micro", 0, 2}, {"3 Micro", 0, 3}, {"4 Micro", 0, 4}, {"5 Micro", 0, 5},
     {"1 Medium", 1, 0}, {"1 Medium + 1 Micro", 1, 1}, {"2 Medium", 2, 0}, {"3 Medium", 3, 0}, {"1 Medium + 2 Micro", 1, 2},
+    {"2 Medium + 1 Micro", 2, 1},
 };
 const Variant* variantNamed(const std::string& name);
 

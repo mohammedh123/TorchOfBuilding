@@ -356,6 +356,7 @@ const char* const kSources[] = {   // sources
     QT_TRANSLATE_NOOP("EngineWords", "While not Reconjuring"),
     QT_TRANSLATE_NOOP("EngineWords", "Share of the time"),
     QT_TRANSLATE_NOOP("EngineWords", "Share of the time, outside Magic Shot"),
+    QT_TRANSLATE_NOOP("EngineWords", "The Sheet and Calcs show this part"),
     QT_TRANSLATE_NOOP("EngineWords", "Of Damage Over Time and Reaping"),
     QT_TRANSLATE_NOOP("EngineWords", "Built up in"),
     QT_TRANSLATE_NOOP("EngineWords", "Special Ammo slots"),

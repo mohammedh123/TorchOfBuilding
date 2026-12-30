@@ -618,6 +618,11 @@ void checkPactspirits(const Selftest& self) {
         shown.select({1, Part::Undetermined, 0});
         box("undetermined")->setCurrentIndex(box("undetermined")->findData("1 Medium + 2 Micro"));
         check(page["pactspirits"][1]["undetermined"]["variant"] == "1 Medium + 2 Micro", "an Undetermined Fate on the clicked slot");
+        const int twoOne = box("undetermined")->findData("2 Medium + 1 Micro");   // a player's report, 2026-12-30: it was missing
+        box("undetermined")->setCurrentIndex(twoOne);
+        const nlohmann::json widest = page["pactspirits"][1]["undetermined"];
+        box("undetermined")->setCurrentIndex(box("undetermined")->findData("1 Medium + 2 Micro"));
+        check(twoOne >= 0 && widest["variant"] == "2 Medium + 1 Micro", "the Undetermined Fate with 2 Medium and 1 Micro slots can be picked");
         std::string medium;
         for (const auto& f : data.fates)
             if (medium.empty() && f.value("kind", "") == "Medium Fate") medium = f.value("name", "");

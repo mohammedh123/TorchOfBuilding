@@ -29,6 +29,8 @@ add_library(tob_app_ui STATIC
     DpsStrip.h
     DpsStrip.cpp
     CheckColour.h
+    CaptureCopies.h
+    CaptureCopies.cpp
     Preferences.h
     Preferences.cpp
     BuildFiles.h

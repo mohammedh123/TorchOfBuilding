@@ -20,7 +20,7 @@ int g_runningScale = 100;
 
 constexpr const char* kScaleVariable = "QT_SCALE_FACTOR";
 constexpr const char* kKeys[] = {"uiScale", "start/reopenLast", "builds/folder", "builds/backups", "autosaveSeconds", "watchGameLog", "keywordHint",
-                                 "dummy", "language", "upgrades/light"};   // reset() removes them ("dummy" the whole group; "language": Lang.h)
+                                 "dummy", "language", "upgrades/light", "captureHovers"};   // reset() removes them ("dummy" the whole group; "language": Lang.h)
 
 int number(const char* key, int usual, int low, int high) {
     bool ok = false;
@@ -100,6 +100,9 @@ void setWatchGameLog(bool on) { QSettings().setValue(kKeys[5], on); }
 
 bool keywordHint() { return QSettings().value(kKeys[6], true).toBool(); }
 void setKeywordHint(bool on) { QSettings().setValue(kKeys[6], on); }
+
+bool captureHovers() { return QSettings().value("captureHovers", false).toBool(); }
+void setCaptureHovers(bool on) { QSettings().setValue("captureHovers", on); }
 
 bool lightUpgrades() { return QSettings().value("upgrades/light", true).toBool(); }
 void setLightUpgrades(bool on) { QSettings().setValue("upgrades/light", on); }

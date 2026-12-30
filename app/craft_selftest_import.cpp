@@ -1141,6 +1141,22 @@ void checkPactImport(const Selftest& self) {
               preserver["fates"].contains("8") && preserver["fates"]["8"].value("name", "") == "Kismet: Stone Bear",
           "the game log's Pact page fills the battle Pactspirits and their Fates by area and point");
 
+    // A player's report, 2026-12-30: 2 Medium and 1 Micro. The lines below are the format of the owner's log, not a player's.
+    {
+        std::string log = "+ContractInfosV2+schemeIndex [7]\n"
+                          "|               +pointDatas+1+contractPointId [111]\n"
+                          "|               |          | +tattoInfo+BaseId [350900]\n"
+                          "|               |          | |         +ExtraContractPoints+1 [CPT_MIDDLE]\n"
+                          "|               |          | |         |                   +2 [CPT_SMALL]\n"
+                          "|               |          | |         |                   +3 [CPT_MIDDLE]\n"
+                          "|               +ContractDatas+1+servantId [2330]\n"
+                          "|               |             | +areaId [1]\n";
+        std::vector<std::string> notes;
+        const nlohmann::json pacts =
+            gamelog::importPacts(log, data.itemIds, data.fates, readJson(json / "pactspirit_ids_owner.json")["servants"], notes);
+        check(pacts[0]["undetermined"].value("variant", "") == "2 Medium + 1 Micro" && pacts[0]["undetermined"]["slots"].size() == 3,
+              "an Undetermined Fate with 2 Medium and 1 Micro slots comes from the log");
+    }
     // The owner's newer page (2026-10-28 log): point 11 holds an Undetermined Fate (omniItem 350900) whose
     // ExtraContractPoints name its extra slots, and points 12-16 (tlidb's Destiny Slots) the Fates in them.
     // Dreamweaver (area 1): 2 Medium, Dual Kismets on 112 and 113. Preserver (area 3): 3 Micro, Seal

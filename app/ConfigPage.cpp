@@ -856,6 +856,7 @@ nlohmann::json applyOption(nlohmann::json build, const std::string& name, const 
         if (value) cfg[*value > 0.5 ? "flags" : "flags_off"].push_back(name);
         if (!cfg.contains("flags")) cfg["flags"] = nlohmann::json::array();
     } else {
+        if (name == "stack of deflection") listErase(cfg, "flags", "at least 3 stacks of deflection");   // its switch in older builds
         if (value) cfg["vars"][name] = *value;
         else if (cfg.contains("vars")) cfg["vars"].erase(name);
     }

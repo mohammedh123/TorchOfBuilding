@@ -75,7 +75,7 @@ nlohmann::json readJson(const std::filesystem::path& p) {
 const char* env(const char* name) {
     static std::map<std::string, QByteArray> values;
     if (!qEnvironmentVariableIsSet(name)) return nullptr;
-    return (values[name] = qgetenv(name)).constData();
+    return values.try_emplace(name, qgetenv(name)).first->second.constData();   // a second read keeps the first one's pointer good
 }
 
 void check(bool ok, const std::string& what) {

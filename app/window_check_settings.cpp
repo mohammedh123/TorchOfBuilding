@@ -3,10 +3,13 @@
 #include "window_check.h"
 
 #include "BuildFiles.h"
+#include "CaptureCopies.h"
 #include "CraftDialog.h"
 #include "DummyPage.h"
+#include "Editors.h"
 #include "Effects.h"
 #include "GameLogWatcher.h"
+#include "GearView.h"
 #include "MainWindow.h"
 #include "Preferences.h"
 #include "SettingsDialog.h"
@@ -14,6 +17,7 @@
 #include "Theme.h"
 
 #include <QAbstractButton>
+#include <QAbstractItemView>
 #include <QAction>
 #include <QApplication>
 #include <QCheckBox>
@@ -29,6 +33,9 @@
 #include <QSlider>
 #include <QSpinBox>
 #include <QToolButton>
+#include <QPushButton>
+#include <QTimer>
+#include <QToolTip>
 
 namespace {
 
@@ -75,6 +82,151 @@ void checkPlace(const Check& check) {
     prefs::placeWindow(again);
     check(!again.isMaximized() && again.geometry() == left.geometry(), "then where and as big as it was left");
     QSettings().remove("window/geometry");
+}
+
+// The main window's own picture has `dialog` as it looks now, in its place. Tried for a while: a text cursor blinks, and a
+// change is drawn a moment later.
+bool capturedAsIs(MainWindow& w, QWidget* dialog) {
+    for (int k = 0; k < 15; ++k) {
+        windowcheck::wait(40);
+        const QRect in = dialog->rect().adjusted(2, 2, -2, -2);
+        const QRect at(w.mapFromGlobal(dialog->mapToGlobal(in.topLeft())), in.size());
+        if (w.rect().contains(at) && w.grab(at).toImage().convertToFormat(QImage::Format_RGB32) ==
+                                         dialog->grab(in).toImage().convertToFormat(QImage::Format_RGB32))
+            return true;
+    }
+    return false;
+}
+
+// The app's other windows in OBS's Window Capture (the same streamer: the skill picker and the crafting window were left out).
+void checkCaptureWindows(MainWindow& w, SettingsDialog* settings, const Check& check) {
+    const QString dir = qEnvironmentVariable("TOB_SETTINGS_SHOT");
+    auto* on = settings->findChild<QCheckBox*>("settingCaptureHovers");
+    on->setChecked(false);
+    settings->show();
+    windowcheck::wait(60);
+    check(capturecopies::shown().empty(), "off, Settings is not in the window's picture");
+    on->setChecked(true);
+    check(capturedAsIs(w, settings) && settings->windowOpacity() == 1.0, "switched on, Settings itself is, and is seen as ever");
+    settings->close();
+    windowcheck::wait(30);
+    check(capturecopies::shown().empty(), "and goes as it closes");
+
+    auto* skills = w.findChild<SkillsEditor*>();
+    const auto picker = skills->skillPicker("active", 0);
+    picker->show();
+    check(capturedAsIs(w, picker.get()), QString("the skill picker is in the window's picture (drawing it took %1 ms)").arg(capturecopies::lastMs(), 0, 'f', 1));
+    if (!dir.isEmpty()) w.grab().save(QDir(dir).filePath("capture_picker.png"));
+    picker->move(picker->pos() + QPoint(30, 20));
+    check(capturedAsIs(w, picker.get()), "it moves with the window");
+    QWidget* tip = nullptr;
+    QToolTip::showText(picker->mapToGlobal(QPoint(60, 60)), "A card in the picker", picker.get());
+    windowcheck::wait(60);
+    for (QWidget* t : QApplication::topLevelWidgets())
+        if (t->inherits("QTipLabel") && t->isVisible()) tip = t;
+    check(tip && tip->windowOpacity() < 0.02 && capturecopies::shown().size() == 2 && capturedAsIs(w, picker.get()),
+          "a hover card over it is in both");
+    QToolTip::hideText();
+    windowcheck::wait(400);
+    QComboBox box(picker.get());
+    for (int i = 0; i < 8; ++i) box.addItem(QString("Choice %1").arg(i));
+    box.move(picker->width() - 120, picker->height() - 30);
+    box.show();
+    box.showPopup();
+    windowcheck::wait(80);
+    const std::vector<QWidget*> two = capturecopies::shown();
+    check(two.size() == 2 && two[0]->parentWidget() == &w && two[1]->parentWidget() == &w, "a dropdown list past its edge is drawn whole");
+    box.hidePopup();
+    picker->close();
+    windowcheck::wait(30);
+    check(capturecopies::shown().empty(), "the picker's picture goes with it");
+
+    // The crafting window, opened with the selected item's Edit button.
+    auto* gear = w.findChild<GearEditor*>();
+    ItemTile* worn = nullptr;
+    for (ItemTile* t : gear->findChildren<ItemTile*>())
+        if (!worn && t->id() > 0) worn = t;
+    bool seen = false;
+    QTimer::singleShot(150, &w, [&] {
+        auto* craft = qobject_cast<CraftDialog*>(QApplication::activeModalWidget());
+        if (!craft) return;
+        seen = capturedAsIs(w, craft);
+        if (!dir.isEmpty()) w.grab().save(QDir(dir).filePath("capture_craft.png"));
+        craft->reject();
+    });
+    QTimer::singleShot(8000, &w, [] {
+        if (QWidget* left = QApplication::activeModalWidget()) left->close();
+    });
+    if (worn) emit worn->clicked();   // selects it
+    if (auto* edit = gear->findChild<QPushButton*>("gearEditItem")) edit->click();
+    check(seen, QString("so is the crafting window (drawing it took %1 ms)").arg(capturecopies::lastMs(), 0, 'f', 1));
+    windowcheck::wait(30);
+    check(capturecopies::shown().empty() && !w.findChild<QWidget*>("captureCopy"), "nothing is left in the window");
+}
+
+// A tooltip and a dropdown list, as OBS's Window Capture sees them: the main window's own picture (a streamer's report, 2026-12-30).
+void checkCapture(MainWindow& w, SettingsDialog* dialog, const Check& check) {
+    auto* on = dialog->findChild<QCheckBox*>("settingCaptureHovers");
+    check(on && !on->isChecked(), "drawing hover cards for Window Capture is off at first");
+    if (!on) return;
+    dialog->close();
+    const QPoint at = w.mapToGlobal(QPoint(w.width() / 2, w.height() / 2));
+    QWidget* tip = nullptr;
+    auto open = [&](const QString& text) {
+        QToolTip::showText(at, text, &w);
+        windowcheck::wait(60);
+        tip = nullptr;
+        for (QWidget* t : QApplication::topLevelWidgets())
+            if (t->inherits("QTipLabel") && t->isVisible()) tip = t;
+    };
+    auto same = [&] {   // the middle of the card, inside its rounded corners
+        if (!tip) return false;
+        const QRect in = tip->rect().adjusted(8, 4, -8, -4);
+        return w.grab(QRect(w.mapFromGlobal(tip->mapToGlobal(in.topLeft())), in.size())).toImage().convertToFormat(QImage::Format_RGB32) ==
+               tip->grab(in).toImage().convertToFormat(QImage::Format_RGB32);
+    };
+    open("Hover card one");
+    check(tip && !same() && capturecopies::shown().empty(), "off, the window's picture has no hover card");
+    QToolTip::hideText();
+    windowcheck::wait(400);
+    on->setChecked(true);
+    open("Hover card two");
+    check(same() && capturecopies::shown().size() == 1, "on, the window's picture has the hover card in its place");
+    check(tip && tip->windowOpacity() < 0.02, "its own window is not seen");
+    check(QApplication::widgetAt(at) != nullptr && !capturecopies::shown().empty() &&
+              w.childAt(w.mapFromGlobal(tip->mapToGlobal(tip->rect().center()))) != capturecopies::shown().front(),
+          "the mouse goes through it");
+    open("Hover card three, a longer one that takes the place of the last");
+    check(same(), "another text in the card is drawn again");
+    if (tip) tip->move(tip->pos() + QPoint(40, 30));
+    windowcheck::wait(30);
+    check(same(), "it moves with the card");
+    const QRect area(w.mapToGlobal(QPoint(0, 0)), w.size());
+    if (tip) tip->move(area.right() - 20, area.bottom() - 5);
+    windowcheck::wait(30);
+    check(tip && area.contains(tip->geometry()) && same(),
+          "a card past the window's edge comes inside");
+    QToolTip::hideText();
+    windowcheck::wait(400);
+    check(capturecopies::shown().empty() && !w.findChild<QWidget*>("captureCopy"), "it goes with the card");
+    QComboBox box(&w);
+    for (int i = 0; i < 8; ++i) box.addItem(QString("Choice %1").arg(i));
+    box.move(w.width() / 2, w.height() / 2);
+    box.show();
+    box.showPopup();
+    windowcheck::wait(60);
+    check(capturecopies::shown().size() == 1 && capturecopies::shown().front()->window() == &w && box.view()->window()->windowOpacity() == 1.0,
+          "a dropdown's list is drawn too, and stays seen itself");
+    if (const QString dir = qEnvironmentVariable("TOB_SETTINGS_SHOT"); !dir.isEmpty()) w.grab().save(QDir(dir).filePath("capture_dropdown.png"));
+    box.hidePopup();
+    windowcheck::wait(30);
+    on->setChecked(false);
+    open("Hover card four");
+    check(capturecopies::shown().empty() && tip && tip->windowOpacity() == 1.0, "off again, none is drawn and the card is seen as ever");
+    QToolTip::hideText();
+    windowcheck::wait(400);
+    on->setChecked(true);   // for Reset to defaults below
+    dialog->show();
 }
 
 void checkNewSettings(MainWindow& w, SettingsDialog* dialog, const Check& check) {
@@ -164,6 +316,7 @@ void checkNewSettings(MainWindow& w, SettingsDialog* dialog, const Check& check)
               effects::talentPage() && defaultroll::percent() == 100 && !summary->sectionHidden("Gear") && summary->sectionHidden("Config") &&
               !summary->sectionCollapsed("Hero") && !QSettings().contains("update/skip"),
           "Reset to defaults puts every setting back");
+    check(!prefs::captureHovers() && !dialog->findChild<QCheckBox*>("settingCaptureHovers")->isChecked(), "and Window Capture's hover cards off");
     check(QSettings().value("gameLogDir").toString() == "C:/somewhere" && QSettings().value("feedback/shareBuilds").toString() == "no",
           "but keeps the game folder and the Privacy choice");
     QSettings().remove("gameLogDir");
@@ -231,6 +384,9 @@ void windowcheck::settings(Run& run) {
     slider->setValue(85);
     check(box->value() == 85 && defaultroll::percent() == 85, "the slider moves the box");
     slider->setValue(100);
+    checkCapture(w, dialog, check);
+    checkCaptureWindows(w, dialog, check);
+    dialog->show();
     checkNewSettings(w, dialog, check);
     checkBuildFiles(check);
     checkPlace(check);

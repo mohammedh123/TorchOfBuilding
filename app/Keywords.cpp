@@ -674,6 +674,9 @@ private:
             QWidget* modal = on ? QApplication::activeModalWidget() : nullptr;
             window->setTransientParent(modal ? modal->windowHandle() : nullptr);
         }
+        // Windows sends the mouse through a see-through window until it is painted after the change (measured 2026-12-30): skill,
+        // talent and Pactspirit cards let it through while held.
+        if (on && card->isVisible() && card->windowFlags().testFlag(Qt::WindowTransparentForInput)) card->repaint();
     }
 
     void closeFrom(std::size_t depth) {

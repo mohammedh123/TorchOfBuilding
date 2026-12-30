@@ -1,6 +1,7 @@
 #include "SettingsDialog.h"
 
 #include "BuildFiles.h"
+#include "CaptureCopies.h"
 #include "CraftDialog.h"
 #include "Effects.h"
 #include "Feedback.h"
@@ -223,6 +224,13 @@ void SettingsDialog::addGeneral() {
              tr("Hold Ctrl to keep a hover card open and point at or click its underlined words. The reminder under the card "
              "goes once you have done it."),
              "settingKeywordHint", prefs::keywordHint, prefs::setKeywordHint);
+    addCheck(pane, tr("Show hover cards and windows in OBS's Window Capture"),
+             tr("For streaming and recording. Window Capture records only the main window and leaves out hover cards, dropdown lists "
+             "and other windows, such as the crafting and picker windows; with this on they are drawn inside the main window too."),
+             "settingCaptureHovers", prefs::captureHovers, [](bool on) {
+                 prefs::setCaptureHovers(on);
+                 capturecopies::apply();
+             });
 
     addHeading(pane, tr("Updates and links"));
     addCheck(pane, tr("Check for updates on start"), tr("Once a day, look for a new version on GitHub when TorchOfBuilding starts."),
@@ -502,6 +510,7 @@ void SettingsDialog::resetToDefaults() {
     linkhandler::setRegistrationWanted(true);
     const prefs::Dummy before = prefs::dummy();
     prefs::reset();
+    capturecopies::apply();
     window_.dummyChanged(before);
     window_.autosaveChanged();
     window_.watchChanged();

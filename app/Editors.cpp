@@ -2373,6 +2373,7 @@ GearEditor::GearEditor(const CraftData& data, QWidget* parent) : QWidget(parent)
     layout->addLayout(right, 1);
 
     connect(add, &QPushButton::clicked, this, &GearEditor::newItem);
+    editButton_->setObjectName("gearEditItem");
     connect(editButton_, &QPushButton::clicked, this, &GearEditor::editItem);
     connect(duplicateButton_, &QPushButton::clicked, this, &GearEditor::duplicateItem);
     connect(deleteButton_, &QPushButton::clicked, this, &GearEditor::deleteItem);

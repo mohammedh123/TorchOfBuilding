@@ -21,6 +21,11 @@ void LoadContext::readConfig() {
     for (const auto& f : arr(cfg, "flags")) b.config.flags[f.get<std::string>()] = true;
     const nlohmann::json& vars = obj(cfg, "vars");
     for (auto it = vars.begin(); it != vars.end(); ++it) b.config.vars[it.key()] = it.value().get<double>();
+    // Hanging Bird's own switch until 2026-12-30, now the count of stacks: a build saved with it on has 3.
+    if (const auto old = b.config.flags.find("at least 3 stacks of deflection"); old != b.config.flags.end()) {
+        b.config.flags.erase(old);
+        b.config.vars.try_emplace("stack of deflection", 3.0);
+    }
 }
 
 void LoadContext::enemyConfig() {

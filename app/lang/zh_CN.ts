@@ -603,10 +603,6 @@
         <translation type="unfinished">硬化屏障生效中</translation>
     </message>
     <message>
-        <source>At least 3 stacks of Deflection</source>
-        <translation type="unfinished">至少 3 层偏斜</translation>
-    </message>
-    <message>
         <source>Unique Kismets installed</source>
         <translation type="unfinished">已安装的不同名天命数</translation>
     </message>
@@ -7607,10 +7603,6 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <translation type="unfinished">法术纠缠每 %1 整帧（1/30 秒）施放一次：%3 施法速度下每秒施放 %2 次</translation>
     </message>
     <message>
-        <source>Spell Tangles cast every %1 whole frames (1/30 s): %2 casts a second at %3 Cast Speed; next breakpoint %4</source>
-        <translation type="unfinished">法术纠缠每 %1 整帧（1/30 秒）施放一次：%3 施法速度下每秒施放 %2 次；下一档位 %4</translation>
-    </message>
-    <message>
         <source>Cooldown %1 s (%2 s after Cooldown Recovery Speed): %3 casts a second, %4 more at the start of a Cold Start</source>
         <translation type="unfinished">冷却 %1 秒（计入冷却回复速度后 %2 秒）：每秒施放 %3 次，冷启动开始时另有 %4 次</translation>
     </message>
@@ -8029,6 +8021,26 @@ The App Prediction line stays the app&apos;s DPS.</source>
     <message>
         <source>Jumps and Splits: %1 explosions a cast hit the dummy</source>
         <translation type="unfinished">弹跳与分裂：每次施放有 %1 次爆炸命中假人</translation>
+    </message>
+    <message>
+        <source>The Sheet and Calcs show this part</source>
+        <translation type="unfinished">面板和计算显示的是这一阶段</translation>
+    </message>
+    <message>
+        <source>Calcs show the skill at %1 Heat Up stacks, as it is most of the time</source>
+        <translation type="unfinished">计算显示的是 %1 层升温时的技能，这是大部分时间的状态</translation>
+    </message>
+    <message>
+        <source>Spell Tangles cast every %1 whole frames (1/30 s): %2 casts a second at %3 Cast Speed; next breakpoint %4 (%5 more Cast Speed)</source>
+        <translation type="unfinished">法术纠缠每 %1 整帧（1/30 秒）施放一次：%3 施法速度下每秒施放 %2 次；下一档位 %4（还需 %5 施法速度）</translation>
+    </message>
+    <message>
+        <source>Heat Up from your shots: %1 stacks, %2 of the time in Burning Red</source>
+        <translation type="unfinished">来自你的射击的升温：%1 层，%2 的时间处于红温</translation>
+    </message>
+    <message>
+        <source>Heat Up from your shots: %1 stacks, %2 of the time Blank Firing</source>
+        <translation type="unfinished">来自你的射击的升温：%1 层，%2 的时间处于空弹射击</translation>
     </message>
 </context>
 <context>
@@ -9218,8 +9230,12 @@ Ingredients</source>
         <translation type="unfinished">请在技能页的主动栏位 %1 放入灵药技能。</translation>
     </message>
     <message>
-        <source>Not counted in DPS yet: the app reads only the Basic Scent Bottle&apos;s Ingredients.</source>
-        <translation type="unfinished">尚未计入 DPS：应用目前只读取基础药香瓶的药材。</translation>
+        <source>%1 is not an Elixir Skill, so Ingredients do nothing here. Put an Elixir Skill in active slot %2 on the Skills tab.</source>
+        <translation type="unfinished">%1 不是灵药技能，药材在此不生效。请在技能页的主动栏位 %2 放入灵药技能。</translation>
+    </message>
+    <message>
+        <source>The base trait is switched off, so Ingredients do nothing. Click it on the Hero Trait page to switch it back on.</source>
+        <translation type="unfinished">基础特性已关闭，药材不生效。请在英雄特性页点击该特性以重新开启。</translation>
     </message>
 </context>
 <context>
@@ -12069,6 +12085,10 @@ Follow my game fills it in as you enter one.</source>
         <source>Major node (deactivated)</source>
         <translation type="unfinished">主节点（未激活）</translation>
     </message>
+    <message>
+        <source>2 Medium + 1 Micro</source>
+        <translation type="unfinished">2 中型 + 1 小型</translation>
+    </message>
 </context>
 <context>
     <name>PositionBox</name>
@@ -12735,6 +12755,14 @@ This also shows the Summary&apos;s sections as at first and offers a skipped upd
     <message>
         <source>Show backups...</source>
         <translation type="unfinished">显示备份...</translation>
+    </message>
+    <message>
+        <source>Show hover cards and windows in OBS&apos;s Window Capture</source>
+        <translation type="unfinished">在 OBS 的窗口捕获中显示悬停卡片和窗口</translation>
+    </message>
+    <message>
+        <source>For streaming and recording. Window Capture records only the main window and leaves out hover cards, dropdown lists and other windows, such as the crafting and picker windows; with this on they are drawn inside the main window too.</source>
+        <translation type="unfinished">用于直播和录制。窗口捕获只录制主窗口，不包含悬停卡片、下拉列表和其他窗口（例如打造和选择窗口）；开启后，它们也会绘制在主窗口内。</translation>
     </message>
 </context>
 <context>

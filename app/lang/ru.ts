@@ -603,10 +603,6 @@
         <translation type="unfinished">Действует Укрепленный барьер</translation>
     </message>
     <message>
-        <source>At least 3 stacks of Deflection</source>
-        <translation type="unfinished">Не менее 3 слоев Отклонения</translation>
-    </message>
-    <message>
         <source>Unique Kismets installed</source>
         <translation type="unfinished">Установлено разных судеб</translation>
     </message>
@@ -7607,10 +7603,6 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <translation type="unfinished">Сплетения применяют навык каждые %1 целых кадров (1/30 с): %2 применений в секунду при скорости применения %3</translation>
     </message>
     <message>
-        <source>Spell Tangles cast every %1 whole frames (1/30 s): %2 casts a second at %3 Cast Speed; next breakpoint %4</source>
-        <translation type="unfinished">Сплетения применяют навык каждые %1 целых кадров (1/30 с): %2 применений в секунду при скорости применения %3; следующий порог %4</translation>
-    </message>
-    <message>
         <source>Cooldown %1 s (%2 s after Cooldown Recovery Speed): %3 casts a second, %4 more at the start of a Cold Start</source>
         <translation type="unfinished">Перезарядка %1 с (%2 с с учетом скорости перезарядки): %3 применений в секунду, еще %4 в начале боя «с нуля»</translation>
     </message>
@@ -8029,6 +8021,26 @@ The App Prediction line stays the app&apos;s DPS.</source>
     <message>
         <source>Jumps and Splits: %1 explosions a cast hit the dummy</source>
         <translation type="unfinished">Отскоки и разделения: взрывов по манекену за применение: %1</translation>
+    </message>
+    <message>
+        <source>The Sheet and Calcs show this part</source>
+        <translation type="unfinished">Вкладки «Параметры» и «Расчет» показывают эту часть</translation>
+    </message>
+    <message>
+        <source>Calcs show the skill at %1 Heat Up stacks, as it is most of the time</source>
+        <translation type="unfinished">Вкладка «Расчет» показывает навык при %1 слоях Разогрева: так он работает большую часть времени</translation>
+    </message>
+    <message>
+        <source>Spell Tangles cast every %1 whole frames (1/30 s): %2 casts a second at %3 Cast Speed; next breakpoint %4 (%5 more Cast Speed)</source>
+        <translation type="unfinished">Сплетения применяют навык каждые %1 целых кадров (1/30 с): %2 применений в секунду при скорости применения %3; следующий порог %4 (нужно ещё %5 скорости применения)</translation>
+    </message>
+    <message>
+        <source>Heat Up from your shots: %1 stacks, %2 of the time in Burning Red</source>
+        <translation type="unfinished">Разогрев от ваших выстрелов: слоёв %1, %2 времени в Красном калении</translation>
+    </message>
+    <message>
+        <source>Heat Up from your shots: %1 stacks, %2 of the time Blank Firing</source>
+        <translation type="unfinished">Разогрев от ваших выстрелов: слоёв %1, %2 времени — холостая стрельба</translation>
     </message>
 </context>
 <context>
@@ -9218,8 +9230,12 @@ Ingredients</source>
         <translation type="unfinished">Поместите навык зелья в активный слот %1 на вкладке «Навыки».</translation>
     </message>
     <message>
-        <source>Not counted in DPS yet: the app reads only the Basic Scent Bottle&apos;s Ingredients.</source>
-        <translation type="unfinished">Пока не учитывается в DPS: приложение читает только материалы Бутыля базового аромата.</translation>
+        <source>%1 is not an Elixir Skill, so Ingredients do nothing here. Put an Elixir Skill in active slot %2 on the Skills tab.</source>
+        <translation type="unfinished">%1 — не навык зелья, поэтому материалы здесь не действуют. Поместите навык зелья в активный слот %2 на вкладке «Навыки».</translation>
+    </message>
+    <message>
+        <source>The base trait is switched off, so Ingredients do nothing. Click it on the Hero Trait page to switch it back on.</source>
+        <translation type="unfinished">Базовая черта отключена, поэтому материалы не действуют. Нажмите на неё на странице «Характеристики героя», чтобы снова включить.</translation>
     </message>
 </context>
 <context>
@@ -12069,6 +12085,10 @@ Follow my game fills it in as you enter one.</source>
         <source>Major node (deactivated)</source>
         <translation type="unfinished">Большой узел (отключен)</translation>
     </message>
+    <message>
+        <source>2 Medium + 1 Micro</source>
+        <translation type="unfinished">2 средние + 1 малая</translation>
+    </message>
 </context>
 <context>
     <name>PositionBox</name>
@@ -12735,6 +12755,14 @@ This also shows the Summary&apos;s sections as at first and offers a skipped upd
     <message>
         <source>Show backups...</source>
         <translation type="unfinished">Показать резервные копии...</translation>
+    </message>
+    <message>
+        <source>Show hover cards and windows in OBS&apos;s Window Capture</source>
+        <translation type="unfinished">Показывать карточки подсказок и окна при захвате окна в OBS</translation>
+    </message>
+    <message>
+        <source>For streaming and recording. Window Capture records only the main window and leaves out hover cards, dropdown lists and other windows, such as the crafting and picker windows; with this on they are drawn inside the main window too.</source>
+        <translation type="unfinished">Для стримов и записи. Захват окна записывает только главное окно и не видит карточки подсказок, выпадающие списки и другие окна, например окна крафта и выбора. С этой настройкой они рисуются и внутри главного окна.</translation>
     </message>
 </context>
 <context>

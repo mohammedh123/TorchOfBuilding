@@ -1601,10 +1601,14 @@ static void addCoverageRules6(std::vector<Rule>& r) {
                          out.push_back(std::move(mod));
                          return true;
                      }});
-    r.push_back(Rule{re(R"(^when having at least 3 stacks of deflection, damage gains lucky$)"),
-                     [](const std::smatch&, std::vector<Mod>& out, std::string&) {
+    // Hanging Bird goes by the Config's "Stacks of Deflection" (owner, 2026-12-30: a switch of its own before).
+    r.push_back(Rule{re(R"(^when having at least ([\d.]+) stacks of deflection, damage gains lucky$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
                          Mod mod = make("LuckyDamage", ModType::Flag, 1.0);
-                         mod.conditions.push_back({"at least 3 stacks of deflection"});
+                         Condition c;
+                         c.var = "stack of deflection";
+                         c.atLeast = std::stod(m[1].str());
+                         mod.conditions.push_back(std::move(c));
                          out.push_back(std::move(mod));
                          return true;
                      }});

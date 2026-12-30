@@ -1,6 +1,71 @@
 TorchOfBuilding - patch notes
 =============================
 
+0.13.11-alpha
+-------------
+Streaming
+- OBS's Window Capture can show the app's other windows too: the skill picker, the crafting window, Settings and the
+  rest. The switch is in Settings > General, "Show hover cards and windows in OBS's Window Capture", off by default. If
+  you turned it on in 0.13.10, it stays on and now covers both.
+
+Hero
+- The Scent Bottle says why its Ingredients do nothing, and what to do: the skill in its slot is not an Elixir, or the
+  base trait is switched off.
+
+Sheet and Calcs
+- Heat Up skills show the bonuses they have most of the time, usually at max stacks. They always showed the start of the
+  cycle, such as +0% Cast Speed on Eternal Flames. DPS does not change.
+- Spell Tangle: Calcs says how much more Cast Speed the next faster step needs.
+
+0.13.10-alpha
+-------------
+Streaming
+- Hover cards, tooltips and dropdown lists can show in OBS's Window Capture. Turn on "Show hover cards in OBS's Window
+  Capture" in Settings > General; it is off by default.
+
+Pactspirits
+- The Undetermined Fate with 2 Medium and 1 Micro slots is there, and Import from game reads it.
+
+Skills
+- Frost Spike: Projectile Quantity from talents, gear and supports gives its +8% additional damage each, measured on the
+  dummy. Builds with any read higher.
+- Infiltration counts once for each type. Rosa's Mercury Baptism and a talent or gear line of the same type gave the enemy
+  +13% twice, so those builds read lower.
+
+Config
+- Enemy is Numbed, Enemy is Wilted, Enemy has Trauma and the Numbed stacks show what your build puts on the enemy. They read Off
+  and 0 before; DPS already counted them.
+- Hanging Bird's Lucky Damage follows Stacks of Deflection. Its own switch is gone; a build saved with it on counts as 3
+  stacks.
+
+Fixes
+- Opening a build link while the build has unsaved changes could crash the app.
+- With Ctrl held, keywords on skill, talent and Pactspirit cards can be pointed at again.
+
+0.13.9-alpha
+------------
+Skills
+- Spirit Magi and Synthetic Troops are offered only the supports that work on the summon or its Minions' skills. The list
+  had about 170, Deepened Curse among them. For Summon Thunder Magus it is now the game's own list of 79.
+- Radical Order, Dark Gate, Machine Army and other skills with the Summon tag but no Minions of their own are offered only
+  the supports they can take.
+- Activation Mediums are no longer offered on Passive Skills.
+- If your build already has one of these supports, it stays and still counts, so check your summons' supports.
+
+Config
+- Show all configurations lists every option. It left out those your build does not use; they are now marked "Not used by
+  this build".
+- Enemy is Frostbitten and Enemy is Frozen have rows of their own. The switches for Numbed, Wilted and Trauma put the
+  ailment on the enemy.
+
+Minions
+- High Voltage on a Spirit Magus Numbs the enemy for your other skills too, as do its other ailments and debuffs. Builds
+  with such a Magus can read higher.
+
+Sheet
+- Area tab: Berserking Blade, every Terra, Flame Jet's Fire Bomb and Barrier Burst are drawn.
+- Fallen Star: Gravity's +50% Skill Area and Frost Terra: Cohesion's -20% a stack count.
+
 0.13.8-alpha
 ------------
 Skills

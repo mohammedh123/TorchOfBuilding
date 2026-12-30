@@ -272,6 +272,14 @@ TEST_CASE("Divineshot: Heat Up, Blank Firing, Ceasefire and Burning Red (owner, 
     CHECK(fire(with(incinerated, {"At Max Heat Up Stacks, enter Burning Red instead of Overheated", "Reload immediately when Burning Red ends",
                                   "Extends the duration of Burning Red by 5 s and restores 3% Max Life and Energy Shield when defeating an Elite"}))
               .hitDps == Approx(plain.hitDps * (3.5 / rate * 1.5 + 2.5 / rate * 1.5 * top + 10.0 * red) / cycle));
+    // The Sheet shows the part of the cycle the skill is in most, Burning Red: Eternal Flames' +0.4% x 2.5 x 6 stacks, not the
+    // +0% of the start (issue 68).
+    const SkillDpsResult shown = fire(with(incinerated, {"At Max Heat Up Stacks, enter Burning Red instead of Overheated",
+                                                         "Reload immediately when Burning Red ends",
+                                                         "Heat Up gains an additional effect: For every stack of Heat Up, 0.4% additional Attack and Cast Speed"}));
+    const auto speed = std::ranges::find(shown.sheet, std::string("Attack Speed Additional Bonus"), &SheetStat::name);
+    REQUIRE(speed != shown.sheet.end());
+    CHECK(speed->value == "6%");
     // Self-Imposed Shackles: +30% additional Heat Up Effect while Config "stopped movement recently" is ticked.
     nlohmann::json still = attackBuild(false, false);
     still["skills"]["main"] = "Test Arrows";
@@ -285,6 +293,43 @@ TEST_CASE("Divineshot: Heat Up, Blank Firing, Ceasefire and Burning Red (owner, 
     CHECK(calculateMainSkillDps(loadBuild(attackData(), still)).hitDps == Approx(plain.hitDps * (1.0 + 0.045 * 1.3 * 6)));
     // Without Incinerated Glory there is no Heat Up: the plain magazine cycle.
     CHECK(fire(zealot).hitDps == Approx(plain.hitDps * 1.5 * 6.0 / (6.0 + rate * 0.8)));
+}
+
+TEST_CASE("Divineshot: your other skills take Heat Up's speed from the shots (a player's report, 2026-12-30)") {
+    // Full DPS with a Projectile main skill and an attack that fires no ammo: {main, other}.
+    auto both = [](std::vector<const char*> lines, const char* main = "Test Arrows") {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = main;
+        build["skills"]["active"][0]["name"] = main;
+        build["skills"]["active"].push_back({{"name", "Test Thrusts"}, {"supports", nlohmann::json::array()}, {"full_dps", true}});
+        nlohmann::json ring = {{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", nlohmann::json::array()}};
+        for (const char* l : lines) ring["lines"].push_back(l);
+        build["items"].push_back(ring);
+        return calculateFullDps(attackData(), build);
+    };
+    std::vector<const char*> lines = {"Projectile Skills consume ammo", "+6 initial Magazine Capacity", "Base reloading time is 0.8 s",
+                                      "Allows Blank Firing", "While having ammo, for every ammo consumed, gains 1 stack of Heat Up",
+                                      "Heat Up: For every stack of Heat Up, +3% additional Projectile Skill Damage and 0.1 Projectile Max Deviation Angle",
+                                      "Starts with max stacks of Heat Up but does not reload ammo at the beginning",
+                                      "While active, Overheated can last without forcing reload"};
+    const FullDpsResult without = both(lines);
+    const char* flames = "Heat Up gains an additional effect: For every stack of Heat Up, 0.4% additional Attack and Cast Speed";
+    lines.push_back(flames);
+    const FullDpsResult with = both(lines);
+    REQUIRE(with.parts.size() == 2);
+    // Ceasefire: 6 stacks all the time. The Projectile damage a stack is not the attack's.
+    CHECK(with.parts[1].result.castsPerSecond == Approx(without.parts[1].result.castsPerSecond * 1.024));
+    CHECK(with.parts[1].result.hitDps == Approx(without.parts[1].result.hitDps * 1.024));
+    CHECK(with.parts[0].result.castsPerSecond == Approx(without.parts[0].result.castsPerSecond * 1.024));
+    // Burning Red: 6 stacks at +100% effect for its 10 s, none as they build up (3.5 shots of 6) and in the reload.
+    std::vector<const char*> red(lines.begin(), lines.begin() + 6);
+    red.insert(red.end(), {"Forced to reload once Overheated has been active for 10 s", "At Max Heat Up Stacks, enter Burning Red instead of Overheated", flames});
+    const FullDpsResult burning = both(red);
+    const double rate = 1.8, full = rate * 1.024, cycle = 3.5 / rate + 2.5 / full + 10.0 + 0.8;
+    CHECK(burning.parts[1].result.castsPerSecond ==
+          Approx(without.parts[1].result.castsPerSecond * (1.0 + (2.5 / full * 0.024 + 10.0 * 0.048) / cycle)));
+    // No shots, no Heat Up.
+    CHECK(both(lines, "Test Strike").parts[1].result.castsPerSecond == Approx(without.parts[1].result.castsPerSecond));
 }
 
 TEST_CASE("Vendetta's Sting: Vendetta triggers the main skill, Incisive (owner, 2026-11-08)") {
@@ -1772,6 +1817,15 @@ TEST_CASE("Rosa's Realm of Mercury: uptime from the Pts cycle or Config, and Mer
     const double coldWithout = skillWith("Test Strike", {cold, "Gains Mystic Mercury", realm, baptism}, fullRealm).dps;
     const SkillDpsResult coldWith = skillWith("Test Strike", {cold, "Gains Mystic Mercury", realm, baptism, infiltration}, fullRealm);
     CHECK(coldWith.dps == Approx(coldWithout * 1.13));
+    // A talent's Cold Infiltration is the same debuff, so with both it counts once (owner, 2026-12-30; GitHub issue 66), and
+    // it covers the time the trait's own is off.
+    const char* talent = "Inflicts Cold Infiltration when dealing damage";
+    CHECK(skillWith("Test Strike", {cold, "Gains Mystic Mercury", realm, baptism, infiltration, talent}, fullRealm).dps ==
+          Approx(coldWith.dps));
+    const nlohmann::json someRealm = {{"realm of mercury uptime", 10.0}};
+    const double some = skillWith("Test Strike", {cold, "Gains Mystic Mercury", realm, baptism, infiltration, talent}, someRealm).dps;
+    CHECK(some == Approx(skillWith("Test Strike", {cold, "Gains Mystic Mercury", realm, baptism, talent}, someRealm).dps));
+    CHECK(some == Approx(skillWith("Test Strike", {cold, "Gains Mystic Mercury", realm, baptism}, someRealm).dps * 1.13));
     // Unconverted Physical deals no Elemental damage: Lightning Infiltration, which its hits do not take.
     CHECK(skillWith("Test Strike", {"Gains Mystic Mercury", realm, baptism, infiltration}, fullRealm).dps ==
           Approx(skillWith("Test Strike", {"Gains Mystic Mercury", realm, baptism}, fullRealm).dps));

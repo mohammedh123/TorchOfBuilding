@@ -29,6 +29,29 @@
 
 namespace {
 
+// The Scent Bottle page says what keeps its Ingredients from working: a skill that is no Elixir in the bottle's slot, or
+// the base trait switched off (issue 67: a player had both). Each note goes once its cause is gone.
+void scentWarnings(HeroEditor& page, nlohmann::json& sage, const std::function<void(QWidget*, const char*)>& shot) {
+    const auto says = [&](const QString& part) {
+        page.showScentPage(true);
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);   // the page before this one
+        for (const QLabel* l : page.scentPage()->findChildren<QLabel*>())
+            if (l->text().contains(part)) return true;
+        return false;
+    };
+    const QString noElixir = "is not an Elixir Skill", off = "The base trait is switched off";
+    check(!says(noElixir) && !says(off), "a Scent Bottle with an Elixir and the trait on has no warning");
+    nlohmann::json& active = sage["skills"]["active"];
+    std::swap(active[1]["name"], active[3]["name"]);
+    check(says(noElixir) && !says(off), "a Module in the Scent Bottle's slot: Ingredients do nothing, and the page says so");
+    std::swap(active[1]["name"], active[3]["name"]);
+    page.toggleBaseTrait();
+    check(says(off) && !says(noElixir), "the base trait switched off: the Scent Bottle page says so");
+    shot(&page, "hero_scent_off.png");
+    page.toggleBaseTrait();
+    check(!says(noElixir) && !says(off), "and both warnings go again");
+}
+
 // A Hero Memory's scaled values: a reduced slot's rounding, and Memory Revival's base affix boost.
 void checkMemoryScaling() {
     // Reduced values round to whole numbers (owner's Memory of Progress at -60%).
@@ -689,6 +712,7 @@ void checkHeroPage(const Selftest& self) {
     check(QString::fromStdString(mia2["skills"]["active"][1]["ingredients"][0].get<std::string>()) == firstOption &&
               page.scentPage()->findChild<QPushButton*>("ingredient_basic_0") != nullptr,
           "an Ingredient picked from a slot's menu is saved and the page rebuilt");
+    scentWarnings(page, mia2, shot);
     page.showScentPage(false);
 
     // Change Hero: every trait tree; Bing's Creative Genius has two trait groups per column.

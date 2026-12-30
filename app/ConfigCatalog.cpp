@@ -78,7 +78,6 @@ const Row kRows[] = {
     {"barrier is active", QT_TRANSLATE_NOOP("ConfigPage", "Barrier active"), G::Combat, K::Flag},
     {"hardened barrier is active", QT_TRANSLATE_NOOP("ConfigPage", "Hardened Barrier active"), G::Combat, K::Flag},
     {"having deflection", QT_TRANSLATE_NOOP("ConfigPage", "Having Deflection"), G::Combat, K::Flag},
-    {"at least 3 stacks of deflection", QT_TRANSLATE_NOOP("ConfigPage", "At least 3 stacks of Deflection"), G::Combat, K::Flag},
     {"unique kismets installed", QT_TRANSLATE_NOOP("ConfigPage", "Unique Kismets installed"), G::Combat, K::Count, true},
     {"attack aggression", QT_TRANSLATE_NOOP("ConfigPage", "Attack Aggression"), G::Combat, K::Flag},
     {"has minions", QT_TRANSLATE_NOOP("ConfigPage", "You have Minions"), G::Combat, K::Flag},
