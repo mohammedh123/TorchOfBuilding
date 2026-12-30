@@ -603,10 +603,6 @@
         <translation type="unfinished">硬化屏障生效中</translation>
     </message>
     <message>
-        <source>At least 3 stacks of Deflection</source>
-        <translation type="unfinished">至少 3 层偏斜</translation>
-    </message>
-    <message>
         <source>Unique Kismets installed</source>
         <translation type="unfinished">已安装的不同名天命数</translation>
     </message>

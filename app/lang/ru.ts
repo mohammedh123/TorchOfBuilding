@@ -603,10 +603,6 @@
         <translation type="unfinished">Действует Укрепленный барьер</translation>
     </message>
     <message>
-        <source>At least 3 stacks of Deflection</source>
-        <translation type="unfinished">Не менее 3 слоев Отклонения</translation>
-    </message>
-    <message>
         <source>Unique Kismets installed</source>
         <translation type="unfinished">Установлено разных судеб</translation>
     </message>

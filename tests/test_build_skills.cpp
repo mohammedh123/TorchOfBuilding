@@ -4383,7 +4383,7 @@ TEST_CASE("A Cane's chance to trigger the Main Spell Skill once more: plain cast
     CHECK(run("Ice Shot", {line}).dps == Approx(run("Ice Shot", {}).dps));   // an Attack
 }
 
-TEST_CASE("Great Library counts each installed Kismet once; Hanging Bird's Lucky Damage is a Config switch") {
+TEST_CASE("Great Library counts each installed Kismet once; Hanging Bird's Lucky Damage needs 3 stacks of Deflection") {
     const char* line = "Additionally increases damage by 2% (stacks) for every unique Kismet installed";
     auto run = [&](std::vector<const char*> names, bool with, const nlohmann::json& config = nlohmann::json::object(), const char* extra = nullptr) {
         nlohmann::json build = attackBuild(false, false);
@@ -4403,11 +4403,19 @@ TEST_CASE("Great Library counts each installed Kismet once; Hanging Bird's Lucky
     CHECK(run(page, true) / run(page, false) == Approx(1.06));   // three names, added up
     const char* lucky = "When having at least 3 stacks of Deflection, Damage gains Lucky";
     CHECK(run({}, false, nlohmann::json::object(), lucky) == Approx(run({}, false)));
-    CHECK(run({}, false, {{"flags", nlohmann::json::array({"at least 3 stacks of deflection"})}}, lucky) ==
-          Approx(run({}, false, nlohmann::json::object(), "Lucky Damage")));
+    const double always = run({}, false, nlohmann::json::object(), "Lucky Damage");
+    auto stacks = [](double n) { return nlohmann::json{{"vars", {{"stack of deflection", n}}}}; };
+    CHECK(run({}, false, stacks(2), lucky) == Approx(run({}, false)));
+    CHECK(run({}, false, stacks(3), lucky) == Approx(always));
+    CHECK(run({}, false, stacks(4), lucky) == Approx(always));
+    // The switch it had before (2026-12-23 to 12-30), in a saved build: 3 stacks, unless the build sets a count.
+    nlohmann::json old = {{"flags", nlohmann::json::array({"at least 3 stacks of deflection"})}};
+    CHECK(run({}, false, old, lucky) == Approx(always));
+    old["vars"] = {{"stack of deflection", 0}};
+    CHECK(run({}, false, old, lucky) == Approx(run({}, false)));
 }
 
-TEST_CASE("Hanging Bird: a pair on the Pact page gives Lucky Damage with the Config's Deflection switch on") {
+TEST_CASE("Hanging Bird: a pair on the Pact page gives Lucky Damage at 3 stacks of Deflection") {
     auto run = [&](int copies, bool deflection, bool inUndetermined = false) {
         nlohmann::json build = attackBuild(false, false);
         build["skills"]["main"] = "Fire Burst";
@@ -4421,7 +4429,7 @@ TEST_CASE("Hanging Bird: a pair on the Pact page gives Lucky Damage with the Con
             if (inUndetermined) pact["undetermined"]["slots"][static_cast<std::size_t>(i)] = bird;
             else pact["fates"][std::to_string(6 + i)] = bird;
         build["pactspirits"] = nlohmann::json::array({pact});
-        if (deflection) build["config"]["flags"] = nlohmann::json::array({"at least 3 stacks of deflection"});
+        if (deflection) build["config"]["vars"]["stack of deflection"] = 3;
         return calculateMainSkillDps(loadBuild(gameData(), build)).dps;
     };
     const double none = run(0, true);
