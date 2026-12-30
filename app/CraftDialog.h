@@ -7,6 +7,7 @@
 #include <memory>
 #include <string>
 #include <utility>
+#include <set>
 #include <vector>
 
 #include <nlohmann/json.hpp>
@@ -134,7 +135,9 @@ class CraftDialog : public QDialog {
     Q_OBJECT
 
 public:
-    CraftDialog(const CraftData& data, const QString& slot, nlohmann::json item, QWidget* parent = nullptr);
+    // cardOnly: never shown, only read for the item's hover card (cardRows, gearTypeName, requiredLevel), so its boards are
+    // not drawn: they were most of the wait before a gear hover (2026-12-30).
+    CraftDialog(const CraftData& data, const QString& slot, nlohmann::json item, QWidget* parent = nullptr, bool cardOnly = false);
     nlohmann::json item() const;
     // One {section, at} per line of item()'s "lines": implicit, legendary, choice, mutation, aember (a legendary's);
     // base (the base type's own lines), base_affix, prefix, suffix, graft (Vorax); blending, tower. `at` is the entry's
@@ -260,6 +263,8 @@ private:
     QString slot_;
     nlohmann::json item_;
     bool loading_ = false;
+    const bool cardOnly_;
+    std::set<long long> cardFamilies_;   // cardOnly_: the affixes the item has, the only ones its lists hold
 
     QComboBox* kind_;
     QComboBox* type_;
@@ -426,5 +431,6 @@ private:
     QString choiceText(const ChoiceRow& c, int option) const;
     CraftUndo* undo_ = nullptr;
     void addButtons(QVBoxLayout* outer);   // Undo, Redo, OK, Cancel
+    void readItem();
     void openFirstSlot();
 };

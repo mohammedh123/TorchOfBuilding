@@ -6,6 +6,7 @@
 #include "GearView.h"
 
 #include <QStringList>
+#include <QThreadPool>
 #include <QWidget>
 
 #include "SkillCard.h"
@@ -15,7 +16,11 @@
 
 #include <nlohmann/json.hpp>
 
+#include <atomic>
 #include <functional>
+#include <optional>
+#include <set>
+#include <utility>
 #include <vector>
 
 // A Divinity Canvas support's (Noble, Magnificent) lines for a tier: the card's fixed lines, then the tier's rolled
@@ -35,6 +40,7 @@ class QFormLayout;
 class HexButton;
 class SkillBoard;
 class QCheckBox;
+class QTimer;
 class QGroupBox;
 class QSpinBox;
 class QLabel;
@@ -302,6 +308,7 @@ class GearEditor : public QWidget {
 
 public:
     GearEditor(const CraftData& data, QWidget* parent = nullptr);
+    ~GearEditor() override;
     const CraftData& craftData() const { return data_; }
     // keepView (Undo/Redo): the selection stays where it is when it still exists.
     void setBuild(nlohmann::json* build, bool keepView = false);
@@ -353,7 +360,22 @@ signals:
     void changed();
     void importFromGame();   // "Import from game...": the main window shows the price-checked items
 
+protected:
+    void showEvent(QShowEvent* e) override;
+
 private:
+    // An item's DPS rows before they are worked out: each row's text, with kChange where its change goes, and the build
+    // that gives it.
+    struct DpsNote {
+        static constexpr QChar kChange{0xE000};
+        QString title;
+        std::vector<std::pair<QString, nlohmann::json>> rows;
+        QString text(const QStringList& changes) const;
+    };
+    DpsNote dpsNote(long long id) const;
+    QString hoverDps(long long id);
+    void startDps(long long id, const DpsNote& note);
+    void readAhead();
     // A copy of the build with `id` worn in `slot` (0 = slot emptied), its worn items rewritten for the engine.
     nlohmann::json withWorn(const QString& slot, long long id) const;
     const nlohmann::json* findItem(long long id) const;
@@ -418,6 +440,15 @@ private:
     std::function<double(const nlohmann::json&)> dpsOf_;
     // Cards of crafted items by their saved form: reading one goes through the crafter, so it is done once.
     mutable std::map<std::string, ItemCard> cards_;
+    QTimer* readTimer_;   // readAhead
+    // The hovers' DPS: worked out for *dpsBuild_, known by item id; dpsRun_ counts the builds.
+    QThreadPool dpsPool_;
+    std::shared_ptr<const nlohmann::json> dpsBuild_;
+    std::optional<double> dpsBase_;
+    std::map<long long, QString> dpsKnown_;
+    std::set<std::pair<int, long long>> dpsRunning_;
+    std::shared_ptr<std::atomic<long long>> dpsWanted_ = std::make_shared<std::atomic<long long>>(0);   // the item hovered last
+    int dpsRun_ = 0;
     // While previewDps builds a copy, findItem sees this item (the one in the Crafter) as inventory item craftedId_.
     mutable const nlohmann::json* crafted_ = nullptr;
     mutable long long craftedId_ = 0;

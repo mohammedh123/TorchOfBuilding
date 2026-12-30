@@ -709,6 +709,8 @@ void ItemCardPopup::showCard(const ItemCard& card, const QRect& tileGlobal) {
     // Rebuilt for each item (the rows differ in number and kind), in a new inner widget so nothing of the last card
     // is left showing.
     delete content_;
+    notes_ = nullptr;
+    tile_ = tileGlobal;
     content_ = new QWidget;
     content_->setAttribute(Qt::WA_TranslucentBackground);
     layout()->addWidget(content_);
@@ -826,15 +828,28 @@ void ItemCardPopup::showCard(const ItemCard& card, const QRect& tileGlobal) {
     }
     if (!card.notes.isEmpty()) {
         v->addWidget(rule());
-        auto* notes = new QLabel(card.notes.join("<br>"));
-        notes->setWordWrap(true);
-        notes->setTextFormat(Qt::RichText);
-        notes->setStyleSheet("color: #d8d2c8;");
-        v->addWidget(notes);
+        notes_ = new QLabel(card.notes.join("<br>"));
+        notes_->setWordWrap(true);
+        notes_->setTextFormat(Qt::RichText);
+        notes_->setStyleSheet("color: #d8d2c8;");
+        v->addWidget(notes_);
     }
 
+    placeBeside();
+    show();
+    raise();
+}
+
+void ItemCardPopup::setNotes(const QStringList& notes) {
+    if (!notes_ || !isVisible()) return;
+    notes_->setText(notes.join("<br>"));
+    placeBeside();   // the text may take a line more
+}
+
+// Beside the tile, on whichever side has room.
+void ItemCardPopup::placeBeside() {
     fitHoverCard(this);
-    // Beside the tile, on whichever side has room.
+    const QRect& tileGlobal = tile_;
     const QRect screen = (QGuiApplication::screenAt(tileGlobal.center()) ? QGuiApplication::screenAt(tileGlobal.center())
                                                                          : QGuiApplication::primaryScreen())
                              ->availableGeometry();
@@ -842,6 +857,4 @@ void ItemCardPopup::showCard(const ItemCard& card, const QRect& tileGlobal) {
     if (at.x() + width() > screen.right()) at.setX(tileGlobal.left() - 8 - width());
     at.setY(std::clamp(at.y(), screen.top(), std::max(screen.top(), screen.bottom() - height())));
     move(keywords::place(this, at, size()));
-    show();
-    raise();
 }

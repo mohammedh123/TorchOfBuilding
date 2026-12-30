@@ -16,6 +16,11 @@
 #include "tob/SkillDps.h"
 #include "tob/Upgrades.h"
 
+#include <atomic>
+#include <chrono>
+#include <memory>
+#include <thread>
+
 #include <QCheckBox>
 #include <QComboBox>
 #include <QImage>
@@ -473,6 +478,76 @@ void checkGearTooltips(const Selftest& self) {
     check(worn.contains("Worn in Ring 1. Without it:") && worn.contains("-") && swap.contains("In Ring 1") &&
               swap.contains("In Ring 2") && swap.contains("+0.00%") && empty.contains("Empty</b> in Ring 2"),
           "gear tooltips show the DPS change of wearing or removing an item");
+}
+
+// A gear hover shows its card at once and its DPS when it is worked out, once for each build (2026-12-30: the card used to
+// wait for it).
+void checkHoverDoesNotWait(const Selftest& self) {
+    nlohmann::json build = readJson(self.dataDir / "builds" / "Mia_Sage_2.json");
+    auto open = std::make_shared<std::atomic<bool>>(false);
+    auto calls = std::make_shared<std::atomic<int>>(0);
+    GearEditor tab(self.data);
+    // A DPS that is not ready until `open`: 100 with the build as it is, 50 without an item.
+    const std::size_t worn = build["equipped"].size();
+    tab.setDpsFunction([open, calls, worn](const nlohmann::json& b) {
+        ++*calls;
+        while (!*open) std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        return b["equipped"].size() < worn ? 50.0 : 100.0;
+    });
+    tab.setBuild(&build);
+    ItemTile* tile = nullptr;
+    for (ItemTile* t : tab.findChildren<ItemTile*>())
+        if (!tile && t->id() > 0) tile = t;
+    auto* popup = tab.findChild<ItemCardPopup*>();
+    if (!tile || !popup) return check(false, "the Gear tab has a worn item and its card");
+    auto note = [popup] {
+        for (const QLabel* l : popup->findChildren<QLabel*>())
+            if (l->text().contains("Without it:")) return l->text();
+        return QString();
+    };
+    auto waitFor = [&](const char* text) {
+        for (int i = 0; i < 500 && !note().contains(text); ++i) {
+            QApplication::processEvents(QEventLoop::AllEvents, 10);
+            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+        }
+        return note().contains(text);
+    };
+    emit tile->hovered();
+    const bool atOnce = popup->isVisible() && note().contains(QString::fromUtf8("…"));
+    *open = true;
+    const bool filled = waitFor("-50.00%");
+    const int asked = *calls;
+    emit tile->left();
+    emit tile->hovered();
+    check(atOnce && filled && note().contains("-50.00%") && *calls == asked, "a gear hover shows its card at once, then its DPS, and keeps it");
+    build["character_level"] = 1;   // another build: worked out again
+    emit tile->left();
+    emit tile->hovered();
+    check(note().contains(QString::fromUtf8("…")) && waitFor("-50.00%") && *calls > asked, "a changed build's hover DPS is worked out again");
+}
+
+// The hover cards read an item through a crafting window that skips its boards: the same rows as the full window's.
+void checkCardOnlyCrafter(const Selftest& self) {
+    QStringList differ;
+    int items = 0;
+    for (const char* name : {"Mia_Sage_2.json", "Girth_Rosa.json", "Rehan2_BerserkingBlade_test.json", "Funkie_HammerOfAsh.json"}) {
+        const nlohmann::json build = readJson(self.dataDir / "builds" / name);
+        for (const auto& item : build.value("inventory", nlohmann::json::array())) {
+            if (!item.contains("craft")) continue;
+            QString kind = QString::fromStdString(item.value("slot", ""));
+            if (kind.startsWith("Ring")) kind = "Ring";
+            const CraftDialog full(self.data, kind, item), quick(self.data, kind, item, nullptr, true);
+            const auto a = full.cardRows(), b = quick.cardRows();
+            const bool same = full.gearTypeName() == quick.gearTypeName() && full.requiredLevel() == quick.requiredLevel() &&
+                              std::equal(a.begin(), a.end(), b.begin(), b.end(), [](const auto& x, const auto& y) {
+                                  return x.text == y.text && x.kind == y.kind && x.tier == y.tier && x.corroded == y.corroded &&
+                                         x.ranged == y.ranged && x.suffix == y.suffix;
+                              });
+            ++items;
+            if (!same) differ << QString::fromStdString(item.value("name", ""));
+        }
+    }
+    check(items > 10 && differ.isEmpty(), ("hover cards read items as the crafting window does " + differ.join(", ")).toStdString());
 }
 
 // The Details view (owner, 2026-10-31, from the game's): tier boxes, sections with their counts and limits,
@@ -1180,6 +1255,8 @@ void selftestGear(const Selftest& self) {
     checkInventoryMigration(self);
     checkNewItemEnergy(self.data);
     checkGearTooltips(self);
+    checkHoverDoesNotWait(self);
+    checkCardOnlyCrafter(self);
     checkItemCards(self);
     checkPricelessLook(self.data);
     checkRollSlider();

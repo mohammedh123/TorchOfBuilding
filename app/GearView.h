@@ -220,6 +220,8 @@ class ItemCardPopup : public QFrame {
 public:
     explicit ItemCardPopup(QWidget* parent = nullptr);
     void showCard(const ItemCard& card, const QRect& tileGlobal);
+    // Puts new text in the shown card's notes (it was shown with some): the DPS, once it is worked out.
+    void setNotes(const QStringList& notes);
     // The game's Details view: tier boxes, section headings with their counts and each roll's range.
     void setDetails(bool on) { details_ = on; }
     bool details() const { return details_; }
@@ -228,6 +230,10 @@ protected:
     void paintEvent(QPaintEvent* e) override;
 
 private:
+    void placeBeside();
+
+    QRect tile_;                 // the tile the card stands beside, on the screen
+    QLabel* notes_ = nullptr;    // in content_; null when the card has none
     QWidget* content_ = nullptr;
     QWidget* art_ = nullptr;     // the item's picture, in content_
     QString priceless_;          // the rarity of the Priceless card shown, else empty
