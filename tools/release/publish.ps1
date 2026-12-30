@@ -28,7 +28,7 @@ $end = $start + 2
 while ($end -lt $lines.Count -and -not ($lines[$end] -match '^\d+\.\d+\.\d+' -and $lines[$end + 1] -match '^-+$')) { $end++ }
 $notes = Join-Path $env:TEMP "tob-release-notes-$Version.md"
 $body = ($lines[($start + 2)..($end - 1)] -join "`n").Trim()
-$body += "`n`nDownload **TorchOfBuilding-$Version.zip** below, unzip it anywhere and run TorchOfBuilding.exe (README.txt inside)."
+$body += "`n`nDownload **TorchOfBuilding-$Version.zip** below, unzip it anywhere and run TorchOfBuilding.exe (README.txt inside).`n`nOn Linux, download **TorchOfBuilding-$Version-linux-app-x64.tar.gz** (added about 20 minutes after the release), unpack it and run TorchOfBuilding. The -linux-x64.zip is only the command-line calculator for other tools."
 [IO.File]::WriteAllText($notes, $body)
 
 if (-not (git -C $root tag -l $tag)) { git -C $root tag -a $tag -m "TorchOfBuilding $Version" $head }

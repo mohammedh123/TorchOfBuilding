@@ -1,17 +1,31 @@
-# The desktop app on Linux x64: builds it, runs its checks there and packs it. A trial: it runs on its own branch only and
-# attaches nothing to a release. The command-line tob_coverage has its own workflow (linux-coverage.yml).
+# Adds the desktop app for Linux x64 to a release: TorchOfBuilding-<version>-linux-app-x64.tar.gz and its .sha256, about 20
+# minutes after the release is published. Its data and pictures (the game's art, not in git) are those of the release's
+# Windows zip. The command-line tob_coverage is another file with a workflow of its own (-linux-x64.zip, linux-coverage.yml).
+# The app's update check looks for the file by this name (updater::packageName in app/Updater.cpp).
+# To repeat one, run it by hand with the tag. A push to a claude/linux-* branch builds and checks that branch, with the
+# pictures of the last release, and attaches nothing.
 name: Linux app
 
 on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag, e.g. v0.14.0-alpha
+        required: true
   push:
-    branches: [claude/linux-app]
+    branches: ["claude/linux-*"]
 
 permissions:
   contents: read
 
 concurrency:
-  group: linux-app-${{ github.ref }}
-  cancel-in-progress: true
+  group: linux-app-${{ github.event.release.tag_name || inputs.tag || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
+env:
+  TAG: ${{ github.event.release.tag_name || inputs.tag }}   # none on a push
 
 defaults:
   run:
@@ -40,6 +54,7 @@ jobs:
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ env.TAG && format('refs/tags/{0}', env.TAG) || github.ref }}
           persist-credentials: false
 
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -117,12 +132,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ env.TAG && format('refs/tags/{0}', env.TAG) || github.ref }}
           persist-credentials: false
 
       - name: Get the programs, the pictures and fonts
         run: |
           gh run download "$GITHUB_RUN_ID" --name checks & a=$!
-          (tag=$(gh release list -L 1 --json tagName -q '.[0].tagName'); gh release download "$tag" -p "TorchOfBuilding-${tag#v}.zip" -O release.zip) & b=$!
+          (tag=${TAG:-$(gh release list -L 1 --json tagName -q '.[0].tagName')}; gh release download "$tag" -p "TorchOfBuilding-${tag#v}.zip" -O release.zip) & b=$!
           (sudo apt-get -qq update; sudo apt-get -qq install -y libegl1 libgl1 libopengl0 fonts-dejavu fonts-noto-cjk gdb) > /dev/null & c=$!
           wait $a; wait $b; wait $c
           tar xf checks.tar.gz
@@ -157,7 +173,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 3
 
-  # The package as a player gets it, started in plain distributions on a real X server; its pictures show how it looks.
+  # The package as a player gets it, started in plain distributions on an X server; the pictures show how it looks.
   package:
     needs: build
     runs-on: ubuntu-24.04
@@ -171,25 +187,29 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ env.TAG && format('refs/tags/{0}', env.TAG) || github.ref }}
           persist-credentials: false
 
       - name: Pack
         run: |
           gh run download "$GITHUB_RUN_ID" --name checks & a=$!
-          (tag=$(gh release list -L 1 --json tagName -q '.[0].tagName'); gh release download "$tag" -p "TorchOfBuilding-${tag#v}.zip" -O release.zip) & b=$!
+          (tag=${TAG:-$(gh release list -L 1 --json tagName -q '.[0].tagName')}; gh release download "$tag" -p "TorchOfBuilding-${tag#v}.zip" -O release.zip) & b=$!
           wait $a; wait $b
           tar xf checks.tar.gz
           mkdir release && (unzip -q release.zip -d release || [[ $? == 1 ]])
           version=$(sed -nE 's/^ *VERSION ([0-9.]+)$/\1/p' CMakeLists.txt | head -1)-alpha
+          [[ -z $TAG || $TAG == "v$version" ]] || { echo "the tag is $TAG, the app says $version"; exit 1; }
           name=TorchOfBuilding-$version-linux-app-x64
           mkdir dist
           mv checks "dist/$name"
           mv "dist/$name/tob_app_linkcheck" .
           rm "dist/$name/tob_craft_selftest"
           mv release/*/data "dist/$name/data"
+          [[ -n $TAG ]] || cp -r data/json data/builds "dist/$name/data/"   # a branch: its own data
           cp tools/release/linux/README.txt tools/release/PATCH_NOTES.txt "dist/$name/"
           cp LICENSE "dist/$name/LICENSE.txt"
           tar czf "dist/$name.tar.gz" -C dist "$name"
+          (cd dist && sha256sum "$name.tar.gz" > "$name.tar.gz.sha256")
           ls -l dist
 
       - name: Start it in plain distributions
@@ -229,5 +249,34 @@ jobs:
           name: package
           path: |
             dist/*.tar.gz
-            shots
+            dist/*.sha256
           retention-days: 7
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: pictures
+          path: shots
+          retention-days: 7
+
+  # The only job that can write, and it runs none of the project's code.
+  upload:
+    if: github.event_name != 'push'
+    needs: [check, package]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Attach to the release
+        run: |
+          gh run download "$GITHUB_RUN_ID" --name package --dir out
+          cd out
+          sha256sum -c ./*.sha256
+          replace=()
+          [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]] && replace=(--clobber)
+          gh release upload "$TAG" ./*.tar.gz ./*.sha256 "${replace[@]}"
