@@ -99,6 +99,41 @@ static void checkCalcsNumbers(MainWindow& w, const std::function<void(bool, cons
     check(!exponent && shortDps, "Calcs shows big numbers as 3.868T, not 3.868e+12");
 }
 
+// Calcs' long lines go on the next row instead of being cut off (a player's request, 2026-12-30), at any width.
+static void checkLongLinesWrap(MainWindow& w, const std::function<void(bool, const QString&)>& check) {
+    openResults(w, "Calcs");
+    auto* calcs = w.findChild<QTreeWidget*>("calcsTree");
+    if (!calcs) return check(false, "Calcs exists");
+    calcs->expandAll();
+    const QSize was = calcs->size();
+    // The rows' total height, and how many are too low for their text.
+    auto measure = [&](int width) {
+        calcs->resize(width, was.height());
+        QApplication::processEvents();
+        int total = 0, cut = 0;
+        for (QTreeWidgetItemIterator it(calcs); *it; ++it) {
+            if (!(*it)->parent()) continue;
+            const QRect row = calcs->visualItemRect(*it);
+            const int value = calcs->fontMetrics().horizontalAdvance((*it)->data(0, Qt::UserRole).toString());
+            const int lines = (calcs->fontMetrics().horizontalAdvance((*it)->text(0)) + value) / std::max(1, row.width()) + 1;
+            total += row.height();
+            cut += row.height() < lines * calcs->fontMetrics().height();
+        }
+        return std::pair{total, cut};
+    };
+    const auto narrow = measure(320), wide = measure(2400), again = measure(320);
+    if (const QString dir = qEnvironmentVariable("TOB_CALCS_SHOTS"); !dir.isEmpty()) {
+        for (const int width : {320, 480}) {
+            measure(width);
+            calcs->grab().save(QDir(dir).filePath(QString("calcs_%1.png").arg(width)));
+        }
+    }
+    calcs->resize(was);
+    QApplication::processEvents();
+    check(narrow.first > wide.first && narrow == again && narrow.second == 0 && wide.second == 0,
+          QString("Calcs' long lines go on the next row (%1 px high at 320 wide, %2 at 2400; %3 cut)").arg(narrow.first).arg(wide.first).arg(narrow.second));
+}
+
 static void checkSearches(MainWindow& w, const std::function<void(bool, const QString&)>& check) {
     // Search: the Sheet keeps matching rows and the rows above them.
     openResults(w, "Sheet");
@@ -361,6 +396,7 @@ void windowcheck::results(Run& run) {
     checkTraitStats(run.w, run.check);
     checkMaxHitButton(run.w, run.check);
     checkCalcsNumbers(run.w, run.check);
+    checkLongLinesWrap(run.w, run.check);
     checkSearches(run.w, run.check);
     checkSheetTabs(run.w, run.check);
     checkAreaTab(run.w, run.check);

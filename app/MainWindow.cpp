@@ -212,10 +212,43 @@ public:
         return d;
     }
 
+    // A row's fonts and where its name and value go, both on as many lines as they need (a player's request, 2026-12-30:
+    // Calcs' long lines were cut off). A long value takes at most 60% of the row.
+    struct Layout {
+        QFont nameFont, valueFont;
+        int nameWidth = 0, valueWidth = 0, textHeight = 0;
+    };
+    static constexpr int kTextLeft = 22, kTextRight = 12, kGap = 12;   // from the row's edges; between name and value
+    static Layout layout(const QFont& font, const QModelIndex& index, int rowWidth) {
+        const int d = depth(index);
+        Layout l{font, font};
+        if (d == 1) l.valueFont.setBold(true);
+        if (d == 2 && index.model()->hasChildren(index)) l.nameFont.setBold(true);
+        if (d > 2) {
+            l.nameFont.setPointSizeF(l.nameFont.pointSizeF() * 0.95);
+            l.valueFont.setPointSizeF(l.valueFont.pointSizeF() * 0.95);
+        }
+        const QFontMetrics nameMetrics(l.nameFont), valueMetrics(l.valueFont);
+        auto height = [](const QFontMetrics& fm, const QString& text, int width) {
+            return fm.horizontalAdvance(text) <= width ? fm.height()
+                                                       : fm.boundingRect(QRect(0, 0, width, 100000), Qt::TextWordWrap, text).height();
+        };
+        const int room = std::max(40, rowWidth - kTextLeft - kTextRight);
+        const QString value = index.data(kValueRole).toString();
+        l.valueWidth = std::min(valueMetrics.horizontalAdvance(value), room * 3 / 5);
+        l.nameWidth = room - (l.valueWidth > 0 ? l.valueWidth + kGap : 0);
+        l.textHeight = std::max(height(nameMetrics, index.data(Qt::DisplayRole).toString(), l.nameWidth),
+                                value.isEmpty() ? 0 : height(valueMetrics, value, l.valueWidth));
+        return l;
+    }
+
     QSize sizeHint(const QStyleOptionViewItem& option, const QModelIndex& index) const override {
         const int d = depth(index);
         const int h = QFontMetrics(option.font).height();
-        return {option.rect.width(), d == 0 ? h + 18 : d == 1 ? h + 12 : h + 5};
+        if (d == 0) return {option.rect.width(), h + 18};
+        const auto* view = qobject_cast<const QTreeView*>(option.widget);   // the option has no width yet
+        const int width = view ? view->viewport()->width() - view->indentation() * d : option.rect.width();
+        return {option.rect.width(), std::max(h, layout(option.font, index, width).textHeight) + (d == 1 ? 12 : 5)};
     }
 
     void paint(QPainter* p, const QStyleOptionViewItem& option, const QModelIndex& index) const override {
@@ -273,7 +306,7 @@ public:
             return;
         }
 
-        QFont nameFont = option.font, valueFont = option.font;
+        const Layout l = layout(option.font, index, r.width());
         QColor nameInk = text, valueInk = text;
         const int left = r.left() + 8;
         if (d == 1) {   // a stat: a rounded row like the game's
@@ -282,16 +315,10 @@ public:
             p->setPen(Qt::NoPen);
             p->setBrush(fill);
             p->drawRoundedRect(QRectF(r).adjusted(3, 2, -4, -2), theme::radiusSmall(), theme::radiusSmall());
-            valueFont.setBold(true);
         } else {        // a source kind (depth 2) or a single source (deeper): lighter, beside a guide line
             p->setPen(QPen(mix(text, window, 0.8), 1));
             p->drawLine(QPointF(r.left() + 2.5, r.top()), QPointF(r.left() + 2.5, r.bottom() + 1));
             nameInk = valueInk = mix(text, window, d == 2 ? 0.18 : 0.38);
-            if (d == 2 && kids) nameFont.setBold(true);
-            if (d > 2) {
-                nameFont.setPointSizeF(nameFont.pointSizeF() * 0.95);
-                valueFont.setPointSizeF(valueFont.pointSizeF() * 0.95);
-            }
             if (hover && kids) {
                 p->setPen(Qt::NoPen);
                 p->setBrush(mix(window, pal.color(QPalette::Highlight), 0.15));
@@ -303,19 +330,16 @@ public:
 
         if (kids) chevron(left + 4, r.center().y() + 0.5, mix(nameInk, window, 0.3));
 
-        const int textLeft = left + 14, right = r.right() - 12;
-        int valueWidth = 0;
-        if (!value.isEmpty()) {
-            p->setFont(valueFont);
-            p->setPen(valueInk);
-            valueWidth = QFontMetrics(valueFont).horizontalAdvance(value);
-            p->drawText(QRect(right - valueWidth, r.top(), valueWidth + 1, r.height()), Qt::AlignRight | Qt::AlignVCenter, value);
-        }
-        p->setFont(nameFont);
-        p->setPen(nameInk);
-        const int room = right - textLeft - (valueWidth ? valueWidth + 12 : 0);
-        p->drawText(QRect(textLeft, r.top(), room, r.height()), Qt::AlignLeft | Qt::AlignVCenter,
-                    QFontMetrics(nameFont).elidedText(name, Qt::ElideRight, room));
+        // A text that fits is drawn on one line whatever its last pixel: only a longer one wraps, as `layout` measured it.
+        auto draw = [&](const QFont& font, const QColor& ink, const QRect& box, Qt::Alignment side, const QString& what) {
+            const bool wraps = QFontMetrics(font).horizontalAdvance(what) > box.width();
+            p->setFont(font);
+            p->setPen(ink);
+            p->drawText(box, int(side | Qt::AlignVCenter) | (wraps ? Qt::TextWordWrap : Qt::TextSingleLine | Qt::TextDontClip), what);
+        };
+        if (!value.isEmpty())
+            draw(l.valueFont, valueInk, QRect(r.right() - kTextRight - l.valueWidth, r.top(), l.valueWidth, r.height()), Qt::AlignRight, value);
+        draw(l.nameFont, nameInk, QRect(r.left() + kTextLeft, r.top(), l.nameWidth, r.height()), Qt::AlignLeft, name);
         p->restore();
     }
 };
@@ -324,6 +348,11 @@ public:
 // arrows are left out (the delegate draws a chevron in the row).
 class SheetTree : public QTreeWidget {
 protected:
+    // Another width wraps the rows elsewhere, so their heights are worked out again.
+    void resizeEvent(QResizeEvent* e) override {
+        QTreeWidget::resizeEvent(e);
+        if (e->size().width() != e->oldSize().width()) scheduleDelayedItemsLayout();
+    }
     void drawBranches(QPainter*, const QRect&, const QModelIndex&) const override {}
 };
 
