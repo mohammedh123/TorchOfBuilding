@@ -30,6 +30,8 @@
 
 #include "tob/ModParser.h"
 
+#include "tob/Pactspirits.h"
+
 #include <QAbstractButton>
 #include <QAction>
 #include <QApplication>
@@ -1253,7 +1255,7 @@ void checkPacts(MainWindow& w, const nlohmann::json& build, const Check& check, 
     page.select({0, Part::Extra, 0});
     if (fateList && fateList->count() > 0) emit fateList->itemClicked(fateList->item(0));
     everyPlace("filled");
-    report(kinds == 10 && filled > 150, QString("%1 Undetermined Fates and %2 Fates, none in English").arg(kinds).arg(filled));
+    report(kinds == static_cast<int>(std::size(tob::pact::kVariants)) && filled > 150, QString("%1 Undetermined Fates and %2 Fates, none in English").arg(kinds).arg(filled));
 
     // Nodes switched off, too many Fates, one Pactspirit twice and a lone Dual Kismet.
     page.toggleActive({0, Part::Node, 4});
