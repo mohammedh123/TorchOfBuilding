@@ -120,9 +120,9 @@ private:
         std::optional<double> value;
         bool overridden = false;
     };
-    // Every option the calculation read, and those of them that show.
+    // Every option the calculation read and those the build sets, with `unread` the table's others too; and those that show.
     std::vector<Option> options(const tob::BuildState& state, const std::set<std::string>& reads,
-                                const std::map<std::string, double>& used) const;
+                                const std::map<std::string, double>& used, bool unread = false) const;
     std::vector<Option> shownOptions(std::vector<Option> all) const;
     void showOptions(const std::vector<Option>& list);
     bool fervorLost() const;   // "Loses Fervor at Low Life" holds, with no fixed Fervor Rating to keep it

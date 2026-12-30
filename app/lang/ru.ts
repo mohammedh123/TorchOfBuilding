@@ -2738,6 +2738,18 @@
         <source>Spell Bursts triggered recently</source>
         <translation type="unfinished">Недавние запуски заклинания</translation>
     </message>
+    <message>
+        <source>Enemy is Frostbitten</source>
+        <translation type="unfinished">Враг обморожен</translation>
+    </message>
+    <message>
+        <source>Enemy is Frozen</source>
+        <translation type="unfinished">Враг заморожен</translation>
+    </message>
+    <message>
+        <source>Not used by this build</source>
+        <translation type="unfinished">Не используется в этой сборке</translation>
+    </message>
 </context>
 <context>
     <name>CraftDialog</name>

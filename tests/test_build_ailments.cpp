@@ -35,6 +35,41 @@ TEST_CASE("Ailments the main skill inflicts count for every type of Ailment the 
     CHECK(withLines({dirty, "+100% Wilt chance"}).hitDps == Approx(plain));
 }
 
+TEST_CASE("Config: the enemy's ailment switches put the ailment on it") {
+    // Owner, 2026-12-30: "Enemy is Numbed" did nothing on a build that does not Numb.
+    const char* dirty = "Upon inflicting damage, +12% additional Hit Damage (multiplies) for every type of Ailment the enemy has";
+    auto run = [&](nlohmann::json config, std::initializer_list<const char*> lines) {
+        nlohmann::json build = attackBuild(false, false);
+        nlohmann::json gloves = {{"slot", "Gloves"}, {"name", "Test Gloves"}, {"lines", nlohmann::json::array()}};
+        for (const char* l : lines) gloves["lines"].push_back(l);
+        build["items"].push_back(gloves);
+        build["config"].update(config, true);
+        return calculateMainSkillDps(loadBuild(attackData(), build)).hitDps;
+    };
+    for (const char* flag : {"numbed", "ignited", "wilted", "traumatized", "frostbitten", "frozen"}) {
+        INFO(flag);
+        const nlohmann::json on = {{"flags", {flag}}};
+        CHECK(run(on, {dirty}) == Approx(run(on, {}) * 1.12));
+    }
+    const nlohmann::json stacks = {{"vars", {{"numbed stacks", 3}}}};
+    CHECK(run(stacks, {dirty}) == Approx(run(stacks, {}) * 1.12));
+    const nlohmann::json off = {{"flags_off", {"frostbitten"}}};
+    CHECK(run(off, {dirty, "+100% chance to inflict Frostbite"}) == Approx(run(off, {})));
+    // Each stack +5% Lightning Damage taken, from one stack on; switched off, High Voltage does not Numb.
+    auto lightning = [](nlohmann::json config, bool highVoltage) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = "Thunder Spike";
+        build["skills"]["active"] = {{{"name", "Thunder Spike"}, {"supports", nlohmann::json::array()}}};
+        if (highVoltage) build["skills"]["active"][0]["supports"].push_back({{"name", "High Voltage"}, {"level", 20}});
+        build["config"].update(config, true);
+        const SkillDpsResult r = calculateMainSkillDps(loadBuild(gameData(), build));
+        return std::ranges::find(r.enemyAilments, "Numbed") != r.enemyAilments.end();
+    };
+    CHECK(lightning(nlohmann::json::object(), true));
+    CHECK_FALSE(lightning({{"flags_off", {"numbed"}}}, true));
+    CHECK(lightning({{"flags_off", {"numbed"}}, {"vars", {{"numbed stacks", 4}}}}, true));   // a count set wins over the switch
+}
+
 TEST_CASE("High Voltage on a Thunder Magus puts Numbed on the dummy") {
     // A player's report, 2026-12-30: "Inflicts Numbed when the supported skill deals Hit Lightning Damage", with the Magus in
     // a passive slot and another main skill, and with the Magus' own damage worked out.

@@ -32,17 +32,20 @@ void CalcContext::frostbite() {
     double frostbiteCap = kFrostbiteRatingCap;
     for (const Mod& m : db.mods())
         if (m.stat == "FrostbiteRatingCap" && db.applies(m, ctx)) frostbiteCap = std::max(frostbiteCap, m.value);
-    if (flagSet("InflictFrostbite") && !noElementalAilments && !flagSet("CannotInflictFrostbite")) {
+    // The Config's own Frostbitten and Frozen switches stay as set, on or off.
+    const bool frostbiteOff = cfg.flags.contains("frostbitten") && !cfg.flag("frostbitten");
+    const bool frozenSet = cfg.flags.contains("frozen");
+    if (flagSet("InflictFrostbite") && !noElementalAilments && !flagSet("CannotInflictFrostbite") && !frostbiteOff) {
         r.frostbiteRating = std::min(frostbiteCap, kBaseFrostbiteRating + base("FrostbiteRating"));
         cfg.flags["frostbitten"] = true;
-        cfg.flags["frozen"] = r.frostbiteRating >= kFrozenAt;
+        if (!frozenSet) cfg.flags["frozen"] = r.frostbiteRating >= kFrozenAt;
     }
     // Another active skill's Frostbite (Build.cpp): the same rating, from the build's Frostbite Rating lines that reach
     // this skill (ASSUMED: that skill's own Frostbite Rating lines are not counted).
     if (!cfg.flags.contains("frostbitten") && std::ranges::find(build.externalAilments, "Frostbite") != build.externalAilments.end()) {
         r.frostbiteRating = std::min(frostbiteCap, kBaseFrostbiteRating + base("FrostbiteRating"));
         cfg.flags["frostbitten"] = true;
-        cfg.flags["frozen"] = r.frostbiteRating >= kFrozenAt;
+        if (!frozenSet) cfg.flags["frozen"] = r.frostbiteRating >= kFrozenAt;
         r.breakdown.add("Ailments", std::format("Frostbite from another skill: rating {:g}", r.frostbiteRating));
     }
     // Frostbite switched on in the Config: the build's Frostbite Rating still counts (it was left at 0, Girth 2026-11-01).
@@ -162,6 +165,8 @@ double CalcContext::groupSum(std::string_view stat, const std::string& group) {
 
 void CalcContext::ailmentsOnEnemy() {
     ailments = std::set<std::string>(build.externalAilments.begin(), build.externalAilments.end());
+    // Switched on in the Config, or given a count there: someone or something the build does not know of Numbs it.
+    if (cfg.flag("numbed") || cfg.varOr("numbed stacks", 0.0) > 0.0) ailments.insert("Numbed");
     // Numbed (tlidb) comes from Lightning hits: only when the main skill's damage is Lightning.
     // Chaotic Ending's crits Numb too, while the skill can crit (crit chance from the first pass, owner).
     ownHitNumbs = false;
@@ -202,6 +207,11 @@ void CalcContext::ailmentsOnEnemy() {
         const double perFiring = cfg.varOr("electrify stacks", 0.0) + std::max(0.0, base("NumbedExtraStacks"));
         felineNumbStacks = std::min(kMaxNumbedStacks, perFiring * seconds);
         r.breakdown.add("Ailments", std::format("Feline Figure with Charging Equation: {:g} Numbed stacks", felineNumbStacks));
+    }
+    // Switched off in the Config: not Numbed, whatever Numbs it, unless a count of stacks is set there too.
+    if (cfg.flags.contains("numbed") && !cfg.flag("numbed") && cfg.varOr("numbed stacks", 0.0) <= 0.0) {
+        ailments.erase("Numbed");
+        skillNumbs = ownHitNumbs = false;
     }
 }
 
@@ -648,6 +658,9 @@ void CalcContext::ailmentTypeCounts() {
     // too: "for every type of Ailment the enemy has" (Dirty Tricks) counts them (tlidb Help: Trauma, Ignite, Frostbite,
     // Freeze, Wilt and Numbed are Ailments; Paralysis is Crowd Control).
     if (cfg.flag("ignited")) ailments.insert("Ignite");
+    // Wilt and Trauma switched on in the Config; their stacks stay the build's.
+    if (cfg.flag("wilted")) ailments.insert("Wilt");
+    if (cfg.flag("traumatized")) ailments.insert("Trauma");
     for (const auto& [name, label] : {std::pair{"wilt", "Wilt"}, {"trauma", "Trauma"}})
         if (groupSum("AilmentChance", name) > 0.0 &&
             groupSum("AilmentBaseMin", name) + groupSum("AilmentBaseMax", name) + groupSum("AilmentFromFlatMin", name) +

@@ -2,6 +2,7 @@
 // Position box; and the "exit" run, which closes the window on a build whose passes are still going.
 #include "window_check.h"
 
+#include "ConfigCatalog.h"
 #include "ConfigPage.h"
 #include "MainWindow.h"
 #include "PositionBox.h"
@@ -197,6 +198,18 @@ static void checkConfigTab(QWidget& w, const std::function<void(bool, const QStr
     check(levelBox && levelBox->text() == "90" && !level->overridden(), "Config shows the enemy level the engine uses (90), not auto");
     if (showAll) showAll->setChecked(false);
     check(all > page->shownNames().size(), QString("Show all configurations adds the worked-out values (%1 rows)").arg(all));
+    // A player's report, 2026-12-30: options the build does not use were left out, so none could be found.
+    if (showAll) showAll->setChecked(true);
+    QStringList missing;
+    const std::vector<std::string> shownAll = page->shownNames();
+    for (const std::string& n : configNames())
+        if (!configNameIsInternal(n, true) && !configNameIsInternal(n, false) && n != "metres from the dummy" && std::ranges::find(shownAll, n) == shownAll.end())
+            missing << QString::fromStdString(n);
+    check(missing.isEmpty(), "Show all configurations shows every option " + missing.join(", "));
+    ConfigRow *unused = row("ring of blades hits per blade"), *numbed = row("numbed");
+    check(unused && !unused->note().isEmpty() && numbed && numbed->note().isEmpty(),
+          "an option the build does not use says so; Enemy is Numbed can always be set");
+    if (showAll) showAll->setChecked(false);
     checkPosition(w, check);
     if (tabs) tabs->setCurrentIndex(before);
 }

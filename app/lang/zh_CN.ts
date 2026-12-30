@@ -2738,6 +2738,18 @@
         <source>Spell Bursts triggered recently</source>
         <translation type="unfinished">最近触发法术迸发次数</translation>
     </message>
+    <message>
+        <source>Enemy is Frostbitten</source>
+        <translation type="unfinished">敌人处于冰结状态</translation>
+    </message>
+    <message>
+        <source>Enemy is Frozen</source>
+        <translation type="unfinished">敌人被冰封</translation>
+    </message>
+    <message>
+        <source>Not used by this build</source>
+        <translation type="unfinished">此构筑未使用</translation>
+    </message>
 </context>
 <context>
     <name>CraftDialog</name>

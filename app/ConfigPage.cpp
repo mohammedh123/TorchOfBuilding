@@ -581,7 +581,7 @@ ConfigPage::ConfigPage(QWidget* parent) : QWidget(parent) {
     connect(showAllButton_, &QPushButton::toggled, this, [this](bool on) {
         showAll_ = on;
         if (state_) {
-            rebuildRows(shownOptions(options(*state_, reads_, used_)));
+            rebuildRows(shownOptions(options(*state_, reads_, used_, showAll_)));
             showNotes();
         }
     });
@@ -620,7 +620,7 @@ void ConfigPage::paintEvent(QPaintEvent*) {
 }
 
 std::vector<ConfigPage::Option> ConfigPage::options(const BuildState& state, const std::set<std::string>& reads,
-                                                    const std::map<std::string, double>& used) const {
+                                                    const std::map<std::string, double>& used, bool unread) const {
     std::set<std::string> flagNames, varNames;
     candidateNames(state, flagNames, varNames);
     for (const std::string& name : reads) {   // the table's other names the calculation read (its worked-out values)
@@ -630,11 +630,24 @@ std::vector<ConfigPage::Option> ConfigPage::options(const BuildState& state, con
     }
     const nlohmann::json cfg = build_ ? build_->value("config", nlohmann::json::object()) : nlohmann::json::object();
     const nlohmann::json vars = cfg.value("vars", nlohmann::json::object());
+    // Options this build does not use: all of the table's with "Show all configurations" (a player's report, 2026-12-30: it
+    // left them out), else those the build sets, so that they can be reset.
+    std::set<std::string> listed;
+    for (const std::string& name : configNames()) {
+        if (reads.contains(name)) continue;
+        const ConfigEntry e = describeConfig(name, false);
+        const bool flag = e.kind == ConfigKind::Flag;
+        if (!unread && !(flag ? listHas(cfg.value("flags", nlohmann::json()), name) || listHas(cfg.value("flags_off", nlohmann::json()), name)
+                              : vars.contains(name)))
+            continue;
+        listed.insert(name);
+        if (!flagNames.contains(name) && !varNames.contains(name)) (flag ? flagNames : varNames).insert(name);
+    }
     std::vector<Option> out;
     auto add = [&](const std::string& name, bool isFlag) {
         if (configNameIsInternal(name, isFlag) || name.find(" + ") != std::string::npos) return;
         const auto cap = state.stackCaps.find(name);   // Eternity's stacks: listed though no calculation reads them (Eternal Guard)
-        if (cap == state.stackCaps.end() && !reads.contains(name)) return;
+        if (cap == state.stackCaps.end() && !reads.contains(name) && !listed.contains(name)) return;
         Option o{name, describeConfig(name, isFlag), std::nullopt, false};
         if (cap != state.stackCaps.end()) o.entry.max = cap->second;
         if (isFlag) o.entry.kind = ConfigKind::Flag;
@@ -701,6 +714,7 @@ void ConfigPage::showNotes() {
     const bool lost = fervorLost();
     for (ConfigRow* row : rows_)
         if (row->entry().max) row->setNote(tr("Up to %1").arg(number(*row->entry().max)));
+        else if (!reads_.contains(row->name()) && !enemySetting(row->name())) row->setNote(tr("Not used by this build"));
         else if (row->name() == "fervor") row->setNote(lost ? tr("Lost: this build \"%1\"").arg(lang::line("Loses Fervor at Low Life")) : QString());
 }
 
@@ -736,7 +750,7 @@ void ConfigPage::showOptions(const std::vector<Option>& list) {
 void ConfigPage::showStaleRows() {
     if (!rowsStale_ || !state_) return;
     rowsStale_ = false;
-    showOptions(shownOptions(options(*state_, reads_, used_)));
+    showOptions(shownOptions(options(*state_, reads_, used_, showAll_)));
 }
 
 void ConfigPage::showEvent(QShowEvent* event) {
