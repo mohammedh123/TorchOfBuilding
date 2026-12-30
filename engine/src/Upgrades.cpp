@@ -85,6 +85,15 @@ std::optional<bool> hasType(const nlohmann::json& card, const std::string& type,
     return std::nullopt;
 }
 
+// Whether a skill has Minions of its own for its supports to act on: a Synthetic Troop or Spirit Magus skill. The Summon tag alone
+// does not say so: Radical Order (an Aura), Dark Gate and Machine Army carry it and summon nothing.
+bool summonsMinions(const nlohmann::json& card) {
+    const auto tags = card.find("tags");
+    return tags != card.end() && std::any_of(tags->begin(), tags->end(), [](const nlohmann::json& t) {
+        return t == "Synthetic Troop" || t == "Spirit Magus";
+    });
+}
+
 // The support card's text: "Supports Spell Skills.", "Cannot support Channeled Skills."
 SupportFit fitFromText(const nlohmann::json& skillData, const nlohmann::json& card, const std::string& skill,
                        const std::string& support, std::string* reason) {
@@ -155,7 +164,7 @@ SupportFit fitFromText(const nlohmann::json& skillData, const nlohmann::json& ca
             const bool kindOnly = std::any_of(types.begin(), types.end(), [](const std::string& t) {
                 return t == "active" || t == "passive" || t.rfind("active ", 0) == 0 || t.rfind("passive ", 0) == 0;
             });
-            if (!any && !kindOnly && hasType(card, "summon", known).value_or(false)) return SupportFit::Unknown;
+            if (!any && !kindOnly && summonsMinions(card)) return SupportFit::Unknown;
             if (!any) {
                 if (reason) *reason = "it supports " + what;
                 return SupportFit::DoesNotFit;
@@ -240,6 +249,12 @@ SupportFit supportFits(const nlohmann::json& skillData, const std::string& skill
                        std::string* reason, const std::vector<std::string>& alongside) {
     if (!skillData.contains(skill) || !skillData.contains(support)) return SupportFit::Unknown;
     const nlohmann::json& original = skillData[skill];
+    // Every Activation Medium's card: "can only be installed in the first Support Skill Slot of each Active Skill". Only Mediums: the
+    // Spirit Magi's own Magnificent and Noble supports say "each Active Skill" too, and Magi are Passive Skills.
+    if (support.starts_with("Activation Medium:") && lower(original.value("category", "")) == "passive") {
+        if (reason) *reason = "it only goes on Active Skills";
+        return SupportFit::DoesNotFit;
+    }
     // Tags the skill's other supports give or take: the card as they leave it. The rules' numeric tag ids for a given tag
     // are not known, so with a change the card's text decides (its tags read by name).
     TagChange change;
@@ -279,8 +294,7 @@ SupportFit supportFits(const nlohmann::json& skillData, const std::string& skill
     }
     // A summon's supports act on its minions' skills (Target Projection on Summon Thunder Magus, Blind on a Module, both
     // used in game), whose tags the summon's own card lacks: there the game's "no" leaves it to the card's text.
-    const auto& tags = card.value("tags", nlohmann::json::array());
-    if (std::find(tags.begin(), tags.end(), "Summon") != tags.end()) {
+    if (summonsMinions(card)) {
         if (reason) *reason = why;
         return text;
     }

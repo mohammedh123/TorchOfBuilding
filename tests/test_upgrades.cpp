@@ -147,6 +147,39 @@ TEST_CASE("Support fit follows support_rules.json") {
     CHECK(supportFits(skills, "Summon Thunder Magus", "Preparation") == SupportFit::DoesNotFit);
 }
 
+// The Summon tag alone leaves nothing to the text: an Aura or Empower Skill that summons nothing has no Minions for a support to act
+// on (reported 2026-12-30: Radical Order was offered Periodic Burst, Deepened Curse and ~150 more).
+TEST_CASE("A Summon-tagged skill without Minions takes only the supports its rule allows") {
+    const nlohmann::json& skills = gameData().skills;
+    for (const char* aura : {"Radical Order", "Precise: Radical Order"}) {
+        INFO(aura);
+        for (const char* wrong : {"Periodic Burst", "Deepened Curse", "Added Cold Damage", "Maniacal Army", "Preparation"})
+            CHECK(supportFits(skills, aura, wrong) == SupportFit::DoesNotFit);
+        for (const char* right : {"Aura Amplification", "Seal Conversion", "Increased Area"})
+            CHECK(supportFits(skills, aura, right) == SupportFit::Fits);
+    }
+    for (const char* empower : {"Dark Gate", "Machine Army"}) {
+        INFO(empower);
+        CHECK(supportFits(skills, empower, "Deepened Curse") == SupportFit::DoesNotFit);
+        CHECK(supportFits(skills, empower, "Mass Effect") == SupportFit::Fits);
+        CHECK(supportFits(skills, empower, "Extended Duration") == SupportFit::Fits);
+    }
+}
+
+TEST_CASE("An Activation Medium goes on no Passive Skill") {
+    const nlohmann::json& skills = gameData().skills;
+    std::string why;
+    for (const char* passive : {"Cruelty", "Radical Order", "Summon Thunder Magus"})
+        for (const char* medium : {"Activation Medium: Rhythm", "Activation Medium: Critical Strike", "Activation Medium: Elite"}) {
+            INFO(medium << " on " << passive);
+            CHECK(supportFits(skills, passive, medium, &why) == SupportFit::DoesNotFit);
+        }
+    CHECK(why == "it only goes on Active Skills");
+    CHECK(supportFits(skills, "Biting Cold", "Activation Medium: Elite") != SupportFit::DoesNotFit);
+    // The Magi's own supports, whose cards also say "each Active Skill".
+    CHECK(supportFits(skills, "Summon Thunder Magus", "Summon Thunder Magus: Continuation (Magnificent)") == SupportFit::Fits);
+}
+
 // Every support in the test builds was set up in game, so none may be refused.
 TEST_CASE("No support in the Youga builds is refused") {
     for (const char* file : {"youga_ultimate_one", "youga_myth_test", "youga_lewis_test", "Mia_Sage_2"}) {
