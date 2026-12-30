@@ -9214,8 +9214,12 @@ Ingredients</source>
         <translation type="unfinished">请在技能页的主动栏位 %1 放入灵药技能。</translation>
     </message>
     <message>
-        <source>Not counted in DPS yet: the app reads only the Basic Scent Bottle&apos;s Ingredients.</source>
-        <translation type="unfinished">尚未计入 DPS：应用目前只读取基础药香瓶的药材。</translation>
+        <source>%1 is not an Elixir Skill, so Ingredients do nothing here. Put an Elixir Skill in active slot %2 on the Skills tab.</source>
+        <translation type="unfinished">%1 不是灵药技能，药材在此不生效。请在技能页的主动栏位 %2 放入灵药技能。</translation>
+    </message>
+    <message>
+        <source>The base trait is switched off, so Ingredients do nothing. Click it on the Hero Trait page to switch it back on.</source>
+        <translation type="unfinished">基础特性已关闭，药材不生效。请在英雄特性页点击该特性以重新开启。</translation>
     </message>
 </context>
 <context>

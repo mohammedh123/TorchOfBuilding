@@ -2726,6 +2726,7 @@ void HeroEditor::toggleBaseTrait() {
     else traits["base_off"] = true;
     card_->hide();
     refreshPicks();
+    refreshScent();
     emit changed();
 }
 
@@ -3599,8 +3600,7 @@ void HeroEditor::showEvent(QShowEvent* e) {
 }
 
 // Sage's Scent Bottles as the game's page: the Elixir in the bottle's Active Skill slot in the middle and an
-// Ingredient slot for each Ingredient the traits give. The engine reads the Basic Scent Bottle's Ingredients; the
-// Special one's are kept but not yet counted.
+// Ingredient slot for each Ingredient the traits give. An amber note says what keeps them from working.
 void HeroEditor::refreshScent() {
     if (!build_) return;
     const std::vector<Bottle> bottles = scentBottles(*build_, traitData_);
@@ -3634,6 +3634,11 @@ void HeroEditor::refreshScent() {
         const bool hasSkill = b.slot - 1 < static_cast<int>(active.size()) && active[b.slot - 1].is_object() &&
                               !active[b.slot - 1].value("name", "").empty();
         const std::string skill = hasSkill ? active[b.slot - 1].value("name", "") : "";
+        bool isElixir = true;   // a skill with no card is not judged
+        if (hasSkill && skills_ && skills_->contains(skill)) {
+            const nlohmann::json tags = (*skills_)[skill].value("tags", nlohmann::json::array());
+            isElixir = std::ranges::find(tags, nlohmann::json("Elixir")) != tags.end();
+        }
         auto* elixir = new QLabel;
         elixir->setAlignment(Qt::AlignCenter);
         QPixmap picture;
@@ -3715,8 +3720,15 @@ void HeroEditor::refreshScent() {
             v->addWidget(l);
         };
         if (!hasSkill) note(tr("Put an Elixir Skill in active slot %1 on the Skills tab.").arg(b.slot), "color: #f0c060;");
-        if (b.kind == "special")
-            note(tr("Not counted in DPS yet: the app reads only the Basic Scent Bottle's Ingredients."), "color: #f0a060;");
+        // What keeps the Ingredients from working (issue 67: both at once, and nothing said so).
+        if (hasSkill && !isElixir)
+            note(tr("%1 is not an Elixir Skill, so Ingredients do nothing here. Put an Elixir Skill in active slot %2 on the Skills tab.")
+                     .arg(lang::skill(qs(skill)))
+                     .arg(b.slot),
+                 "color: #f0c060;");
+        if (baseTraitOff())
+            note(tr("The base trait is switched off, so Ingredients do nothing. Click it on the Hero Trait page to switch it back on."),
+                 "color: #f0c060;");
         v->addStretch();
         row->addWidget(column);
     }

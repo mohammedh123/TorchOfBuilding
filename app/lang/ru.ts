@@ -9214,8 +9214,12 @@ Ingredients</source>
         <translation type="unfinished">Поместите навык зелья в активный слот %1 на вкладке «Навыки».</translation>
     </message>
     <message>
-        <source>Not counted in DPS yet: the app reads only the Basic Scent Bottle&apos;s Ingredients.</source>
-        <translation type="unfinished">Пока не учитывается в DPS: приложение читает только материалы Бутыля базового аромата.</translation>
+        <source>%1 is not an Elixir Skill, so Ingredients do nothing here. Put an Elixir Skill in active slot %2 on the Skills tab.</source>
+        <translation type="unfinished">%1 — не навык зелья, поэтому материалы здесь не действуют. Поместите навык зелья в активный слот %2 на вкладке «Навыки».</translation>
+    </message>
+    <message>
+        <source>The base trait is switched off, so Ingredients do nothing. Click it on the Hero Trait page to switch it back on.</source>
+        <translation type="unfinished">Базовая черта отключена, поэтому материалы не действуют. Нажмите на неё на странице «Характеристики героя», чтобы снова включить.</translation>
     </message>
 </context>
 <context>
