@@ -589,6 +589,14 @@ ItemCardPopup::ItemCardPopup(QWidget* parent) : QFrame(parent, Qt::ToolTip | Qt:
     setFixedWidth(310);
     auto* outer = new QVBoxLayout(this);
     outer->setContentsMargins(0, 0, 0, 0);
+    if (parent) parent->installEventFilter(this);
+}
+
+// A window of its own: it goes with the page or dialog it describes, which may close with the mouse still on the tile (a
+// double-click in New item; reported 2026-12-30: the card stayed on the screen until the crafting window closed).
+bool ItemCardPopup::eventFilter(QObject* o, QEvent* e) {
+    if (e->type() == QEvent::Hide && o == parent()) hide();
+    return QFrame::eventFilter(o, e);
 }
 
 namespace {

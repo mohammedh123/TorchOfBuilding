@@ -452,6 +452,24 @@ void checkNewItemEnergy(const CraftData& data) {
           ("a new item has all its Energy: 61, 122 on chests and two-handed weapons, none on jewellery and belts " + wrong.join(", ")).toStdString());
 }
 
+// A double-click picks the item and closes New item with the mouse still on the tile: its card goes too.
+void checkNewItemCardCloses(const CraftData& data) {
+    GearEditor gear(data);
+    NewItemWizard wizard(data, [&](const nlohmann::json& item) { return gear.cardForItem(item); });
+    wizard.chooseSlot("Chest");
+    wizard.chooseType(wizard.typeNames().front());
+    wizard.chooseRarity("Rare");
+    wizard.show();
+    ItemTile* tile = nullptr;
+    for (ItemTile* t : wizard.page()->findChildren<ItemTile*>())
+        if (!tile && t->id() > 0) tile = t;
+    auto* card = wizard.findChild<ItemCardPopup*>();
+    if (tile) emit tile->hovered();
+    const bool shown = card && card->isVisible();
+    if (tile) emit tile->doubleClicked();
+    check(shown && !wizard.isVisible() && !card->isVisible(), "New item's hover card closes with it on a double-click");
+}
+
 // Gear tooltips: a worn item shows the DPS without it; a spare copy shows the change in each slot it fits.
 void checkGearTooltips(const Selftest& self) {
     const CraftData& data = self.data;
@@ -1254,6 +1272,7 @@ void selftestGear(const Selftest& self) {
     checkCraftedItems(self);
     checkInventoryMigration(self);
     checkNewItemEnergy(self.data);
+    checkNewItemCardCloses(self.data);
     checkGearTooltips(self);
     checkHoverDoesNotWait(self);
     checkCardOnlyCrafter(self);
