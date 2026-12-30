@@ -12,9 +12,12 @@
 #include <cstddef>
 #include <functional>
 #include <map>
+#include <optional>
 #include <set>
 #include <string>
 #include <vector>
+
+#include "tob/Breakpoint.h"
 
 class QAbstractItemView;
 class QCheckBox;
@@ -32,6 +35,7 @@ struct ModDpsValue {
     bool old = false;       // of the item before its last edit: shown greyed until the new one is in
     double change = 0.0;    // 0.011 is +1.10%; infinite from a DPS of 0
     double amount = 0.0;    // the same in DPS
+    QString note;           // on the way to a Cast Speed breakpoint (breakpointNote, DpsAsk.h), or empty
     QString percent() const;       // "+1.10%", "…" while it is worked out, "–" when it cannot be
     QString amountText() const;    // "+43.1B"; empty for none
     QColor colour(const QColor& ground) const;   // gain, loss or muted, readable on ground
@@ -88,7 +92,11 @@ private:
     void collect();
     void pump();
     void launch(std::size_t key, const std::function<nlohmann::json()>& build);
-    void finished(std::size_t key, double dps);
+    struct Found {
+        double dps = 0.0;
+        std::optional<tob::CastBreakpoint> breakpoint;
+    };
+    void finished(std::size_t key, const Found& found);
     void show(const ModDpsAsk& ask);
     std::size_t nowKey() const;
 
@@ -96,7 +104,7 @@ private:
     std::function<ModDpsPass()> collect_;
     ModDpsPass pass_;
     std::vector<std::size_t> waiting_;         // places in pass_.asks
-    std::map<std::size_t, double> cache_;      // DPS by key
+    std::map<std::size_t, Found> cache_;      // DPS by key
     std::set<std::size_t> running_;
     std::map<QString, ModDpsValue> last_;
     QTimer* collectTimer_;

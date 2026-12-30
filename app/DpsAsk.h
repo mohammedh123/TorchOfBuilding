@@ -14,6 +14,8 @@
 #include <optional>
 #include <vector>
 
+#include "tob/Breakpoint.h"
+
 // The pages' hover DPS (the Talent and Pactspirit pages): what taking or dropping a pick would change, worked out
 // with the main window's DPS function on the build and on one variant per line.
 
@@ -28,17 +30,31 @@ struct DpsAsk {
 struct DpsLine {
     QString label;
     double change = 0.0;
+    QString note;   // what the change does to the distance to a Cast Speed breakpoint (breakpointNote), or empty
     QString text() const;   // the label with its change, plain
 };
-using DpsLines = std::vector<DpsLine>;
+struct DpsLines : std::vector<DpsLine> {
+    QString foot;   // under them: the build's next Cast Speed breakpoint and its DPS, when a line only moves towards it
+};
+
+// The DPS of each build of an ask, and the Cast Speed breakpoints (tob/Breakpoint.h) of those cast on whole frames.
+struct DpsOfAsk {
+    std::vector<double> dps;
+    std::vector<std::optional<tob::CastBreakpoint>> breakpoints;
+    double needed = 0.0, atNext = 0.0;   // the Cast Speed Bonus (%) to the first build's next breakpoint, and its DPS there
+};
+
+// What going from one build to the other does on the way to a breakpoint: "+75% Cast Speed to next breakpoint",
+// "reaches a Cast Speed breakpoint", ...; empty when neither is cast on whole frames or its Cast Speed stays.
+QString breakpointNote(const std::optional<tob::CastBreakpoint>& from, const std::optional<tob::CastBreakpoint>& to);
 
 QString dpsPercent(double change);       // "+1.10%", "-2.00%"
 QString dpsColourName(double change);    // green for a gain, red for a loss, empty for none
 QString dpsChangeHtml(double change);    // the percentage in its colour (rich text)
 // The lines from the DPS of the ask's builds (the build first); none when the build's DPS is not positive.
-DpsLines dpsLines(const DpsAsk& ask, const std::vector<double>& dps);
+DpsLines dpsLines(const DpsAsk& ask, const DpsOfAsk& found);
 // The DPS of every build of an ask, the variants side by side (the editors' DPS function is safe on worker threads).
-std::vector<double> dpsOfAll(const DpsAsk& ask, const std::function<double(const nlohmann::json&)>& dps);
+DpsOfAsk dpsOfAll(const DpsAsk& ask, const std::function<double(const nlohmann::json&)>& dps);
 QString dpsLinesHtml(const DpsLines& lines);   // one per row (<br>), each change in its colour
 QString dpsLinesText(const DpsLines& lines);   // one per row ("\n"), plain
 

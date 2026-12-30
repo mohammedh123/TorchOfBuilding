@@ -369,6 +369,9 @@ double buildDps(const GameData& data, const nlohmann::json& build) {
     const DpsOnly dpsOnly;   // a number only: no sheet (DpsOnly.h)
     bool noMain = false;
     const FullDpsResult r = fullDps(data, build, nullptr, &noMain);
+    if (BreakpointLook* look = BreakpointLook::open(); look && !noMain)
+        for (const FullDpsPart& p : r.parts)
+            if (!look->found) look->found = p.result.castBreakpoint;
     return noMain ? 0.0 : r.dps;
 }
 

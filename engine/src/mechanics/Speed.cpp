@@ -258,15 +258,25 @@ bool CalcContext::mainCastByHand() {
 // at 3.27, every 9.2 frames on average). ASSUMED: Activation Medium: Tangle as Spell Tangle, and a skill with
 // Clockwork Core too as Clockwork Core.
 void CalcContext::tangleBreakpoint() {
+    r.castBreakpoint.reset();
     if (!s.spellTangle || s.clockworkCore || r.castsPerSecond <= 0.0) return;
     const double exact = r.castsPerSecond;
     const double frames = std::max(1.0, std::ceil(constants::kFramesPerSecond / exact - 1e-9));
     r.castsPerSecond = constants::kFramesPerSecond / frames;
+    noteBreakpoint(false, frames, exact, castInc, frames > 1.0 ? constants::kFramesPerSecond / (frames - 1.0) : 0.0, r.castsPerSecond);
     r.breakdown.add("Speed", std::format("Spell Tangles cast every {:g} whole frames (1/30 s): {:.2f} casts a second at {:.2f} Cast Speed{}",
                                          frames, r.castsPerSecond, exact,
                                          frames > 1.0 ? std::format("; next breakpoint {:.2f} ({:.1f}% more Cast Speed)", constants::kFramesPerSecond / (frames - 1.0),
                                                                   (constants::kFramesPerSecond / (frames - 1.0) / exact - 1.0) * 100.0)
                                                     : ""));
+}
+
+// For the Sheet and the hovers: `next` and `below` are the speeds where it takes a frame less and more (next 0: none).
+void CalcContext::noteBreakpoint(bool trigger, double frames, double speed, double increased, double next, double below) {
+    const double perPoint = speed / (100.0 + increased);   // the speed a point of the increased bonus gives
+    if (!(perPoint > 0.0)) return;
+    r.castBreakpoint = CastBreakpoint{trigger, frames, speed, {}, std::max(0.0, (speed - below) / perPoint)};
+    if (next > 0.0) r.castBreakpoint->toNext = std::max(0.0, (next - speed) / perPoint);
 }
 
 // Dual Onslaught: +20% Attack and Cast Speed on every other cast: two casts take the sum of their times, so the bonus is the one

@@ -1641,6 +1641,13 @@ TEST_CASE("Thea and Blessing gear: God's Boon, Divine Realm, Desecration, Banque
     CHECK(sheetRow("Trigger interval")->value == "0.133 s (4 frames), 7.50 /s");
     REQUIRE(sheetRow("Next breakpoint"));
     CHECK(sheetRow("Next breakpoint")->value == "x4.286 total Cast Speed (+27.1%): 3 frames, 10.00 /s");
+    // The same as Cast Speed Bonus, beside Cast Speed: x4.286 / 1.46 is +193.5%, 62.5 more than the +131%.
+    REQUIRE(sheetRow("To next Cast Speed breakpoint"));
+    CHECK(sheetRow("To next Cast Speed breakpoint")->value == "+63% Cast Speed");
+    REQUIRE(fast.castBreakpoint);
+    CHECK(fast.castBreakpoint->trigger);
+    CHECK(*fast.castBreakpoint->toNext == Approx((15.0 / 3.5 / 1.46 - 2.31) * 100.0));
+    CHECK(fast.castBreakpoint->spare == Approx((2.31 - 15.0 / 4.5 / 1.46) * 100.0));
     // The sheet's casts per second is the hand-cast speed, as in game (Test Bolt's base x 3.373), not the trigger's 7.5.
     REQUIRE(sheetRow("Spells cast per second"));
     CHECK(sheetRow("Spells cast per second")->value != "7.50 /s");

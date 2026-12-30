@@ -351,7 +351,7 @@ void checkUnpickedTraits(const Selftest& self) {
                 ++shown;
                 if (const QString other = hover.section("instead of ", 1).section(": ", 0, -2); !other.isEmpty()) page.clickTrait(other);
                 const bool picked = page.clickTrait(name);
-                if (!picked || !hover.endsWith(": " + dpsPercent(dpsOf(build) / base - 1.0) + " DPS"))
+                if (!picked || !hover.contains(": " + dpsPercent(dpsOf(build) / base - 1.0) + " DPS"))
                     wrong << hover + " (" + name + ", " + dpsPercent(dpsOf(build) / base - 1.0) + ")";
                 build = start;
                 page.setBuild(&build);

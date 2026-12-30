@@ -2323,12 +2323,12 @@ QString TalentEditor::coreDpsText(int page, int tier, const QString& name) const
         const std::string core = k == tier ? (chosen ? std::string() : name.toStdString()) : coreIn(*board, p, page, k).toStdString();
         if (!core.empty()) cores.push_back(core);
     }
-    const double base = dpsOf_(*build_);
-    if (base <= 0.0) return {};
     nlohmann::json after = *build_;
     after["talents"][page]["core"] = cores;
-    return QString(chosen ? tr("Removing this core talent: %1 DPS") : tr("Selecting this core talent: %1 DPS"))
-        .arg(dpsChangeHtml(dpsOf_(after) / base - 1.0));
+    DpsAsk ask;
+    ask.labels << (chosen ? tr("Removing this core talent: %1 DPS") : tr("Selecting this core talent: %1 DPS"));
+    ask.builds = {*build_, std::move(after)};
+    return dpsLinesHtml(dpsLines(ask, dpsOfAll(ask, dpsOf_)));
 }
 
 void TalentEditor::pickCore(int row, int tier) {

@@ -66,7 +66,8 @@ QString ModDpsValue::tip(bool own) const {
     if (!known || std::isnan(change)) return {};
     const QString dps = amountText();
     const QString text = std::isinf(change) ? dps + " DPS" : dpsPercent(change) + " DPS" + (dps.isEmpty() ? QString() : " (" + dps + ")");
-    return (own ? QCoreApplication::translate("ModDps", "This mod on its own: %1") : QCoreApplication::translate("ModDps", "Picking this: %1")).arg(text);
+    return (own ? QCoreApplication::translate("ModDps", "This mod on its own: %1") : QCoreApplication::translate("ModDps", "Picking this: %1")).arg(text)
+           + (note.isEmpty() ? QString() : "\n(" + note + ")");
 }
 
 void paintModDps(QPainter& p, const QRectF& r, const ModDpsValue& value, const QColor& ground) {
@@ -227,18 +228,19 @@ void ModDps::launch(std::size_t key, const std::function<nlohmann::json()>& buil
         json = nullptr;
     }
     pool_.start([this, dps = dps_, key, json = std::move(json)] {
-        double value = std::numeric_limits<double>::quiet_NaN();
+        Found value{std::numeric_limits<double>::quiet_NaN(), {}};
+        const tob::BreakpointLook look;
         try {
-            if (!json.is_null()) value = dps(json);
+            if (!json.is_null()) value = {dps(json), look.found};
         } catch (...) {
         }
         QMetaObject::invokeMethod(this, [this, key, value] { finished(key, value); }, Qt::QueuedConnection);
     });
 }
 
-void ModDps::finished(std::size_t key, double dps) {
+void ModDps::finished(std::size_t key, const Found& found) {
     running_.erase(key);
-    cache_[key] = dps;
+    cache_[key] = found;
     if (cache_.contains(nowKey())) {
         const bool all = key == nowKey();
         for (const ModDpsAsk& ask : pass_.asks)
@@ -249,9 +251,10 @@ void ModDps::finished(std::size_t key, double dps) {
 
 // Own: what it adds to the build without it. A pick: what it changes the build as it is by.
 void ModDps::show(const ModDpsAsk& ask) {
-    const double now = cache_[nowKey()], other = cache_[hashOf(ask.key)];
-    const double from = ask.own ? other : now, to = ask.own ? now : other;
+    const Found &now = cache_[nowKey()], &other = cache_[hashOf(ask.key)];
+    const double from = (ask.own ? other : now).dps, to = (ask.own ? now : other).dps;
     ModDpsValue value;
+    value.note = breakpointNote((ask.own ? other : now).breakpoint, (ask.own ? now : other).breakpoint);
     value.known = true;
     value.amount = to - from;
     if (std::abs(value.amount) <= std::abs(from) * 1e-9) value.amount = 0.0;   // the same lines in another order

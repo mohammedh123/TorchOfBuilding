@@ -3229,6 +3229,29 @@
     </message>
 </context>
 <context>
+    <name>DpsAsk</name>
+    <message>
+        <source>reaches a Cast Speed breakpoint</source>
+        <translation type="unfinished">达到一个施法速度档位</translation>
+    </message>
+    <message>
+        <source>falls below a Cast Speed breakpoint</source>
+        <translation type="unfinished">跌破一个施法速度档位</translation>
+    </message>
+    <message>
+        <source>+%1 Cast Speed to next breakpoint</source>
+        <translation type="unfinished">距下一个档位还需 +%1 施法速度</translation>
+    </message>
+    <message>
+        <source>%1 Cast Speed to spare</source>
+        <translation type="unfinished">施法速度富余 %1</translation>
+    </message>
+    <message>
+        <source>Next breakpoint: +%1 Cast Speed for %2 DPS</source>
+        <translation type="unfinished">下一个档位：+%1 施法速度，%2 DPS</translation>
+    </message>
+</context>
+<context>
     <name>DpsStrip</name>
     <message>
         <source>Working out…</source>
@@ -8065,6 +8088,38 @@ The App Prediction line stays the app&apos;s DPS.</source>
     <message>
         <source>Temporary Mana</source>
         <translation type="unfinished">临时魔力</translation>
+    </message>
+    <message>
+        <source>To next Cast Speed breakpoint</source>
+        <translation type="unfinished">距下一个施法速度档位</translation>
+    </message>
+    <message>
+        <source>%1 Cast Speed</source>
+        <translation type="unfinished">%1 施法速度</translation>
+    </message>
+    <message>
+        <source>%1 frames, %2 /s</source>
+        <translation type="unfinished">%1 帧，每秒 %2</translation>
+    </message>
+    <message>
+        <source>Spell Tangles cast every %1 whole frames, at a Cast Speed of</source>
+        <translation type="unfinished">法术纠缠每 %1 整帧施放一次，此时施法速度为</translation>
+    </message>
+    <message>
+        <source>Spell Tangles now</source>
+        <translation type="unfinished">法术纠缠当前</translation>
+    </message>
+    <message>
+        <source>%1&apos;s trigger now</source>
+        <translation type="unfinished">%1的触发当前</translation>
+    </message>
+    <message>
+        <source>At the next breakpoint</source>
+        <translation type="unfinished">到达下一个档位时</translation>
+    </message>
+    <message>
+        <source>Cast Speed to spare before the last one</source>
+        <translation type="unfinished">跌落到上一档位前的施法速度富余</translation>
     </message>
 </context>
 <context>

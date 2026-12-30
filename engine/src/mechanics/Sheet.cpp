@@ -241,6 +241,8 @@ TOB_NOINLINE void CalcContext::fillSheet() {
         SheetStat& row = add("Damage", spell ? "Spells cast per second" : "Attacks per second", num(shown, 2) + " /s");
         if (spell) row.sources.push_back({"Skill base", num(s.baseCastSpeed, 3) + " /s"});
         if (triggerTiming) row.sources.push_back({"Cast by Immolating World's trigger instead", num(r.castsPerSecond, 2) + " /s"});
+        if (r.castBreakpoint && !triggerTiming)
+            row.sources.push_back({std::format("Spell Tangles cast every {:g} whole frames, at a Cast Speed of", r.castBreakpoint->frames), num(r.castBreakpoint->speed, 2) + " /s"});
         if (loopShare < 1.0)
             row.sources.push_back({"Time left after Mobility casts and channels", num(loopShare * 100.0, 1) + "%"});
         if (jumpFrameScale != 1.0 && !triggerTiming)
@@ -249,6 +251,7 @@ TOB_NOINLINE void CalcContext::fillSheet() {
     // As the game's sheet: before Gale Slash's Mobility falloff (owner's shots, 2026-11-20); its speed row shows it.
     bonusRow("Damage", speedName + " Bonus", ModType::Increased, {speedStat, "Speed"}, ctx);
     additionalRow("Damage", speedName + " Additional Bonus", {speedStat, "Speed"}, ctx);
+    sheetBreakpoint(w);
     if (s.tags & bit(SkillTag::Attack)) sheetMultistrike(w);
     {
         // Past the cap the game's sheet shows both: "100% (107%)" (as Vendetta's row).
@@ -606,6 +609,18 @@ bool CalcContext::appliesStat(std::string_view stat) {
 
 bool CalcContext::appliedLineReads(std::string_view name) {
     return linesRead(db, dealtContexts(ctx), name);
+}
+
+// How far Cast Speed is from the next frame less (owner, 2026-12-30), for Spell Tangles and Immolating World's trigger only.
+TOB_NOINLINE void CalcContext::sheetBreakpoint(SheetRows& w) {
+    if (!r.castBreakpoint) return;
+    const CastBreakpoint& b = *r.castBreakpoint;
+    const auto rate = [](double frames) { return std::format("{:g} frames, {:.2f} /s", frames, kFramesPerSecond / frames); };
+    SheetStat& row = w.add("Damage", "To next Cast Speed breakpoint", "none (1 frame, the fastest)");
+    if (b.toNext) row.value = std::format("+{:.0f}% Cast Speed", std::ceil(*b.toNext - 1e-6));
+    row.sources.push_back({b.trigger ? "Immolating World's trigger now" : "Spell Tangles now", rate(b.frames)});
+    if (b.toNext) row.sources.push_back({"At the next breakpoint", rate(b.frames - 1.0)});
+    row.sources.push_back({"Cast Speed to spare before the last one", std::format("{:.0f}%", std::floor(b.spare + 1e-6))});
 }
 
 // Multistrike (owner, 2026-11-22: after the speed rows), as multistrike() reads it: its chance, the increment, the counts

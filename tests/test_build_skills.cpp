@@ -5,6 +5,7 @@
 #include "tob/Constants.h"
 #include "tob/Defence.h"
 #include "tob/Dummy.h"
+#include "tob/Upgrades.h"
 #include <cmath>
 #include <optional>
 #include <regex>
@@ -3824,13 +3825,16 @@ TEST_CASE("Lightning Storm, Scorching Pulse and Whirlwind Blade are never Tangle
 
 // The owner's three clips: a Spell Tangle's cast takes whole 1/30 s frames, rounded up; Clockwork Core's keeps the exact Cast Speed.
 TEST_CASE("Spell Tangles cast on whole frames, Clockwork Core's do not (owner's clips, 2026-12-26)") {
-    auto casts = [](const char* skill, const char* support, const char* speed) {
+    auto buildOf = [](const char* skill, const char* support, const char* speed) {
         nlohmann::json build = attackBuild(false, false);
         build["skills"]["main"] = skill;
         build["skills"]["active"] = {{{"name", skill}}};
         if (support) build["skills"]["active"][0]["supports"] = {{{"name", support}, {"level", 20}}};
         build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", {speed}}});
-        return calculateMainSkillDps(loadBuild(gameData(), build)).castsPerSecond;
+        return build;
+    };
+    auto casts = [&](const char* skill, const char* support, const char* speed) {
+        return calculateMainSkillDps(loadBuild(gameData(), buildOf(skill, support, speed))).castsPerSecond;
     };
     const char* below = "+114.5% Cast Speed";   // 3.30 a second
     const char* above = "+117.5% Cast Speed";   // 3.35
@@ -3838,6 +3842,29 @@ TEST_CASE("Spell Tangles cast on whole frames, Clockwork Core's do not (owner's 
     CHECK(casts("Chromatic Shot", "Spell Tangle", below) == Approx(3.0));
     CHECK(casts("Chromatic Shot", "Spell Tangle", above) == Approx(30.0 / 9.0));
     CHECK(casts("Split Firebolt", "Clockwork Core", "+112.5% Cast Speed") == Approx(1.54 * 2.125));
+
+    // How far the next frame less is, in Cast Speed Bonus (owner, 2026-12-30): 10 frames at 3.30 a second, 9 at 3.333.
+    const SkillDpsResult r = calculateMainSkillDps(loadBuild(gameData(), buildOf("Chromatic Shot", "Spell Tangle", below)));
+    REQUIRE(r.castBreakpoint);
+    CHECK(r.castBreakpoint->frames == 10.0);
+    REQUIRE(r.castBreakpoint->toNext);
+    CHECK(*r.castBreakpoint->toNext == Approx((30.0 / 9.0 / 1.54 - 2.145) * 100.0));
+    CHECK(r.castBreakpoint->spare == Approx((2.145 - 3.0 / 1.54) * 100.0));
+    const auto row = std::ranges::find(r.sheet, std::string("To next Cast Speed breakpoint"), &SheetStat::name);
+    REQUIRE(row != r.sheet.end());
+    CHECK(row->value == "+2% Cast Speed");
+    // buildDps leaves it for whoever looks; a skill cast at its exact speed has none.
+    {
+        const BreakpointLook look;
+        CHECK(buildDps(gameData(), buildOf("Chromatic Shot", "Spell Tangle", below)) == Approx(r.dps));
+        REQUIRE(look.found);
+        CHECK(look.found->frames == 10.0);
+    }
+    for (const char* support : {static_cast<const char*>(nullptr), "Clockwork Core"}) {
+        const SkillDpsResult exact = calculateMainSkillDps(loadBuild(gameData(), buildOf("Chromatic Shot", support, below)));
+        CHECK_FALSE(exact.castBreakpoint);
+        CHECK(std::ranges::find(exact.sheet, std::string("To next Cast Speed breakpoint"), &SheetStat::name) == exact.sheet.end());
+    }
 }
 TEST_CASE("Voltaic Ripple: Afterwave's second ring adds a second Voltage at 3+ Terra Charges (owner, 2026-12-08)") {
     const char* sup = "Voltaic Ripple: Afterwave (Noble)";

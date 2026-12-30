@@ -3229,6 +3229,29 @@
     </message>
 </context>
 <context>
+    <name>DpsAsk</name>
+    <message>
+        <source>reaches a Cast Speed breakpoint</source>
+        <translation type="unfinished">достигает порога скорости заклинания</translation>
+    </message>
+    <message>
+        <source>falls below a Cast Speed breakpoint</source>
+        <translation type="unfinished">опускается ниже порога скорости заклинания</translation>
+    </message>
+    <message>
+        <source>+%1 Cast Speed to next breakpoint</source>
+        <translation type="unfinished">до следующего порога +%1 к скорости заклинания</translation>
+    </message>
+    <message>
+        <source>%1 Cast Speed to spare</source>
+        <translation type="unfinished">запас скорости заклинания %1</translation>
+    </message>
+    <message>
+        <source>Next breakpoint: +%1 Cast Speed for %2 DPS</source>
+        <translation type="unfinished">Следующий порог: +%1 к скорости заклинания, %2 DPS</translation>
+    </message>
+</context>
+<context>
     <name>DpsStrip</name>
     <message>
         <source>Working out…</source>
@@ -8065,6 +8088,38 @@ The App Prediction line stays the app&apos;s DPS.</source>
     <message>
         <source>Temporary Mana</source>
         <translation type="unfinished">Временная мана</translation>
+    </message>
+    <message>
+        <source>To next Cast Speed breakpoint</source>
+        <translation type="unfinished">До следующего порога скорости заклинания</translation>
+    </message>
+    <message>
+        <source>%1 Cast Speed</source>
+        <translation type="unfinished">%1 к скорости заклинания</translation>
+    </message>
+    <message>
+        <source>%1 frames, %2 /s</source>
+        <translation type="unfinished">Кадров: %1, %2 в секунду</translation>
+    </message>
+    <message>
+        <source>Spell Tangles cast every %1 whole frames, at a Cast Speed of</source>
+        <translation type="unfinished">Сплетения применяют навык каждые %1 целых кадров при скорости применения</translation>
+    </message>
+    <message>
+        <source>Spell Tangles now</source>
+        <translation type="unfinished">Сплетения сейчас</translation>
+    </message>
+    <message>
+        <source>%1&apos;s trigger now</source>
+        <translation type="unfinished">Срабатывание сейчас: %1</translation>
+    </message>
+    <message>
+        <source>At the next breakpoint</source>
+        <translation type="unfinished">На следующем пороге</translation>
+    </message>
+    <message>
+        <source>Cast Speed to spare before the last one</source>
+        <translation type="unfinished">Запас скорости заклинания до предыдущего порога</translation>
     </message>
 </context>
 <context>

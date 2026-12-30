@@ -2,6 +2,7 @@
 // Talents: the panel rules, talent cards, prisms and Inverse Images.
 #include "craft_selftest.h"
 
+#include "DpsAsk.h"
 #include "Effects.h"
 #include "GameImages.h"
 #include "HoverStyle.h"
@@ -208,6 +209,36 @@ void checkTalentTooltips(const Selftest& self) {
                   selecting.startsWith("Selecting this core talent: ") && selecting.contains("DPS"),
               "the core picker shows the DPS change of selecting or removing a core talent");
     }
+}
+
+// A skill cast on whole frames (owner, 2026-12-30): Cast Speed short of the next frame less gives no DPS, so the hover says
+// how far that is and what it gives; a change that gets there, or falls below, says so.
+void checkBreakpointLines(const Selftest& self) {
+    const nlohmann::json mia = readJson(self.dataDir / "builds" / "Mia_Sage_2.json");
+    const auto dps = [&](const nlohmann::json& b) { return tob::buildDps(self.game, b); };
+    const auto with = [&](const std::string& line) {
+        nlohmann::json b = mia;
+        if (!b.contains("extra_lines") || !b["extra_lines"].is_array()) b["extra_lines"] = nlohmann::json::array();
+        b["extra_lines"].push_back(line);
+        return b;
+    };
+    tob::BreakpointLook look;
+    const double now = dps(mia);
+    if (!look.found || !look.found->toNext) return check(false, "Mia_Sage_2's trigger has a next Cast Speed breakpoint");
+    const int needed = static_cast<int>(std::ceil(*look.found->toNext - 1e-6)), spare = static_cast<int>(std::floor(look.found->spare));
+    const auto there = with("+" + std::to_string(needed) + "% Cast Speed");
+    DpsAsk ask;
+    ask.labels = {"A: %1 DPS", "B: %1 DPS", "C: %1 DPS", "D: %1 DPS"};
+    ask.builds = {mia, with("+1% Cast Speed"), there, with("-" + std::to_string(spare + 1) + "% Cast Speed"), with("+10% additional damage")};
+    const DpsLines lines = dpsLines(ask, dpsOfAll(ask, dps));
+    std::printf("    %s\n", qPrintable(dpsLinesText(lines).replace("\n", "\n    ")));
+    check(needed > 1 && lines.size() == 4 && lines[0].note == QString("+%1% Cast Speed to next breakpoint").arg(needed - 1) &&
+              lines[1].note == "reaches a Cast Speed breakpoint" && lines[2].note == "falls below a Cast Speed breakpoint" && lines[3].note.isEmpty() &&
+              lines.foot == QString("Next breakpoint: +%1% Cast Speed for %2 DPS").arg(needed).arg(dpsPercent(dps(there) / now - 1.0)),
+          "the DPS lines say how far the next Cast Speed breakpoint is and what it gives");
+    ask.labels = {"D: %1 DPS"};
+    ask.builds = {mia, with("+10% additional damage")};
+    check(dpsLines(ask, dpsOfAll(ask, dps)).foot.isEmpty(), "a change that leaves Cast Speed alone says nothing of breakpoints");
 }
 
 // Talents show the game's hover card (owner, 2026-11-08): kind, points, lines, "Next level".
@@ -1001,6 +1032,7 @@ void selftestTalents(const Selftest& self) {
                      !talentImage("God_of_Might", 2, 0).isNull(),
                  "talent pages, core talents and talents have their pictures");
     checkTalentTooltips(self);
+    checkBreakpointLines(self);
     checkTalentPages(self);
     checkFirstPick(self);
 }

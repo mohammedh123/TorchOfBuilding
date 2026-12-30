@@ -372,6 +372,7 @@ struct CalcContext {
     void castRate();
     void alternateCasts();
     void tangleBreakpoint();
+    void noteBreakpoint(bool trigger, double frames, double speed, double increased, double next, double below);
     void fixedCooldownCasts();
     double recoveredCooldown(double seconds);
     bool waitsForCooldown = false;   // Lightning Storm: its cooldown, not its cast time, sets its casts
@@ -785,6 +786,7 @@ struct CalcContext {
     void manaRecoverySheet(SkillDpsResult& out);
     void spellSheetRanges();   // r.sheetRanges for a spell
     // fillSheet's sections, each at its place in the in-game sheet's order; each writes only what the build uses.
+    void sheetBreakpoint(SheetRows& w);    // Damage, after the speed rows: a skill cast on whole frames
     void sheetMultistrike(SheetRows& w);   // Damage, after the speed rows
     void sheetAdventure(SheetRows& w, bool readsSealedMana);   // Other: Movement Speed, Duration, CDR, Skill Area, Sealed Mana
     void sheetBattle(SheetRows& w);        // Other: ailment chances, Max Sentry Quantity

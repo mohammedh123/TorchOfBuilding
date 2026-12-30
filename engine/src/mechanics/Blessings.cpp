@@ -641,6 +641,8 @@ void CalcContext::blessingTriggers() {
         const double frames = std::max(1.0, std::round(interval * kFramesPerSecond));
         r.castsPerSecond = std::min(kMaxActionsPerSecond, kFramesPerSecond / frames);
         triggerTiming = BlessingTriggerTiming{m.value, (1.0 + triggerInc / 100.0) * triggerMore, interval, frames};
+        noteBreakpoint(true, frames, triggerTiming->speed, triggerInc, frames > 1.0 ? m.value * kFramesPerSecond / (frames - 0.5) : 0.0,
+                       m.value * kFramesPerSecond / (frames + 0.5));
         r.breakdown.add("Speed", std::format("Triggered once every {:g} s at {:g} max Blessing stacks, shortened by Cast Speed "
                                              "to {:.3f} s, rounded to {:g} frames",
                                              m.value, maxStacks, interval, frames));
