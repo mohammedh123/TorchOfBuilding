@@ -306,7 +306,8 @@ void LoadContext::supportSlotEnergy() {
     energy += b.mods.sum(ModType::Base, {"MaxEnergy"}, EvalContext{b.main.tags, 0, &b.config});
     b.config.vars["energy"] = energy;
     b.config.vars["energy spent"] = spent;
-    if (!b.config.var("remaining energy")) b.config.vars["remaining energy"] = energy - spent;
+    // Never below 0: supports over the character's Energy would turn Lich's Dirge's loss into a bonus (2026-12-30).
+    if (!b.config.var("remaining energy")) b.config.vars["remaining energy"] = std::max(0.0, energy - spent);
 }
 
 } // namespace tob::load

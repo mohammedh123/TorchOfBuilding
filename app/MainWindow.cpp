@@ -2589,7 +2589,8 @@ void MainWindow::showDpsRows(const SkillDpsResult& shown) {
     // Energy: character level and gear Energy, spent on unlocking support skill slots.
     const double energy = state_.config.var("energy").value_or(0.0);
     const double spent = state_.config.var("energy spent").value_or(0.0);
-    const double remaining = state_.config.var("remaining energy").value_or(energy - spent);
+    const double over = energy - spent;   // "remaining energy" stops at 0 (Config.cpp)
+    const double remaining = over < 0.0 ? over : state_.config.var("remaining energy").value_or(over);
     QString energyText = tr("%1 left (%2 of %3 on support slots)").arg(remaining).arg(spent).arg(energy);
     if (remaining < 0) energyText = checkcolour::span(energyText);   // amber: a check, not an error (owner, 2026-12-04)
     row(tr("Energy"), energyText);

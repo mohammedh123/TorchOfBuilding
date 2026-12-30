@@ -278,6 +278,31 @@ void checkAreaTab(MainWindow& w, const std::function<void(bool, const QString&)>
     tabs->setCurrentIndex(0);
 }
 
+static void checkEnergyShort(windowcheck::Run& run) {
+    MainWindow& w = run.w;
+    auto settle = [&w] {
+        windowcheck::wait(50);
+        while (w.recalculationWaits()) QApplication::processEvents(QEventLoop::AllEvents, 20);
+    };
+    auto warned = [&w] {   // the note, and the row's "-10 left"
+        bool note = false, row = false;
+        for (const QLabel* l : w.findChildren<QLabel*>()) {
+            if (!l->isVisibleTo(&w)) continue;
+            note = note || l->text().contains("need more Energy than the character has");
+            row = row || QString(l->text()).remove(QRegularExpression("<[^>]*>")).contains(QRegularExpression("^-\\d+(\\.\\d+)?(e\\+\\d+)? left \\("));
+        }
+        return note && row;
+    };
+    openResults(w, "Main");
+    const QString before = run.box->toPlainText();
+    const bool first = warned();
+    run.box->setPlainText(before + "\n-5000 Max Energy");
+    settle();
+    run.check(!first && warned(), "supports over the character's Energy are warned about, with how much is missing");
+    run.box->setPlainText(before);
+    settle();
+}
+
 static void checkUnsupported(windowcheck::Run& run) {
     MainWindow& w = run.w;
     auto settle = [&w] {
@@ -445,5 +470,6 @@ void windowcheck::results(Run& run) {
     checkSheetTabs(run.w, run.check);
     checkAreaTab(run.w, run.check);
     checkUnsupported(run);
+    checkEnergyShort(run);
     checkHiddenTabs(run);
 }

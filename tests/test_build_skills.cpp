@@ -1457,6 +1457,24 @@ TEST_CASE("Spell Tangle: 2 Tangles at base, + Max Tangle Quantity up to 4; Nethe
     CHECK(skillWith("Test Bolt", {nether}, {{"synthetic troop max life", 8000}}).dps == Approx(plain.dps));
 }
 
+TEST_CASE("Supports over the character's Energy leave none remaining: Lich's Dirge gives no bonus for it") {
+    // A level 1 character with five supports has far less Energy than they need.
+    auto run = [](const char* line, int level) {
+        nlohmann::json build = attackBuild(false, false);
+        build["character_level"] = level;
+        build["skills"]["main"] = "Fire Burst";
+        build["skills"]["active"] = {{{"name", "Fire Burst"}, {"supports", nlohmann::json::array()}}};
+        for (int i = 0; i < 5; ++i) build["skills"]["active"][0]["supports"].push_back({{"name", "Multiple Projectiles"}, {"level", 20}});
+        if (line) build["items"].push_back({{"slot", "Belt"}, {"name", "Test Belt"}, {"lines", {line}}});
+        return loadBuild(gameData(), build);
+    };
+    const char* dirge = "-2% additional damage for every 1 remaining Energy, up to -50%";
+    const BuildState poor = run(dirge, 1);
+    CHECK(poor.config.var("energy spent").value_or(0.0) > poor.config.var("energy").value_or(0.0));
+    CHECK(poor.config.var("remaining energy").value_or(-1.0) == 0.0);
+    CHECK(calculateMainSkillDps(poor).dps == Approx(calculateMainSkillDps(run(nullptr, 1)).dps));
+}
+
 TEST_CASE("Energy: character level, item Energy and Max Energy feed remaining Energy lines") {
     // 100 levels + 122 on the two-handed weapon = 222 Energy: +44% additional damage at +1% per 5.
     nlohmann::json build = attackBuild(false, false);
