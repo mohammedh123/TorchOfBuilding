@@ -127,12 +127,15 @@ private:
         step();
         single_ = each(all_.size(), [&](std::size_t i) { return s_.with({static_cast<int>(i)}); }, &alone_);
         std::vector<std::string> places;
-        for (const UpgradeOption& o : s_.options) places.push_back(o.place);
+        for (const UpgradeOption& o : s_.options)
+            if (!o.compareToBase) places.push_back(o.place);
         std::sort(places.begin(), places.end());
         places.erase(std::unique(places.begin(), places.end()), places.end());
         const std::vector<double> empty = each(places.size(), [&](std::size_t i) { return s_.without(places[i]); });
         for (int i : all_) {
-            const double from = empty[static_cast<std::size_t>(std::lower_bound(places.begin(), places.end(), at(i).place) - places.begin())];
+            double from = out_.base;
+            if (!at(i).compareToBase)
+                from = empty[static_cast<std::size_t>(std::lower_bound(places.begin(), places.end(), at(i).place) - places.begin())];
             own_.push_back(from > 0.0 ? single(i) / from - 1.0 : kNone);
             if (!std::isnan(single(i))) keep({{i}, single(i), alone_[static_cast<std::size_t>(i)]});
         }

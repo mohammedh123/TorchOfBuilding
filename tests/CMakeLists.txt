@@ -57,6 +57,7 @@ add_executable(tob_tests
     test_coverage_serve.cpp
     test_coverage_upgrades.cpp
     ${CMAKE_SOURCE_DIR}/tools/coverage/json_report.cpp
+    ${CMAKE_SOURCE_DIR}/tools/coverage/text_report.cpp
     ${CMAKE_SOURCE_DIR}/tools/coverage/serve.cpp
     ${CMAKE_SOURCE_DIR}/tools/coverage/upgrades_json.cpp
     no_dialogs.cpp
@@ -107,3 +108,10 @@ foreach(build ${TOB_BUILD_FILES})
              COMMAND tob_coverage "${CMAKE_SOURCE_DIR}/data" --check-dps "${build}" "${CMAKE_CURRENT_SOURCE_DIR}/dps_baselines.json")
     set_tests_properties("DPS pinned: ${name}" PROPERTIES SKIP_RETURN_CODE 77 LABELS dps)
 endforeach()
+
+# Like --stat inert, unsupported lines first, keeping repeated lines. No summary or DPS.
+add_test(NAME "Coverage diagnostics"
+         COMMAND tob_coverage "${CMAKE_SOURCE_DIR}/data" --build "${CMAKE_CURRENT_SOURCE_DIR}/coverage_diagnostics.json" --diagnostics)
+set(inert "  INERT Extra modifiers [|] Minions are immune to Frostbite and Freeze")
+set_tests_properties("Coverage diagnostics" PROPERTIES
+    PASS_REGULAR_EXPRESSION "^UNSUPPORTED  Extra modifiers [|] no such line [|] [^\n]+\n${inert}\n${inert}\n$")

@@ -22,6 +22,7 @@ struct UpgradeOption {
     bool big = false;    // a whole item or a support: judged again after the rest of the build has adapted to it
     std::vector<std::string> lines;   // the modifier lines it gives, to find out what wakes one that does nothing alone
     int group = 0;       // each group has its own places in what is tried together, so 180 Pactspirits do not push gear out
+    bool compareToBase = false;   // emptying this place leaves the build as it is, so skip without()
 };
 
 struct UpgradeSearch {

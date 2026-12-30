@@ -2,6 +2,7 @@
 //
 // One request a line:  {"id": <any JSON value>, "build": {<a build file>}}
 // One answer a line:   {"id": <the same>, "result": {<what --json prints>}}  or  {"id": <the same>, "error": "<why>"}
+// With "stat": "<name>" in the request, "result" is the text from --build <file> --stat <name> instead.
 //
 // "id" is null when the request has none or its line cannot be read. Empty lines are skipped. A line has no length
 // limit but memory; arrays and objects nest at most kMaxDepth deep.
