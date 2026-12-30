@@ -46,6 +46,10 @@ void checkJudgmentScaling(const nlohmann::json& js) {
               scaleLine("Regenerates 0.4% Mana per second while Focus Blessing is active(Max Active Divinity: 1)", 1.59) ==
                   "Regenerates 0.636% Mana per second while Focus Blessing is active(Max Active Divinity: 1)",
           "Judgment boosts regeneration, to three decimals (owner's screenshots at +52% and +59%)");
+    check(scaleLine("Elixir Skills gain 2.5 Charging Progress every second(Max Active Divinity: 1)", 1.52) ==
+                  "Elixir Skills gain 3.8 Charging Progress every second(Max Active Divinity: 1)" &&
+              scaleLine("Elixir Skills gain 0.5 Charging Progress every second", 1.52) == "Elixir Skills gain 0.76 Charging Progress every second",
+          "Judgment boosts Charging Progress (owner, 2026-12-31)");
     check(scaleLine("+1 Max Focus Blessing Stacks", 1.47) == "+1 Max Focus Blessing Stacks", "a count still rounds");
     check(scaleLine("0.3% Attack Speed for every 1% of Life lost(Max Active Divinity: 1)", 1.4) ==
               "0.42% Attack Speed for every 1% of Life lost(Max Active Divinity: 1)",

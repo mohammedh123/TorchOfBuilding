@@ -914,8 +914,10 @@ QString scaleLine(const QString& line, double factor) {
         const QString before = line.left(at);
         const bool signedValue = !m.captured(1).isEmpty();
         const bool regenerates = before.endsWith("Regenerates ") || before.endsWith("Regenerate ");
+        // "Elixir Skills gain 2.5 Charging Progress every second" (owner, 2026-12-31). ASSUMED: it keeps two decimals.
+        const bool charges = before.endsWith("gain ") && line.mid(m.capturedEnd()).startsWith(" Charging Progress every second");
         bool scale = (signedValue || at == 0 || (adds && seen < 2) || before.endsWith("Consumes ") ||
-                      before.endsWith("Restores ") || regenerates) &&
+                      before.endsWith("Restores ") || regenerates || charges) &&
                      !before.endsWith("every ") && !before.endsWith("up to ");
         ++seen;
         if (!scale) continue;
@@ -924,7 +926,7 @@ QString scaleLine(const QString& line, double factor) {
         static const QRegularExpression rate(QStringLiteral("^%? [A-Za-z ]+ (?:per|for every) [0-9]"));
         const bool perStat = rate.match(line.mid(m.capturedEnd())).hasMatch();
         const double rounded = regenerates && percent ? std::round(v * 1000.0) / 1000.0
-                               : perStat              ? std::round(v * 100.0) / 100.0
+                               : perStat || charges   ? std::round(v * 100.0) / 100.0
                                : percent              ? std::round(v * 10.0) / 10.0 : std::floor(v + 0.5);
         out += line.mid(last, at - last) + m.captured(1) + QString::number(rounded, 'g', 12);
         last = m.capturedEnd();
