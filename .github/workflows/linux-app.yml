@@ -27,7 +27,7 @@ jobs:
     env:
       QT_VERSION: 6.8.0
       CCACHE_DIR: /ccache
-      CCACHE_SLOPPINESS: pch_defines,time_macros
+      CCACHE_SLOPPINESS: pch_defines,time_macros,include_file_mtime,include_file_ctime
     steps:
       - name: Tools
         run: |
@@ -184,7 +184,8 @@ jobs:
           name=TorchOfBuilding-$version-linux-app-x64
           mkdir dist
           mv checks "dist/$name"
-          rm "dist/$name/tob_app_linkcheck" "dist/$name/tob_craft_selftest"
+          mv "dist/$name/tob_app_linkcheck" .
+          rm "dist/$name/tob_craft_selftest"
           mv release/*/data "dist/$name/data"
           cp tools/release/linux/README.txt tools/release/PATCH_NOTES.txt "dist/$name/"
           cp LICENSE "dist/$name/LICENSE.txt"
@@ -210,10 +211,15 @@ jobs:
               DISPLAY=:9 TOB_SHOT=/shots TOB_SHOT_EDIT=$tab TOB_SETTINGS_DIR=$(mktemp -d) TOB_OPEN=$(ls /tmp/app/*/data/builds/Mia_Sage_2.json) timeout 100 /tmp/app/*/TorchOfBuilding
               mkdir -p "/shots/$tab"; mv /shots/*.png "/shots/$tab/"
           done
-          ls /shots/Gear | wc -l
+          # HTTPS with the packed OpenSSL: the feedback Worker's health answer; nothing is sent or stored. Build links stay here.
+          cp /tob_app_linkcheck /tmp/app/*/
+          TOB_UITEST=/shots/https.txt TOB_UITEST_AREAS=feedback TOB_SETTINGS_DIR=$(mktemp -d) TOB_AUTOSAVE_MS=400 TOB_BUILDLINK_URL=http://127.0.0.1:47124 \
+              QT_QPA_PLATFORM=offscreen timeout 60 /tmp/app/*/tob_app_linkcheck || true
+          grep HTTPS /shots/https.txt
+          grep -q '^ok .*over HTTPS' /shots/https.txt
           S
           mkdir -p shots
-          start() { mkdir -p "shots/$2"; docker run --rm -v "$PWD/start.sh:/start.sh:ro" -v "$PWD/dist:/dist:ro" -v "$PWD/shots/$2:/shots" "$1" bash /start.sh > "$2.txt" 2>&1 && echo "ok    $1" || { echo "FAIL  $1"; tail -20 "$2.txt"; return 1; }; }
+          start() { mkdir -p "shots/$2"; docker run --rm -v "$PWD/start.sh:/start.sh:ro" -v "$PWD/dist:/dist:ro" -v "$PWD/tob_app_linkcheck:/tob_app_linkcheck:ro" -v "$PWD/shots/$2:/shots" "$1" bash /start.sh > "$2.txt" 2>&1 && { echo "ok    $1"; tail -1 "$2.txt"; } || { echo "FAIL  $1"; tail -20 "$2.txt"; return 1; }; }
           start debian:12 debian12 & a=$!; start ubuntu:22.04 ubuntu2204 & b=$!; start fedora:latest fedora & c=$!
           bad=0; for p in $a $b $c; do wait $p || bad=1; done; exit $bad
 
