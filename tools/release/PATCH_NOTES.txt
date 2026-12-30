@@ -1,6 +1,45 @@
 TorchOfBuilding - patch notes
 =============================
 
+0.14.0-alpha
+------------
+Linux
+- The app now runs on Linux. This first version is experimental: it passes our tests, but nobody has used it on a real
+  Linux desktop or a Steam Deck yet, so please report what does not work.
+- Download the file ending in -linux-app-x64.tar.gz, unpack it and run TorchOfBuilding. It is added about 20 minutes after
+  the release. It needs a 64-bit system from about 2022 on: Ubuntu 22.04, Debian 12, Fedora or SteamOS 3.
+- For Import from game, pick the game's folder in your Steam library in Settings. The app does not update itself on Linux:
+  Check for updates opens the download page.
+
+Slates
+- Lines ending in "(Max Active Divinity: N)" count in full. Several did nothing: Minion damage conversions, Beam Length and
+  Momentum's Attack Damage among them.
+- A spare Nether King's Divinity in the inventory no longer switches off the one on the board.
+- Damage gained on defeat follows the enemies defeated in the Config tab, so it adds nothing on the dummy.
+
+Skills and heroes
+- Full DPS: Eternal Flames' Attack and Cast Speed from Heat Up reaches your skills that fire no ammo, such as Swift Shadow
+  Raid beside Chromatic Shot.
+- Thunderclap and Waiting Attack count for "each time Agility Blessing was consumed recently".
+- Thea's Artificial Moon counts Tenacity and Agility Blessing together, up to 15%.
+
+Gear and Kismets
+- Ghost Slaughter: a build that stays at Low Life keeps its Fervor.
+- Horn Ring's crit bonuses go to your Minions, for 6 s after an Empower Skill.
+- Lich's Dirge: Aura Effect counts your non-Exclusive supports, and the damage lost to Energy stops at 50%.
+- Onslaughter reads the main skill's Strength, Dexterity or Intelligence tag.
+- Corroded Legendary Soldier Spectacles give their Armor Penetration at 4 stacks of Renown.
+- Mechanical Tree counts every Spirit Magus, and the prism line every Synthetic Troop Minion you own.
+- Tiger's Chain counts your Combo Finishers. Combo Point damage on a Finisher's crits no longer counts on other hits.
+- Damage for each type of Ailment or Crowd Control Effect counts both kinds.
+- Wriggling Tango needs 300% Movement Speed.
+- Second halves of some lines were dropped and now count: Skill Cost on rings with Max Mana, Strange Snow's Affliction.
+
+Look
+- Crafted gear of item level 100 has the game's Priceless look on its tile and card.
+
+Builds that use any of the lines above can read higher or lower than before.
+
 0.13.11-alpha
 -------------
 Streaming
