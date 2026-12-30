@@ -1781,7 +1781,7 @@ static bool readsLifeState(const ModDB& db) {
 // Without a Berserk cycle (every build, owner 2026-12-26: Recklessness' cost feeds its own damage for Life lost): the Life swings under
 // every loss and restore of Life the finished defences hold (your costs, your lines, Regain, Regeneration), then the calculation runs
 // again with what that leaves, until the average Life settles (it can change how often you lose Life). "Life consumed recently" stays the costs' own
-// (Context.cpp skillCosts; owner, 2026-11-01). ASSUMED: Tonics are not played;
+// (Context.cpp skillCosts; owner, 2026-11-01). Restoration Skills are cast in it (LifeSwing.cpp). ASSUMED:
 // a skill ticked for Full DPS swings under its own costs alone. `swung`: the build as last run.
 static SkillDpsResult withLifeSwing(const BuildState& build, BuildState& swung) {
     SkillDpsResult r = mainSkillDpsOnce(build);

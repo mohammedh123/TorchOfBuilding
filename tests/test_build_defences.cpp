@@ -2382,6 +2382,33 @@ TEST_CASE("The Life swing with Restoration Skills averages what a long Life time
     }
 }
 
+TEST_CASE("A Restoration Skill the Life swing never casts changes nothing") {
+    Defences d;
+    d.maxLife = d.unsealedLife = 1492.0;
+    d.lifeRegenPerSecond = 40.0;
+    calc::LifeLoad load;
+    load.casts = 1.7;
+    load.perCastShare = 3.0;
+    load.regains = false;
+    calc::LifeLoad other = load;
+    other.casts = 2.3;
+    const auto bare = calc::lifeSwing(d, load);
+    const auto [bareA, bareB] = calc::lifeCycle(d, load, 0.96, other, 4.94);
+    d.restorationSkills.push_back({"Compound Tonic", 686.0, 2.0, 16.7, 1.0, 35.0});
+    const auto idle = calc::lifeSwing(d, load);
+    const auto [idleA, idleB] = calc::lifeCycle(d, load, 0.96, other, 4.94);
+    REQUIRE(bare.missingPercent > 0.0);
+    CHECK(idle.missingPercent == bare.missingPercent);
+    CHECK(idleA.missingPercent == bareA.missingPercent);
+    CHECK(idleB.missingPercent == bareB.missingPercent);
+    CHECK(idleB.consumedPerSecond == bareB.consumedPerSecond);
+    // At Low Life it is cast, and heals.
+    load.perCastShare = other.perCastShare = 30.0;
+    const double healed = calc::lifeSwing(d, load).missingPercent;
+    d.restorationSkills.clear();
+    CHECK(healed < calc::lifeSwing(d, load).missingPercent);
+}
+
 TEST_CASE("Ice Pulse: part of the Mana Cost is Life") {
     const double all = spellWith({"Converts 100% of Mana Cost to Life Cost"}).lifeCostPerCast;
     REQUIRE(all > 0.0);
