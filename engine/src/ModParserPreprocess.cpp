@@ -850,6 +850,7 @@ TOB_NOINLINE void rewriteWordings(std::string& s, ParseResult& result) {
         result.supportScoped = true;
     }
     if (strip(s, " for this skill")) result.selfScoped = true;
+    if (s.ends_with("% skill area for the skill") && strip(s, " for the skill")) result.selfScoped = true;   // Fallen Star: Gravity
     if (strip(s, " inflicted by this skill")) result.selfScoped = true;
     if (strip(s, " to this skill")) result.selfScoped = true;   // "Adds 1 - 1 Base Wilt Damage to this skill"
     // Howling Gale's card: "This skill 21.5 % additional damage for every ..." has no sign and a spaced %.

@@ -189,13 +189,13 @@ void checkAreaTab(MainWindow& w, const std::function<void(bool, const QString&)>
     for (const char* gear : {"items", "equipped", "inventory"}) several.erase(gear);   // a weapon that puts its own skill in slot 1
     several["skills"]["main"] = "Hound's Fangs";
     several["skills"]["active"] = {{{"name", "Hound's Fangs"}, {"level", 20}}, {{"name", "Thunder Spike"}, {"level", 20}, {"full_dps", true}},
-                                   {{"name", "Berserking Blade"}, {"level", 20}, {"full_dps", true}}};
+                                   {{"name", "Groundshaker"}, {"level", 20}, {"full_dps", true}}};
     several["extra_lines"] = {"+1 Shadow Quantity", "+50% additional Skill Area"};
     show(several);
     check(diagram->isVisibleTo(page) && !page->findChild<QLabel*>("areaMessage")->isVisibleTo(page) && page->findChildren<QFrame*>("areaRow").size() == 2 &&
               text("areaName").contains("Hound's Fangs: Massive Fang") && text("areaName").contains("Thunder Spike: Shadow Tracking Area"),
           "three Full DPS skills: the known ones are drawn: " + text("areaName") + " (" + text("areaRadius") + ")");
-    check(text("areaUnknown").contains("Thunder Spike") && text("areaUnknown").contains("Berserking Blade") && !text("areaUnknown").contains("Hound"),
+    check(text("areaUnknown").contains("Thunder Spike") && text("areaUnknown").contains("Groundshaker") && !text("areaUnknown").contains("Hound"),
           "and those whose radius is not known are named: " + text("areaUnknown"));
     check(!picker->isVisibleTo(&w) && (tabs->setCurrentIndex(0), picker->isVisibleTo(&w)), "the skill list hides on Area, which shows them all");
     tabs->setCurrentIndex(2);

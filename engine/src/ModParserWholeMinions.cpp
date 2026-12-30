@@ -2444,6 +2444,17 @@ static void addCoverageRules9(std::vector<Rule>& r) {
     // Haunting Abomination: Misdeeds (Terra.cpp terraExpansion).
     per(R"(^additionally increases this skill's damage when the supported skill's terra expands: \+?([\d.]+)% additional damage for every 1 ?s the expansion lasts$)",
         "Damage", PerStat{.var = "terra expansion seconds", .exact = true});
+    // Frost Terra: Cohesion.
+    r.push_back(Rule{re(R"(^\+?([\d.]+)% additional damage and -([\d.]+)% skill area for the terra created by the supported skill every [\d.]+ ?s\. stacks up to (\d+) times?(?:\(s\))?$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod damage = make("Damage", ModType::Additional, std::stod(m[1].str()));
+                         Mod area = make("SkillArea", ModType::Increased, -std::stod(m[2].str()));
+                         for (Mod* mod : {&damage, &area}) {
+                             mod->per = PerStat{.var = "stacks", .maxSteps = std::stod(m[3].str())};
+                             out.push_back(std::move(*mod));
+                         }
+                         return true;
+                     }});
     // Split Firebolt: Split and Focal Point (Projectiles.cpp smallFireballs).
     value(R"(^\+?(\d+) to the quantity of forked small fireballs$)", "SmallFireballs", ModType::Base);
     per(R"(^\+?([\d.]+)% additional hit damage for large fireballs for every 1 forked small fireball(?:\(s\))? the supported skill has$)", "HitDamage",

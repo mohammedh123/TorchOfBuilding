@@ -196,6 +196,9 @@ struct MainSkill {
     double massiveFangRadius = 0.0;   // and its "to enemies within 8m"
     // The card's own "Radius" stat (data/json/skill_stats_owner.json, e.g. "3 m"), in metres; tlidb gives none. 0: not known.
     double areaRadius = 0.0;
+    double terraRadius = 0.0;   // its "Terra Radius"
+    double fireBombRadius = 0.0;   // Flame Jet's "Fire Bomb Radius"
+    double steepAreaRadius = 0.0;   // its "Steep Strike Radius": areaRadius is then the Sweep Slash's
     // Shadow Swamp: its card's "On hit, Shadow Shot moves the existing Swamp Terra ... and causes another explosion",
     // and Shadow Shot's damage at the skill's level row (Splatter's Shadow Shots).
     bool swampMoves = false;
