@@ -42,7 +42,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             /ccache
@@ -59,8 +59,16 @@ jobs:
           source /opt/rh/gcc-toolset-14/enable
           export QT_DIR=/qt/$QT_VERSION/gcc_64
           cmake --preset msvc -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_FLAGS=-fpch-preprocess
-          cmake --build --preset msvc-release --target TorchOfBuilding tob_app_linkcheck tob_craft_selftest tob_tests -- -k 0
+          cmake --build --preset msvc-release --target TorchOfBuilding tob_app_linkcheck tob_craft_selftest tob_tests tob_coverage -- -k 0
           ccache -s
+
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: always()
+        with:
+          path: |
+            /ccache
+            /qt
+          key: linux-app-${{ github.run_id }}
 
       - name: Tests
         run: ctest --preset msvc-release
