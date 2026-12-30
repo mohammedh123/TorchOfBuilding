@@ -1,6 +1,22 @@
 TorchOfBuilding - patch notes
 =============================
 
+0.13.11-alpha
+-------------
+Streaming
+- OBS's Window Capture can show the app's other windows too: the skill picker, the crafting window, Settings and the
+  rest. The switch is in Settings > General, "Show hover cards and windows in OBS's Window Capture", off by default. If
+  you turned it on in 0.13.10, it stays on and now covers both.
+
+Hero
+- The Scent Bottle says why its Ingredients do nothing, and what to do: the skill in its slot is not an Elixir, or the
+  base trait is switched off.
+
+Sheet and Calcs
+- Heat Up skills show the bonuses they have most of the time, usually at max stacks. They always showed the start of the
+  cycle, such as +0% Cast Speed on Eternal Flames. DPS does not change.
+- Spell Tangle: Calcs says how much more Cast Speed the next faster step needs.
+
 0.13.10-alpha
 -------------
 Streaming
