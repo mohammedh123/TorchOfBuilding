@@ -2876,8 +2876,9 @@ TEST_CASE("Tumbleweed Seed: Charging Progress for every 6 m moved, none standing
     CHECK(e->moveInterval == Approx(0.5));
     for (const LineReport& l : state.lines)
         if (l.source.find("Tumbleweed Seed") != std::string::npos) CHECK(l.ok);
-    auto tumbleweed = [&](bool moving, std::optional<double> pace = std::nullopt) {
+    auto tumbleweed = [&](bool moving, std::optional<double> pace = std::nullopt, std::vector<std::string> lines = {}) {
         nlohmann::json b = mia;
+        for (const std::string& l : lines) b["extra_lines"].push_back(l);
         if (moving) b["config"]["flags"].push_back("constantly moving");
         if (pace) b["config"]["vars"]["metres moved per second"] = *pace;
         const SkillDpsResult r = calculateMainSkillDps(loadBuild(gameData(), b));
@@ -2891,6 +2892,17 @@ TEST_CASE("Tumbleweed Seed: Charging Progress for every 6 m moved, none standing
     CHECK_FALSE(moving.empty());
     CHECK(moving.find(" 0.00 m/s") == std::string::npos);
     CHECK(tumbleweed(false, 3.0).find("3.00 m/s") != std::string::npos);
+    // Movement Speed that counts attributes: +100% more of the 6.5 m/s base.
+    auto pace = [](const std::string& line) { return std::stod(line.substr(line.find("Tumbleweed Seed, ") + 17)); };
+    const double before = pace(tumbleweed(true, std::nullopt, {"+1000 Dexterity"}));
+    const double after = pace(tumbleweed(true, std::nullopt, {"+1000 Dexterity", "+1% Movement Speed for every 20 Dexterity"}));
+    INFO(before << " -> " << after);
+    CHECK(after >= before + 6.5 * 0.5 - 0.01);   // at least 50 steps of 20
+    CHECK(pace(moving) == Approx(calculateMainSkillDps(loadBuild(gameData(), [&] {
+                                     nlohmann::json b = mia;
+                                     b["config"]["flags"].push_back("constantly moving");
+                                     return b;
+                                 }())).metresPerSecond).margin(0.006));   // the same pace as Thunder Focus
 }
 
 TEST_CASE("Witch of the Night grants Focus Blessing only at max Night Feather stacks") {

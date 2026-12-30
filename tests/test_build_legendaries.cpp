@@ -1672,6 +1672,17 @@ TEST_CASE("Barrier Burst: 75% of the Barrier, triggered by damage you take while
     CHECK(run({triggers, replaces, hurts, moves}).castsPerSecond == 0.0);
     CHECK(run({triggers, replaces, hurts, moves}, {{"metres moved per second", 5.0}}).castsPerSecond == Approx(1.0));
     CHECK(run({triggers, replaces, hurts, timed, moves}, {{"metres moved per second", 5.0}}).castsPerSecond == Approx(1.0));
+    // "Constantly moving" is the Movement Speed, attributes counted: twice the base is 13 m/s.
+    auto running = [&](std::vector<std::string> lines) {
+        nlohmann::json build = attackBuild(false, false);
+        for (const std::string& l : {triggers, replaces, hurts, moves}) build["extra_lines"].push_back(l);
+        for (const std::string& l : lines) build["extra_lines"].push_back(l);
+        build["config"]["flags"].push_back("constantly moving");
+        return calculateMainSkillDps(loadBuild(data, build)).castsPerSecond;
+    };
+    CHECK(running({}) == Approx(6.5 / 5.0));
+    CHECK(running({"+100 Dexterity", "+1% Movement Speed for every 1 Dexterity"}) == Approx(running({"+100% Movement Speed"})));
+    CHECK(running({"+100% Movement Speed"}) > running({}));
     CHECK(run({triggers, replaces, hurts, "+50% chance to gain a Barrier when taking damage. Interval: 4s."}).castsPerSecond == Approx(1.0 / 4.1));
     // No Barrier while one stands (owner): a second timer of 1 s adds nothing, a shorter one takes over; metres moved help only
     // where they come between two of the timer's.

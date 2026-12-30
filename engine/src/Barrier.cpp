@@ -44,7 +44,7 @@ double BarrierGains::every(double stands) const {
 BarrierGains barrierGains(const ModDB& db, const Config& cfg, const EvalContext& ctx, double damaged) {
     constexpr double kRecently = 4.0, kLeast = 1e-3;
     BarrierGains out;
-    const double pace = movePace(cfg, db, EvalContext{0, 0, &cfg, "", nullptr});
+    const double pace = movePace(cfg, db, EvalContext{0, 0, &cfg, "", ctx.resolver});
     for (const Mod& m : db.mods()) {
         if (!m.stat.starts_with("Barrier") || !db.applies(m, ctx)) continue;
         auto clock = [&](double aSecond) {

@@ -1059,13 +1059,15 @@ static SkillDpsResult firingPasses(const BuildState& build) {
     }
     // Husk gives Elixirs Charging Progress on Critical Strike.
     const bool husk = std::any_of(build.elixirs.begin(), build.elixirs.end(), [](const auto& e) { return e.huskProgress > 0.0; });
+    // Tumbleweed Seed gives it for metres moved: at the Movement Speed the first pass worked out.
+    const bool tumbleweed = r.metresPerSecond > 0.0 && std::ranges::any_of(build.elixirs, [](const auto& e) { return e.moveProgress > 0.0; });
     // Debuffs per stack of Trauma, Wilt or Scorch (an Ignite) on the enemy scale the hits, but the stacks are worked out with the ailments
     // after them: the second pass takes the first one's (owner, 2026-11-02: the engine's own counts; Config sets them).
     const bool ailmentStacks = std::ranges::any_of(build.mods.mods(), [&](const Mod& m) {
         if (m.stat == "ScorchFireResistance") return !build.config.var("ignite stacks");
         return m.per && (m.per->var == "wilt stacks" || m.per->var == "trauma stacks") && !build.config.var(m.per->var);
     });
-    if (critBuffs.empty() && !numbOnCrit && !husk && !ailmentStacks) return r;
+    if (critBuffs.empty() && !numbOnCrit && !husk && !tumbleweed && !ailmentStacks) return r;
     // The next pass takes this one's rates. Rosa's Mercury cycle runs on the attack rate, which the cycle itself changes
     // (Realm's Attack Speed): it repeats until the rate settles (within 0.5%, at most 4 passes; GRosa2_Mana 2026-12-04).
     auto primed = [&](const SkillDpsResult& prev) {
@@ -1075,6 +1077,7 @@ static SkillDpsResult firingPasses(const BuildState& build) {
         if (regained) primeLosses(again.config, prev, build);
         const double hits = prev.castsPerSecond * prev.hitsPerCast;
         again.config.vars["crit chance"] = prev.critChance;
+        if (tumbleweed) again.config.vars["first pass metres per second"] = prev.metresPerSecond;
         again.config.vars["hits per second"] = hits;
         again.config.vars["crit rolls per second"] = critRollsPerSecond(prev);
         again.config.vars["casts per second"] = prev.castsPerSecond;

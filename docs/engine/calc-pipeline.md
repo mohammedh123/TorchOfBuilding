@@ -73,7 +73,7 @@ These recovery rates do not limit the casts used for DPS.
 "if": the step runs only when its condition (in `run`) holds. "after X (a, b)": this step reads a, b, which X wrote
 last. Worked out from the code with a script; a step's helpers are counted with it.
 
-- `applyElixirs` (Elixirs.cpp): writes built-in mods; elixirs
+- `applyElixirs` (Elixirs.cpp): writes built-in mods; elixirs. Tumbleweed Seed's pace is the first pass's `r.metresPerSecond` (Config "first pass metres per second", second pass)
 - `unsulliedBlade` (Rosa.cpp): writes built-in mods
 - `situationDefaults` (Context.cpp): writes Config "currents targets", "enemies in proximity", "enemies nearby", "enemy count", "life lost", "not in proximity of the enemy", "not nearby the enemy", "remnant stacks", "slow stacks", "types of elemental resistance with identical values", "types of resistance with identical values"; r.defences. after `applyElixirs` (elixirs)
 - `escapistBombs` (Escapist.cpp): writes Config "throws bombs"; bombCritChance, throwsBombs
