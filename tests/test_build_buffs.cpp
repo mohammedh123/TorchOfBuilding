@@ -2074,6 +2074,50 @@ TEST_CASE("Pungent Stimulant Salt multiplies a prepared Empower skill's effect")
     CHECK(with == Approx(2.0 * euphoria(without)).epsilon(0.01));
 }
 
+TEST_CASE("Pungent Stimulant Salt casts the installed Curse and Empower with their Hand Cast box off (2026-12-31)") {
+    std::ifstream in(std::string(TOB_DATA_DIR) + "/builds/Mia_Sage.json");
+    const nlohmann::json mia = nlohmann::json::parse(in);   // Lv. 3: every 6 s
+    auto with = [&](std::initializer_list<const char*> prepared, bool trait) {
+        nlohmann::json build = mia;
+        auto& active = build["skills"]["active"];
+        nlohmann::json kept = nlohmann::json::array();
+        for (const auto& s : active)
+            if (s.is_object() && s.value("name", "") != "Scorch") kept.push_back(s);
+        for (const char* p : prepared) kept.push_back({{"name", p}, {"hand_cast", false}, {"supports", nlohmann::json::array()}});
+        active = kept;
+        if (!trait) {
+            for (auto& pick : build["traits"]["picks"])
+                if (pick == "Pungent Stimulant Salt") pick = "";
+            auto& nodes = build["traits"]["nodes"];
+            for (auto it = nodes.begin(); it != nodes.end();) it = it->value("name", "") == "Pungent Stimulant Salt" ? nodes.erase(it) : it + 1;
+        }
+        return loadBuild(gameData(), build);
+    };
+    auto every = [](const BuildState& b, const std::string& skill) {
+        double seconds = 0.0;
+        for (const Mod& m : b.mods.mods())
+            if (m.stat == "PrepareInterval" && m.skillScope == skill) seconds += m.value;
+        return seconds;
+    };
+    auto cycle = [](const BuildState& b, const std::string& skill) {
+        for (const auto& u : b.buffUptimes)
+            if (u.name == skill) return u.cooldown;
+        return 0.0;
+    };
+    const BuildState curse = with({"Biting Cold"}, true);
+    CHECK(std::ranges::find(curse.curses, "Biting Cold") != curse.curses.end());
+    CHECK(every(curse, "Biting Cold") == 6.0);
+    const BuildState empower = with({"Ice Bond"}, true);
+    CHECK(cycle(empower, "Ice Bond") == Approx(6.0));
+    // Two of them share the picks. Without the trait nothing casts them.
+    const BuildState both = with({"Biting Cold", "Ice Bond"}, true);
+    CHECK(every(both, "Biting Cold") == 12.0);
+    CHECK(cycle(both, "Ice Bond") == Approx(12.0));
+    const BuildState none = with({"Biting Cold", "Ice Bond"}, false);
+    CHECK(std::ranges::find(none.curses, "Biting Cold") == none.curses.end());
+    CHECK(cycle(none, "Ice Bond") == 0.0);
+}
+
 TEST_CASE("Elixir skills take +Skill Level lines") {
     // Owner, 2026-10-31: Mia's Scorpion Stinger Distillate, a level 20 gem, is level 22 with Fallen Starlight's "+2 to
     // All Skills' Levels": +20.75% Attack and Cast Speed instead of level 20's +20% (her buff: +145.44%).

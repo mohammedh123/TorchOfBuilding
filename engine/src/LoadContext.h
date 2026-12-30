@@ -248,6 +248,7 @@ struct LoadContext {
     void dropEffectLines(nlohmann::json& text, const nlohmann::json& card, int level, const std::string& name, TagMask tags,
                          const nlohmann::json& supports);
     void miraculousGainSkills();   // Skills.cpp
+    double preparedEvery(TagMask tags, const nlohmann::json& slot) const;   // Skills.cpp
     void handCastOf(EmpowerBuff& buff, const nlohmann::json& card, const nlohmann::json& supports);
 
     // --- Talents.cpp ----------------------------------------------------------------------------------------
