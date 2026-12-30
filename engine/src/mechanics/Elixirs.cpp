@@ -13,6 +13,17 @@ static double restoringCooldown(double cooldown, bool restores, const ModDB& db,
     return restores ? cooldown / std::max(0.01, 1.0 + db.sum(ModType::Increased, {"RestorationCooldownRecovery"}, ctx) / 100.0) : cooldown;
 }
 
+// What a Tonic restores a second that cannot be removed: at full Life or Mana all of it is excess (owner, 2026-12-30: Sage's base
+// trait, "The Restoration Effect from Elixir Skills cannot be removed"). A recast takes the place of the restoration under way.
+// Read by Elixir of Immortality only (Defence.cpp, DefenceStates.cpp).
+static void tonicExcess(const BuildState::ElixirSkill& e, double casts, const ModDB& db, const EvalContext& ectx, double effect, double seconds,
+                        std::vector<Mod>& out) {
+    if (casts <= 0.0 || !db.flag("RestorationSticky", ectx) || db.flag("NoRestorationSkills", ectx)) return;
+    const double perSecond = effect / std::max(1.0 / casts, seconds);
+    for (const auto& [stat, amount] : {std::pair{"TonicExcessLife", e.restoresLife}, {"TonicExcessMana", e.restoresMana}, {"TonicExcessManaFlat", e.restoresManaFlat}})
+        if (amount > 0.0) out.push_back(builtin(stat, ModType::Base, amount * perSecond, e.name));
+}
+
 // Elixir skills (Sage, owner 2026-10-28). Each Elixir gains its Charging Progress per second in full (15 make a charge)
 // and is cast whenever a charge is ready (Perpetual Motion), no faster than its cooldown; a recast refreshes the
 // duration, so its Elixir Effect is up min(1, casts/s x duration) of the time. Elixir Skill Effect scales everything an
@@ -65,7 +76,7 @@ std::vector<Mod> elixirEffects(const BuildState& build, Config& cfg, Breakdown& 
         double rate = progress / (15.0 * (1.0 - refund));
         if (refund > 0.0)
             breakdown.add("Buffs", std::format("{}: each cast gives back {:g}% of a charge", e.name, refund * 100.0));
-        if (e.cooldown > 0.0) rate = std::min(rate, 1.0 / restoringCooldown(e.cooldown, e.restoresLife > 0.0, db, ectx));
+        if (e.cooldown > 0.0) rate = std::min(rate, 1.0 / restoringCooldown(e.cooldown, e.restoresLife + e.restoresMana + e.restoresManaFlat > 0.0, db, ectx));
         casts.push_back(rate);
         totalCasts += rate;
     }
@@ -105,12 +116,15 @@ std::vector<Mod> elixirEffects(const BuildState& build, Config& cfg, Breakdown& 
         const double scale = (1.0 + increased / 100.0) * more;
         // A Tonic: "This skill's Restoration Effect and Duration are also affected by Elixir Effect and Duration" (tlidb).
         // ASSUMED: the bonuses add up, one charge at most without lines for more, and it starts the fight with all of them.
+        auto sum = [&](ModType type, const char* stat) { return db.sum(type, {stat}, ectx) / 100.0; };
+        const double effect = 1.0 + increased / 100.0 + sum(ModType::Increased, "RestorationEffect");
+        const double restores = effect * more * db.more({"RestorationEffect"}, ectx);
+        const double lasts = 1.0 + (db.sum(ModType::Increased, {"SkillEffectDuration", "ElixirDuration", "RestorationDuration"}, ectx)) / 100.0;
+        const double within = db.flag("RestorationInstant", ectx) ? 0.0 : e.restoresWithin * std::max(0.0, lasts) * db.more({"SkillEffectDuration", "ElixirDuration"}, ectx);
+        tonicExcess(e, casts[i], db, ectx, restores, within, out);
         if (e.restoresLife > 0.0 && !db.flag("NoRestorationSkills", ectx)) {
-            auto sum = [&](ModType type, const char* stat) { return db.sum(type, {stat}, ectx) / 100.0; };
-            const double effect = 1.0 + increased / 100.0 + sum(ModType::Increased, "RestorationEffect");
-            RestorationHeal heal{e.name, e.restoresLife * effect * more * db.more({"RestorationEffect"}, ectx)};
-            const double lasts = 1.0 + (db.sum(ModType::Increased, {"SkillEffectDuration", "ElixirDuration", "RestorationDuration"}, ectx)) / 100.0;
-            heal.seconds = db.flag("RestorationInstant", ectx) ? 0.0 : e.restoresWithin * std::max(0.0, lasts) * db.more({"SkillEffectDuration", "ElixirDuration"}, ectx);
+            RestorationHeal heal{e.name, e.restoresLife * restores};
+            heal.seconds = within;
             heal.every = casts[i] > 0.0 ? 1.0 / casts[i] : 0.0;
             for (const Mod& m : db.mods())
                 if (m.stat == "SevereChargingProgress" && db.applies(m, ectx)) {

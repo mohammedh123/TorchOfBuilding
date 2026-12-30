@@ -198,7 +198,7 @@ struct Defences {
     };
     std::vector<RestorationSkill> restorationSkills;
     double leaveLowLess = 0.0, leaveLowSeconds = 0.0;   // The Brave's Dirge: % less damage taken for a while after Low Life
-    // Temporary Life (tlidb Life: extra Life, taken first), in the pool below; whole again every so many seconds (0: once).
+    // Temporary Life (tlidb Life: extra Life, taken first), counted in maxLife and unsealedLife; whole again every so many seconds (0: once).
     double temporaryMana = 0.0;    // Elixir of Immortality's, counted in maxMana and unsealedMana
     double troopOverload = 0.0;    // the share of the time (0-1) your Synthetic Troops have Overload
     double temporaryLife = 0.0, temporaryLifeEvery = 0.0;
@@ -305,6 +305,9 @@ void setLosses(Defences& d, const ModDB& db, const EvalContext& ctx);
 // (0: never). calculateDefences knows only that you keep hitting; the calculation sets it again from its rates
 // (mechanics/DefenceStates.cpp).
 void setFightRates(Defences& d, const std::function<double(std::string_view)>& perSecond);
+// The restores and losses as often as the first pass brought them (Config vars, named by firstPassEvery); false before any pass.
+std::string firstPassEvery(const std::string& need, double interval);
+bool firstPassRates(Defences& d, const Config& cfg);
 
 // A sealing skill's Sealed Mana Compensation: the stats of lines naming it ("for Steadfast", also read for its Precise
 // version; "for Spirit Magus Skills" for a "Summon ... Magus" skill), and its total increased compensation asked as

@@ -1890,7 +1890,7 @@ TEST_CASE("Temporary Life is lost first: a follower's Warcry and what is restore
     CHECK(vessel.temporaryLife == Approx(0.05 * plain.unsealedLife));
     CHECK(vessel.ehpPool == Approx(plain.ehpPool + vessel.temporaryLife));
     CHECK(hitSurvival(vessel).full == Approx(vessel.ehpPool));
-    CHECK(vessel.maxLife == Approx(plain.maxLife));
+    CHECK(vessel.maxLife == Approx(plain.maxLife + vessel.temporaryLife));   // counted in it (tlidb Life; owner, 2026-12-30)
     CHECK(defencesWith({warcry}, {{"enemies affected by warcry", 20.0}}).temporaryLife == Approx(0.08 * plain.unsealedLife));
     // Before Energy Shield and Mana, and whole again with the next Warcry.
     CHECK_FALSE(timeOfDeath(vessel, vessel.temporaryLife, 10.0, 6000.0));
@@ -1900,6 +1900,9 @@ TEST_CASE("Temporary Life is lost first: a follower's Warcry and what is restore
     CHECK(defencesWith({excess}).temporaryLife == 0.0);
     CHECK(defencesWith({excess, "Regenerates 90 Life per second"}).temporaryLife == Approx(240.0));
     CHECK(defencesWith({excess, "Regenerates 9000 Life per second"}).temporaryLife == Approx(0.5 * plain.maxLife));
+    // A share of Max Life is one of the Temporary Life too: held = 4 s x 3% x 2/3 x (Max Life + held).
+    CHECK(defencesWith({excess, "Restores 3% Max Life per second"}).temporaryLife == Approx(0.08 * plain.maxLife / 0.92));
+    CHECK(defencesWith({excess, "Restores 90% Max Life per second"}).temporaryLife == Approx(0.5 * plain.maxLife));
 }
 
 TEST_CASE("Indomitable and The Brave's Dirge over many hits; Anthem's additional Life") {
@@ -2276,11 +2279,13 @@ TEST_CASE("Witch's Cauldron: Energy Shield gone at full, for Mana and Spell Dama
     CHECK(spellWith({line}).uncappedDps == Approx(spellWith({}).uncappedDps));   // none to fill
 }
 
+static double plainLife(const Defences& d) { return d.maxLife - d.temporaryLife; }
+
 TEST_CASE("Elixir of Immortality: damage for the Temporary Life held") {
     const std::string life = "Every 3 recent excess Life Restoration is converted to 2 Temporary Life, up to 20% of Base Max Life",
                       damage = "For every Temporary Life equal to 5% of Base Max Life or Temporary Mana equal to Base Max Mana, +1% additional damage, up to +5%";
     const SkillDpsResult plain = spellWith({}), some = spellWith({life, damage, "Restores 3% Max Life per second"}), most = spellWith({life, damage, "Restores 30% Max Life per second"});
-    CHECK(some.uncappedDps == Approx(plain.uncappedDps * 1.016));   // 8% of Max Life held
+    CHECK(some.uncappedDps == Approx(plain.uncappedDps * (1 + 0.2 * 0.08 / 0.92)));   // 8% of Max Life held, itself counted in it
     CHECK(most.uncappedDps == Approx(plain.uncappedDps * 1.04));    // 20%, the most
     CHECK(spellWith({damage}).uncappedDps == Approx(plain.uncappedDps));
 }
@@ -2315,6 +2320,46 @@ TEST_CASE("Elixir of Immortality: Temporary Mana from the Mana restored past ful
     CHECK(some.defences.ehpPool == Approx(plain.defences.ehpPool));
     const std::vector<std::string> taken = {"90% of damage is taken from Mana before Life", restore};
     CHECK(spellWith({taken[0], restore, mana}).defences.ehpPool > spellWith(taken).defences.ehpPool + 1);
+}
+
+TEST_CASE("Elixir of Immortality: what hits and uses restore, and Tonics that cannot be removed") {   // owner, 2026-12-30
+    const std::string mana = "Every 3 recent excess Mana restoration is converted to 2 Temporary Mana, up to 50% of Base Max Mana",
+                      life = "Every 3 recent excess Life Restoration is converted to 2 Temporary Life, up to 50% of Base Max Life",
+                      plenty = "Restores 10% Max Mana per second";
+    const auto held = [&](std::vector<std::string> lines) {
+        lines.insert(lines.end(), {mana, life, plenty});
+        const SkillDpsResult r = spellWith(lines);
+        return std::pair{r.defences.temporaryMana, r.defences.temporaryLife};
+    };
+    const auto [baseMana, baseLife] = held({});
+    const double casts = spellWith({}).castsPerSecond;
+    // 2 of every 3 restored in 4 s, a line at most once its interval.
+    CHECK(held({"Restores 10 Mana when using skills. Interval: 0.2 s"}).first > baseMana + 4 * 10 * std::min(casts, 5.0) * 2 / 3 * 0.99);
+    CHECK(held({"Restores 6 Mana on hit. Interval: 0.1s"}).first > baseMana + 1);
+    CHECK(held({"Restores 3% Mana when casting a Spell Skill. Interval: 0.2 s"}).first > baseMana + 1);
+    CHECK(held({"Restores 20 Life when using skills. Interval: 0.2 s"}).second > baseLife + 1);
+    CHECK(held({"Restores 2% Life when casting a Spell Skill. Interval: 0.2 s"}).second > baseLife + 1);
+
+    // A Tonic on Perpetual Motion: nothing once full, all of it when it cannot be removed.
+    const auto tonic = [&](const std::string& name, std::vector<std::string> lines) {
+        lines.insert(lines.end(), {mana, life, plenty, "Elixir Skills gain 15 Charging Progress every second"});
+        const nlohmann::json build = {{"skills", {{"main", "Chain Lightning"}, {"active", {{{"name", "Chain Lightning"}},
+                                                  {{"name", name}, {"supports", {{{"name", "Activation Medium: Perpetual Motion"}}}}}}}}},
+                                      {"items", {{{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}}}}};
+        return calculateMainSkillDps(loadBuild(gameData(), build)).defences;
+    };
+    const std::string stays = "The Restoration Effect from Elixir Skills cannot be removed";
+    CHECK(tonic("Mana Tonic", {}).temporaryMana < tonic("Mana Tonic", {stays}).temporaryMana);
+    const Defences full = tonic("Mana Tonic", {stays});
+    CHECK(full.temporaryMana == Approx(0.5 * (full.maxMana - full.temporaryMana)));
+    CHECK(tonic("Life Tonic", {}).temporaryLife == Approx(0.0).margin(1e-6));
+    CHECK(tonic("Life Tonic", {stays}).temporaryLife == Approx(0.5 * plainLife(tonic("Life Tonic", {stays}))));
+    CHECK(tonic("Compound Tonic", {stays}).temporaryMana > tonic("Compound Tonic", {}).temporaryMana);
+
+    // The cap is a share of all of the max, the sealed part too.
+    const Defences sealed = tonic("Mana Tonic", {stays, "Seals 60% Max Mana"});
+    CHECK(sealed.sealedMana > 0.0);
+    CHECK(sealed.temporaryMana == Approx(0.5 * (sealed.unsealedMana - sealed.temporaryMana + sealed.sealedMana)));
 }
 
 TEST_CASE("The Brave's Dirge: damage after falling into Low Life, by the Life cycle") {   // owner, 2026-12-25

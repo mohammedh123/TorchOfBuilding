@@ -71,7 +71,16 @@ TOB_NOINLINE void CalcContext::defenseRows(SheetRows& w, const Defences& d, cons
     w.add(kDefense, "Attack Evasion Rate", SheetRows::pct(d.evadeChance * 100.0));
     w.add(kDefense, "Spell Evasion Chance", SheetRows::pct(d.spellEvadeChance * 100.0));
     blockRows(w, d, lines, dc);
-    configured(scaledRow(w, "Total Life", "MaxLife", d.maxLife, "Character level", lines, dc), "max life", d.maxLife);
+    // Temporary Life and Mana are counted in the max (owner, 2026-12-30).
+    auto withTemporary = [&](const char* name, const char* stat, double max, double temporary, const char* source) -> SheetStat& {
+        SheetStat& row = scaledRow(w, name, stat, max - temporary, "Character level", lines, dc);
+        if (temporary > 0.0) {
+            row.value = num(max);
+            row.sources.push_back({source, std::format("{:+.0f}", temporary)});
+        }
+        return row;
+    };
+    configured(withTemporary("Total Life", "MaxLife", d.maxLife, d.temporaryLife, "Temporary Life"), "max life", d.maxLife);
     w.add(kDefense, "Sealed Life", num(d.sealedLife));
     SheetStat& shield = scaledRow(w, "Total Energy Shield", "MaxEnergyShield", d.maxEnergyShield, nullptr, lines, dc);
     for (const auto& [stat, from, label] : {std::tuple{"LifeToEnergyShield", d.maxLife, "of Max Life"},
@@ -82,12 +91,7 @@ TOB_NOINLINE void CalcContext::defenseRows(SheetRows& w, const Defences& d, cons
     for (const auto& x : lines.contributions(ModType::Base, {"ManaToEnergyShield"}, dc))
         shield.sources.push_back({x.mod->source, std::format("{:+.0f} ({:g}% of Max Mana)", shieldFromMana(d.maxMana, *x.mod, x.value), x.value)});
     configured(shield, "max energy shield", d.maxEnergyShield);
-    SheetStat& mana = scaledRow(w, "Total Mana", "MaxMana", d.maxMana - d.temporaryMana, "Character level", lines, dc);
-    if (d.temporaryMana > 0.0) {   // counted in Max Mana (owner, 2026-12-30)
-        mana.value = num(d.maxMana);
-        mana.sources.push_back({"Temporary Mana", std::format("{:+.0f}", d.temporaryMana)});
-    }
-    configured(mana, "max mana", d.maxMana);
+    configured(withTemporary("Total Mana", "MaxMana", d.maxMana, d.temporaryMana, "Temporary Mana"), "max mana", d.maxMana);
     w.add(kDefense, "Temporary Mana", num(d.temporaryMana));
     w.add(kDefense, "Sealed Mana", num(d.sealedMana));
     w.add(kDefense, "Effective HP before mitigation", num(d.ehpPool));

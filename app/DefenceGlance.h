@@ -3,12 +3,14 @@
 #include "tob/Defence.h"
 
 #include <QElapsedTimer>
+#include <QStringList>
 #include <QTimer>
 #include <QWidget>
 
 // The Main tab's Defences at a glance, drawn like the game's HUD in one row: Life text, a red Life hexagon, a blue
 // Mana hexagon, Mana text. Energy Shield covers Life in gold from the right, more as it grows
 // against Life; Sealed Life and Sealed Mana grey their hexagons from the top by the sealed share.
+// Temporary Life and Mana are a bright see-through layer over the hexagon, filled from the bottom to their share.
 // Animated like the game (owner's clips): the liquid churns under a pulsing crest, a glint runs round the glass rim,
 // the gold shimmers, and a bright line marks the liquid's surface under a seal. It runs only while shown.
 class DefenceGlance : public QWidget {
@@ -28,6 +30,10 @@ protected:
     void hideEvent(QHideEvent*) override;
 
 private:
+    QStringList lifeRows() const;
+    QStringList manaRows() const;
+    int textRows() const;   // of the taller column, 3 at least so the panel keeps its height
+
     tob::Defences d_;
     double currentLife_ = -1.0;
     double currentMana_ = -1.0;

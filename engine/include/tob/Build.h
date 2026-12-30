@@ -369,6 +369,7 @@ struct BuildState {
         double cooldown = 0.0;
         // A Tonic: "Restores 60% Max Life within 2s" (0: none), and what casts it.
         double restoresLife = 0.0, restoresWithin = 0.0;
+        double restoresMana = 0.0, restoresManaFlat = 0.0;   // Mana Tonic's % of Max Mana, Compound Tonic's points
         RestorationTrigger restoresOn;
         std::vector<Mod> effects;          // the Elixir Effect's lines and Ingredients' base effects, at full value
         std::vector<Mod> fixedEffects;     // Ingredients' effects "not affected by the effects of Elixir Skills"

@@ -253,6 +253,7 @@ struct SkillDpsResult : OwnDefences {
     double manaConsumedPerSecond = 0.0;        // the main skill's Mana costs a second ("for every 10% Mana consumed")
     std::vector<std::string> enemyAilments;     // the ailments on the enemy ("Ignite", "Numbed", ...), for the next pass
     double focusDps = 0.0;      // Focus skills' strikes (Acute Strike, Glacial Spikes, ...), in dps
+    double manaRestoreUses = 0.0, manaRestoreHits = 0.0;   // a second, of those that "restores N Mana on hit / when using skills" count
     double metresPerSecond = 0.0;   // you move (movePace, Barrier.h): Thunder Focus' Focus Pts, Tumbleweed Seed
     std::vector<std::string> idleFocus;   // the Focus skills this skill's hits or casts cannot feed (Full DPS asks its other parts)
     std::vector<BuildState::PublishedNumbed> focusNumbed;   // Thunder Focus: Tremor's Numbed stacks, in dps already

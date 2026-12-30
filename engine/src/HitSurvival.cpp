@@ -101,11 +101,11 @@ class Fight {
 
 public:
     Fight(const Defences& d, bool saves)
-        : d_(d), saves_(saves), topLife_(std::max(0.0, d.unsealedLife)), topShield_(std::max(0.0, d.maxEnergyShield)), life_(std::max(0.0, topLife_ - d.lostAtFull(Defences::Loss::Pool::Life) * d.maxLife)),
+        : d_(d), saves_(saves), topLife_(std::max(0.0, d.unsealedLife - d.temporaryLife)), topShield_(std::max(0.0, d.maxEnergyShield)), life_(std::max(0.0, topLife_ - d.lostAtFull(Defences::Loss::Pool::Life) * d.maxLife)),
           shield_(topShield_ * (1.0 - d.lostAtFull(Defences::Loss::Pool::Shield))), mana_(std::max(0.0, d.unsealedMana)),
           chargeDelay_(static_cast<int>(std::lround(kChargeDelaySeconds * d.energyShieldChargeIntervalMultiplier * kStepsPerSecond))),
           chargeStarts_(d.shieldCharge.startEvery > 0.0 ? toSteps(d.shieldCharge.startEvery) : 0),
-          maxLife_(std::max(0.0, d.maxLife)), blocks_(blockChance(d)), barrier_(d.barrierShield), stoneskin_(d.stoneskin), bulwark_(d.bulwark), ready_(d.restores.size(), 0), saveReady_(d.fatalSaves.size(), 0),
+          maxLife_(std::max(0.0, d.maxLife - d.temporaryLife)), blocks_(blockChance(d)), barrier_(d.barrierShield), stoneskin_(d.stoneskin), bulwark_(d.bulwark), ready_(d.restores.size(), 0), saveReady_(d.fatalSaves.size(), 0),
           fullReady_(d.losses.size(), 0) {
         for (const Defences::RestorationSkill& s : d.restorationSkills)
             stock_.push_back(s.on == On::Ready ? Stock{0, s.every > 0.0 ? toSteps(s.every) : 0, toSteps(s.cooldown), 0, 0.0} : Stock{static_cast<int>(s.charges), 0, 0, 0, 0.0});

@@ -3219,6 +3219,14 @@
         <source> and </source>
         <translation type="unfinished">和</translation>
     </message>
+    <message>
+        <source>Temporary Life: %1</source>
+        <translation type="unfinished">临时生命：%1</translation>
+    </message>
+    <message>
+        <source>Temporary Mana: %1</source>
+        <translation type="unfinished">临时魔力：%1</translation>
+    </message>
 </context>
 <context>
     <name>DpsStrip</name>

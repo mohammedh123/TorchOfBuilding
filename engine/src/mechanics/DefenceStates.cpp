@@ -110,7 +110,8 @@ void CalcContext::defenceStates() {
 
 // Elixir of Immortality: 2 Temporary Mana for every 3 Mana restored too much in 4 s, up to its share of Max Mana. ASSUMED: Mana
 // stays full while more comes back than your skills spend (the first pass's), and what is over is the excess; Regeneration counts
-// as restored, as for its Temporary Life. Restores that your casts or hits bring are left out here. Temporary Mana is part of
+// as restored, as for its Temporary Life. What your hits and uses restore counts (owner, 2026-12-30: Spring Resurrection's lines, "on
+// hit"), at the first pass's rates, and so does a Tonic that cannot be removed. Temporary Mana is part of
 // current and Max Mana (owner, 2026-12-30; tlidb Life says so of Temporary Life), so what comes back or is spent as a share of
 // either follows it, and it is worked out with itself.
 double CalcContext::temporaryMana() {
@@ -120,8 +121,10 @@ double CalcContext::temporaryMana() {
         const auto spent = cfg.var("mana consumed per second");
         if (!spent || flagSet("MysticMercurySource")) return 0.0;
         Defences d = r.defences;
-        setFightRates(d, [](std::string_view) { return 0.0; });   // only what comes by itself
-        const ManaRates back = manaRates(d, 0.0, 0.0);
+        firstPassRates(d, cfg);
+        ManaRates back = manaRates(d, cfg.varOr("first pass mana restore uses", 0.0), cfg.varOr("first pass mana restore hits", 0.0));
+        back.restorePct += db.sum(ModType::Base, {"TonicExcessMana"}, character);
+        back.restoreFlat += db.sum(ModType::Base, {"TonicExcessManaFlat"}, character);
         const double baseMana = d.maxMana, baseUnsealed = d.unsealedMana;
         const double share = build.config.var("mana consumed recently") ? 0.0 : currentManaSpentPerSecond(cfg.varOr("casts per second", 0.0));
         auto excess = [&](double temporary) {
@@ -141,10 +144,12 @@ double CalcContext::temporaryMana() {
 // Before the steps that read Max Mana (Mind Focus, "for every 75 Max Mana"); the Config's own Max Mana wins.
 void CalcContext::holdTemporaryMana() {
     const double held = temporaryMana();
-    if (held <= 0.0) return;
-    defenceMods.push_back(builtin("TemporaryMana", ModType::Base, held, "Elixir of Immortality"));
-    laterDefences();   // Context.cpp
-    for (const auto& [var, value] : {std::pair{"max mana", r.defences.maxMana}, {"max energy shield", r.defences.maxEnergyShield}})
+    if (held > 0.0) {
+        defenceMods.push_back(builtin("TemporaryMana", ModType::Base, held, "Elixir of Immortality"));
+        laterDefences();   // Context.cpp
+    }
+    if (held <= 0.0 && r.defences.temporaryLife <= 0.0) return;
+    for (const auto& [var, value] : {std::pair{"max life", r.defences.maxLife}, {"max mana", r.defences.maxMana}, {"max energy shield", r.defences.maxEnergyShield}})
         if (!build.config.var(var)) cfg.vars[var] = value;
 }
 
@@ -163,7 +168,7 @@ void CalcContext::defenceDamage() {
         }
         if (m.stat == "DamagePerTemporaryLife" && d.temporaryLife + d.temporaryMana > 0.0 && d.maxLife > 0.0 && d.maxMana > 0.0) {
             const auto bar = m.group.find('|');
-            const double steps = (d.temporaryLife / d.maxLife + d.temporaryMana / (d.maxMana - d.temporaryMana)) * 100.0 / std::stod(m.group.substr(0, bar));
+            const double steps = (d.temporaryLife / (d.maxLife - d.temporaryLife) + d.temporaryMana / (d.maxMana - d.temporaryMana)) * 100.0 / std::stod(m.group.substr(0, bar));
             added.push_back(builtin("Damage", ModType::Additional, std::min(std::stod(m.group.substr(bar + 1)), m.value * steps), m.source));
         }
     }

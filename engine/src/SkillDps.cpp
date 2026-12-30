@@ -189,6 +189,7 @@ SkillDpsResult calc::CalcContext::run() {
     ammoBonuses(out);   // Speed.cpp
     out.usedShare = usedShare(out.castsPerSecond);   // Speed.cpp
     out.defences.troopOverload = overloadShare;
+    manaRestoreEvents(out);   // Sheet.cpp
     if (!out.sheet.empty()) manaRecoverySheet(out);   // Sheet.cpp
     if (!out.sheet.empty()) defenceSheet(out);   // DefenceSheet.cpp
     return out;
@@ -1025,6 +1026,21 @@ static void primeLosses(Config& cfg, SkillDpsResult pass, const BuildState& buil
     cfg.flags[kFirstPassShieldLost] = lost(Pool::Shield);
 }
 
+// What the pass's hits and uses restore and take, for Elixir of Immortality's excess (Defence.cpp firstPassRates).
+static void primeRestores(Config& cfg, SkillDpsResult pass, const BuildState& build) {
+    if (std::ranges::none_of(build.mods.mods(), [](const Mod& m) { return m.stat == "ExcessToTemporaryMana" || m.stat == "ExcessToTemporaryLife"; })) return;
+    chargeStartRates(pass, build);
+    cfg.vars["first pass rates"] = 1.0;
+    cfg.vars["first pass mana restore uses"] = pass.manaRestoreUses;
+    cfg.vars["first pass mana restore hits"] = pass.manaRestoreHits;
+    auto set = [&](const auto& lines) {
+        for (const auto& l : lines)
+            if (l.need != "Time") cfg.vars[firstPassEvery(l.need, l.interval)] = l.every;
+    };
+    set(pass.defences.restores);
+    set(pass.defences.losses);
+}
+
 static SkillDpsResult firingPasses(const BuildState& build) {
     SkillDpsResult r = calculateOnce(build);
     // Buffs gained on Critical Strike, and Numbing on crit, need the skill's crit chance and hit rate. Neither
@@ -1045,7 +1061,7 @@ static SkillDpsResult firingPasses(const BuildState& build) {
                      m.stat == "BlessingConsumePerCast" || m.stat == "BlessingLostPerBurst" || m.stat == "LeapBuffDamage" || m.stat == "MovementSpeedOnEvent" || m.stat == "BlessingVeryLucky" || m.stat == "MultistrikeMaxSpeed" ||
                      // Prophecy of Revelation's sources: on an ailing enemy, Regain, Mana spent, Warcries, chains.
                      (m.stat.find("BlessingSource") != std::string::npos && !m.group.empty()) ||
-                     m.stat == "ThrillOnAilment" || m.stat == "DeflectionOnReap" || m.stat == "ExcessToTemporaryMana" ||
+                     m.stat == "ThrillOnAilment" || m.stat == "DeflectionOnReap" || m.stat == "ExcessToTemporaryMana" || m.stat == "ExcessToTemporaryLife" ||
                      m.stat == "BanquetLoss" || m.stat == "MysticMercurySource" ||   // Rosa's Mercury cycle counts attacks
                      (m.per && m.per->var == "hits recently") || m.stat == "LifeConsumedPerCast" || m.stat == "ManaCostToLife" || m.stat == "ManaCostToLifeShare" ||
                      (m.per && m.per->var == "mana consumed recently") ||
@@ -1076,6 +1092,7 @@ static SkillDpsResult firingPasses(const BuildState& build) {
         for (const AilmentDps& a : prev.ailments)
             if (!build.config.var(a.name + " stacks")) again.config.vars[a.name + " stacks"] = a.stacks;
         if (regained) primeLosses(again.config, prev, build);
+        primeRestores(again.config, prev, build);
         const double hits = prev.castsPerSecond * prev.hitsPerCast;
         again.config.vars["crit chance"] = prev.critChance;
         if (tumbleweed) again.config.vars["first pass metres per second"] = prev.metresPerSecond;

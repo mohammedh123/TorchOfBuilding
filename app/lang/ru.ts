@@ -3219,6 +3219,14 @@
         <source> and </source>
         <translation type="unfinished"> и </translation>
     </message>
+    <message>
+        <source>Temporary Life: %1</source>
+        <translation type="unfinished">Временная жизнь: %1</translation>
+    </message>
+    <message>
+        <source>Temporary Mana: %1</source>
+        <translation type="unfinished">Временная мана: %1</translation>
+    </message>
 </context>
 <context>
     <name>DpsStrip</name>

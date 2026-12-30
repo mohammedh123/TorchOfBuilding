@@ -1847,6 +1847,11 @@ void LoadContext::elixirSkills() {
                     e.restoresWithin = std::stod(m[2].str());
                     e.restoresOn = restoresOn(arr(entry, "supports"), 35.0);
                 }
+                static const Re kGivesMana(R"(^restores ([\d.]+)(% max)? mana (?:with)?in ([\d.]+) ?s$)");
+                if (rxMatch(line, m, kGivesMana)) {
+                    (m[2].matched ? e.restoresMana : e.restoresManaFlat) = std::stod(m[1].str());
+                    e.restoresWithin = std::stod(m[3].str());
+                }
                 if (line == "casts this skill and gains an elixir effect:") inEffect = true;
                 else if (rxMatch(line, m, kLasts)) {
                     e.duration = std::stod(m[1].str());

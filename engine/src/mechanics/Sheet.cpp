@@ -56,14 +56,20 @@ CalcContext::ManaRates CalcContext::manaRates(const Defences& d, double uses, do
     return out;
 }
 
+// The uses and hits of your own that restore Mana.
+void CalcContext::manaRestoreEvents(SkillDpsResult& out) {
+    const bool direct = !s.neverByHand && !sentry && !channelled && !(s.tags & (bit(SkillTag::Summon) | bit(SkillTag::Minion)));
+    if (!direct) return;
+    out.manaRestoreUses = std::max(0.0, out.castsPerSecond - triggeredMainCasts(false));
+    if (out.averageHit > 0.0) out.manaRestoreHits = out.castsPerSecond * out.hitsPerCast;
+}
+
 void CalcContext::manaRecoverySheet(SkillDpsResult& out) {
     if (flagSet("MysticMercurySource")) return;   // Unsullied Blade only restores Mana through Realm of Mercury.
     // Each row only when a line in use changes it, as the sheet's other rows.
     const auto changed = [&](ModType type, std::string_view stat) { return !db.contributions(type, {stat}, character).empty(); };
     const bool faster = changed(ModType::Increased, "ManaRegenSpeed") || changed(ModType::Additional, "ManaRegenSpeed");
-    const bool direct = !s.neverByHand && !sentry && !channelled && !(s.tags & (bit(SkillTag::Summon) | bit(SkillTag::Minion)));
-    const ManaRates rates = manaRates(out.defences, direct ? std::max(0.0, out.castsPerSecond - triggeredMainCasts(false)) : 0.0,
-                                      direct && out.averageHit > 0.0 ? out.castsPerSecond * out.hitsPerCast : 0.0);
+    const ManaRates rates = manaRates(out.defences, out.manaRestoreUses, out.manaRestoreHits);
     const auto [flat, percent, restoreFlat, restorePct] = rates;
     if (faster || changed(ModType::Base, "ManaRegenFlat"))
         out.sheet.push_back({"Mana", "Flat Mana Regeneration per Second", std::format("{:.6g}", flat), {}});

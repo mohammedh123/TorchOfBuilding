@@ -2,6 +2,7 @@
 #include "window_check.h"
 
 #include "AreaPage.h"
+#include "DefenceGlance.h"
 #include "Editors.h"
 #include "MainWindow.h"
 #include "Theme.h"
@@ -391,7 +392,41 @@ static void checkMainHalves(MainWindow& w, const std::function<void(bool, const 
     windowcheck::wait(50);
 }
 
+// Temporary Life and Mana: a bright layer over the bottom of each hexagon and a line of text, as in the game.
+// TOB_RESULTS_SHOTS=<folder> saves it.
+static void checkTemporaryLayer(const std::function<void(bool, const QString&)>& check) {
+    tob::Defences d;
+    d.maxLife = d.unsealedLife = 4279.0;
+    d.maxEnergyShield = 740.0;
+    d.maxMana = 1024.0;
+    d.sealedMana = 718.0;
+    d.sealedManaPercent = 70.1;
+    d.unsealedMana = 306.0;
+    DefenceGlance glance;
+    glance.setDefences(d);
+    const int plainHeight = glance.sizeHint().height();
+    d.temporaryLife = 855.0;
+    d.temporaryMana = 204.0;
+    glance.setDefences(d);
+    glance.resize(420, glance.sizeHint().height());
+    const QImage image = glance.grab().toImage();
+    // Just under each hexagon's tip, where only the layer reaches (it is 140 px high from 2 px down).
+    int life = 0, mana = 0;
+    for (int x = 0; x < image.width(); ++x)
+        for (int y = 143; y <= 145; ++y) {
+            const QColor c = image.pixelColor(x, y);
+            life += c.red() > c.green() + 60 && c.red() > c.blue() + 60;
+            mana += c.blue() > c.red() + 60;
+        }
+    if (const QString dir = qEnvironmentVariable("TOB_RESULTS_SHOTS"); !dir.isEmpty()) image.save(QDir(dir).filePath("temporary.png"));
+    check(life > 0 && mana > 0, QString("Temporary Life and Mana lie over their hexagons (%1 and %2 px past the rim)").arg(life).arg(mana));
+    d.sealedLife = 500.0;
+    glance.setDefences(d);
+    check(glance.sizeHint().height() > plainHeight, "a fourth line of Life text gets its room");
+}
+
 void windowcheck::results(Run& run) {
+    checkTemporaryLayer(run.check);
     checkMainHalves(run.w, run.check);
     checkTraitStats(run.w, run.check);
     checkMaxHitButton(run.w, run.check);

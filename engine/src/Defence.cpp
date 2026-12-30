@@ -181,6 +181,18 @@ void setFightRates(Defences& d, const std::function<double(std::string_view)>& p
     for (Defences::Loss& l : d.losses) l.every = l.need == "Time" ? l.interval : every(l.need, l.interval);
 }
 
+std::string firstPassEvery(const std::string& need, double interval) { return std::format("first pass every {}|{:g}", need, interval); }
+
+bool firstPassRates(Defences& d, const Config& cfg) {
+    if (!cfg.var("first pass rates")) return false;
+    auto set = [&](auto& lines) {
+        for (auto& l : lines) l.every = l.need == "Time" ? l.interval : cfg.varOr(firstPassEvery(l.need, l.interval), 0.0);
+    };
+    set(d.restores);
+    set(d.losses);
+    return true;
+}
+
 // A restore or loss from a skill's own card or its support, whose need is "Terra" or "Link": it counts while you use that skill, so it
 // is asked as that skill; you stand in your Terra (owner, 2026-11-07, Thornfield: Retribution). Written as one each second.
 static bool ownSkills(const Mod& m, const ModDB& db, EvalContext ctx, std::string& need) {
@@ -253,7 +265,7 @@ static double lostPerSecond(const Defences& d, Defences::Loss::Pool pool, double
 }
 double Defences::lostAtFull(Loss::Pool pool) const {
     // Strange Snow needs Full Life, 95% (tlidb Life): sealed past 5% you never are.
-    if (pool == Loss::Pool::Life && unsealedLife < 0.95 * maxLife) return 0.0;
+    if (pool == Loss::Pool::Life && unsealedLife - temporaryLife < 0.95 * (maxLife - temporaryLife)) return 0.0;
     double share = 0.0;
     for (const Loss& l : losses)
         if (l.pool == pool && l.need == "Full") share = std::max(share, l.amount / 100.0);
@@ -489,25 +501,37 @@ static void setFatalSaves(Defences& d, const ModDB& db, const EvalContext& ctx) 
 
 // Temporary Life (tlidb Life: "extra Life, taken first when you take damage, and counted in current and Max Life"). Vessel of
 // Sin's follows the unsealed Life at full, for its share of the time, as other buffs after a cast. Elixir of Immortality's
-// comes from the Life restored in the last 4 s at Full Life, where all of it is excess. ASSUMED: Regeneration counts as
-// restored, "Current Life" leaves the sealed part out, and what follows Max Life elsewhere does not see it.
-static void setTemporaryLife(Defences& d, const ModDB& db, const EvalContext& ctx) {
+// comes from the Life restored in the last 4 s at Full Life, where all of it is excess: what your hits and uses restore (owner,
+// 2026-12-30), as often as the first pass brings it, and a Tonic's that cannot be removed. ASSUMED: Regeneration counts as restored and
+// "Current Life" leaves the sealed part out. Returns what these lines give; `d` has what is held in its Life (calculateDefences).
+static double givenTemporaryLife(Defences& d, const ModDB& db, const EvalContext& ctx) {
+    const double held = d.temporaryLife, baseLife = d.maxLife - held;
+    double given = 0.0;
     for (const Mod& m : db.mods()) {
         if (m.stat == "TemporaryLife" && db.applies(m, ctx)) {
-            d.temporaryLife += std::max(0.0, d.unsealedLife) * db.effectiveValue(m, ctx) / 100.0;
+            given += std::max(0.0, d.unsealedLife - held) * db.effectiveValue(m, ctx) / 100.0;
             d.temporaryLifeEvery = std::stod(m.group);
         }
-        if (m.stat == "ExcessToTemporaryLife" && db.applies(m, ctx))
-            d.temporaryLife += std::min(d.maxLife * std::stod(m.group) / 100.0, constants::kRecentlySeconds * d.lifeRecovery(0.0) * m.value / 100.0);
+        if (m.stat == "ExcessToTemporaryLife" && db.applies(m, ctx)) {
+            Defences rates = d;
+            firstPassRates(rates, *ctx.config);
+            const double tonics = d.cannotRestoreLife ? 0.0 : db.sum(ModType::Base, {"TonicExcessLife"}, ctx) / 100.0 * d.maxLife;
+            given += std::min(baseLife * std::stod(m.group) / 100.0, constants::kRecentlySeconds * (rates.lifeRecovery(0.0) + tonics) * m.value / 100.0);
+        }
     }
-    d.ehpPool += d.temporaryLife;
+    d.ehpPool += held;
+    return given;
 }
 
-// Temporary Mana is part of current and Max Mana (owner, 2026-12-30). ASSUMED: seals take their share of the rest only.
-static void addTemporaryMana(Defences& d, const ModDB& db, const EvalContext& ctx) {
-    d.temporaryMana = db.sum(ModType::Base, {"TemporaryMana"}, ctx);   // DefenceStates.cpp
-    d.maxMana += d.temporaryMana;
-    d.unsealedMana += d.temporaryMana;
+// Temporary Mana and Life are part of current and Max Mana and Life (owner, 2026-12-30; tlidb Life). ASSUMED: seals take their share
+// of the rest only.
+static void addTemporary(Defences& d, double mana, double life) {
+    d.temporaryMana = mana;
+    d.maxMana += mana;
+    d.unsealedMana += mana;
+    d.temporaryLife = life;
+    d.maxLife += life;
+    d.unsealedLife += life;
 }
 
 // Hits transferred to a Minion (Defences::transfers), the lines adding up. ASSUMED: after your mitigation, and there is always a
@@ -605,7 +629,7 @@ static void ailmentDamage(Defences& d, const ModDB& db, const EvalContext& ctx) 
     }
 }
 
-Defences calculateDefences(const BuildState& build) {
+static Defences defencesHolding(const BuildState& build, double temporaryLife, double& given) {
     Defences d;
     const ModDB& db = build.mods;
     // "+1% Evasion per 24 Dexterity" (Marksman): the attributes after their bonuses, as the DPS reads them
@@ -684,8 +708,8 @@ Defences calculateDefences(const BuildState& build) {
     d.sealedMana = d.maxMana * d.sealedManaPercent / 100.0;
     d.sealedLife = d.maxLife * d.sealedLifePercent / 100.0;
     d.unsealedMana = d.maxMana - d.sealedMana;
-    addTemporaryMana(d, db, ctx);
     d.unsealedLife = d.maxLife - d.sealedLife;
+    addTemporary(d, db.sum(ModType::Base, {"TemporaryMana"}, ctx), temporaryLife);   // Mana's: DefenceStates.cpp
 
     // "Adds 20% of Max Life to Energy Shield" and Ward's "Adds 13% of Sealed Mana/Life as Energy Shield": shares of
     // the final values, added after Energy Shield's own scaling (ASSUMED for Ward).
@@ -855,7 +879,7 @@ Defences calculateDefences(const BuildState& build) {
     setLosses(d, db, ectx);
     // "At Full Energy Shield, loses 40%", "Consumes 20% of Max Life ... when at Full Life": the hit meets what is always there, the pool
     // just after it. ASSUMED.
-    const double keptLife = d.unsealedLife - d.lostAtFull(Defences::Loss::Pool::Life) * d.maxLife;
+    const double keptLife = d.unsealedLife - d.temporaryLife - d.lostAtFull(Defences::Loss::Pool::Life) * d.maxLife;
     const double keptShield = d.maxEnergyShield * (1.0 - d.lostAtFull(Defences::Loss::Pool::Shield));
     // "Monsters deal +15% additional damage to Life" / "... to Energy Shield" (a Netherrealm map's): that pool goes as much faster.
     const double life = std::max(0.0, keptLife) / db.more({"MonsterDamageToLife"}, ectx);
@@ -898,7 +922,7 @@ Defences calculateDefences(const BuildState& build) {
     setShieldCharge(d, db, ectx);
     setRestores(d, db, ectx);
     setFightRates(d, [](std::string_view need) { return need == "Hit" ? std::numeric_limits<double>::infinity() : 0.0; });
-    setTemporaryLife(d, db, ectx);
+    given = givenTemporaryLife(d, db, ectx);
 
     d.manaRegenSpeedMultiplier = std::max(0.0, scaled(db, "ManaRegenSpeed", 1.0, ectx));
 
@@ -1002,6 +1026,21 @@ Defences calculateDefences(const BuildState& build) {
     d.erosionEhp = ehp(Erosion);
     ailmentDamage(d, db, ectx);
     addOwnDamage(d, db, ectx);
+    return d;
+}
+
+// Temporary Life is part of the Max Life that some of what gives it is a share of ("Restores 3% Max Life"), so it is worked out with
+// itself: what is given is straight in what is held, up to its cap.
+Defences calculateDefences(const BuildState& build) {
+    double alone = 0.0, given = 0.0;
+    Defences d = defencesHolding(build, 0.0, alone);
+    if (alone <= 0.0) return d;
+    d = defencesHolding(build, alone, given);
+    if (std::abs(given - alone) < 1e-6 * alone) return d;
+    const double slope = (given - alone) / alone;
+    double held = slope < 1.0 ? alone / (1.0 - slope) : 10.0 * d.maxLife;
+    d = defencesHolding(build, held, given);
+    if (given < held * (1.0 - 1e-6)) d = defencesHolding(build, held = given, given);   // the cap
     return d;
 }
 

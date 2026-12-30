@@ -190,10 +190,37 @@ void paintHexagon(QPainter& p, const QRectF& r, const Liquid& look, double gold,
     p.drawPath(hexagon(inset(in, 1.0)));
 }
 
+// Temporary Life or Mana, as the game lays it over its hexagon (owner's screenshots, 2026-12-30): a slightly larger hexagon in a bright
+// see-through colour, filled from the bottom to `share` of the max, its surface rocking a little.
+void paintTemporary(QPainter& p, const QRectF& r, const QColor& c, double share, double t, double seed) {
+    if (share <= 0.0) return;
+    constexpr double kLarger = 0.027;   // past the rim on each side, as a share of the height
+    const QRectF o = inset(r, -r.height() * kLarger);
+    const double surface = o.bottom() - o.height() * std::min(share, 1.0), tilt = o.height() * 0.008 * std::sin(t * 1.1 + seed);
+    QPainterPath filled;
+    filled.addPolygon(QPolygonF({QPointF(o.left(), surface + tilt), QPointF(o.right(), surface - tilt), QPointF(o.right(), o.bottom() + 1),
+                                 QPointF(o.left(), o.bottom() + 1), QPointF(o.left(), surface + tilt)}));
+    p.save();
+    p.setClipPath(hexagon(o));
+    p.setPen(Qt::NoPen);
+    QLinearGradient g(0, surface, 0, o.bottom());
+    g.setColorAt(0.0, alpha(c, 0.8));
+    g.setColorAt(1.0, alpha(c.darker(115), 0.6));
+    p.setBrush(g);
+    p.drawPath(filled);
+    p.setClipPath(hexagon(o));
+    p.setPen(QPen(alpha(c.lighter(125), 0.9), 1.4));
+    p.drawLine(QPointF(o.left(), surface + tilt), QPointF(o.right(), surface - tilt));
+    p.restore();
+}
+
+double shareOf(double part, double max) { return max > 0.0 ? part / max : 0.0; }
+
 QString whole(double v) { return QString::number(std::llround(v)); }
 
 const Liquid kLife{QColor(205, 60, 34), QColor(96, 16, 10), QColor(236, 92, 52), QColor(255, 120, 70)};
 const Liquid kMana{QColor(34, 82, 150), QColor(12, 30, 70), QColor(52, 108, 178), QColor(70, 190, 255)};
+const QColor kTemporaryLife(255, 48, 38), kTemporaryMana(40, 178, 250);
 
 } // namespace
 
@@ -210,9 +237,29 @@ void DefenceGlance::hideEvent(QHideEvent*) { frame_.stop(); }
 QSize DefenceGlance::sizeHint() const {
     const bool over = d_.manaSealNeeded > 100.0 + 1e-9 || d_.lifeSealNeeded > 100.0 + 1e-9;
     const int line = fontMetrics().lineSpacing();
-    const int text = 3 * QFontMetrics(textFont(font())).lineSpacing();
+    const int text = textRows() * QFontMetrics(textFont(font())).lineSpacing();
     return {260, kTop + kHexHeight + kTextGap + text + 6 + (over ? 3 * line + 4 : 0)};
 }
+
+// In the game's order.
+QStringList DefenceGlance::lifeRows() const {
+    const double current = currentLife_ >= 0.0 ? std::min(currentLife_, d_.unsealedLife) : d_.unsealedLife;
+    QStringList rows{QCoreApplication::translate("DefenceGlance", "Life: %1/%2").arg(whole(current), whole(d_.maxLife))};
+    if (d_.temporaryLife >= 0.5) rows << QCoreApplication::translate("DefenceGlance", "Temporary Life: %1").arg(whole(d_.temporaryLife));
+    if (d_.maxEnergyShield > 0.0) rows << QCoreApplication::translate("DefenceGlance", "Energy Shield: %1/%1").arg(whole(d_.maxEnergyShield));
+    if (d_.sealedLife > 0.0) rows << QCoreApplication::translate("DefenceGlance", "Sealed Life: %1").arg(whole(d_.sealedLife));
+    return rows;
+}
+
+QStringList DefenceGlance::manaRows() const {
+    const double current = currentMana_ >= 0.0 ? std::min(currentMana_, d_.unsealedMana) : d_.unsealedMana;
+    QStringList rows{QCoreApplication::translate("DefenceGlance", "Mana: %1/%2").arg(whole(current), whole(d_.maxMana))};
+    if (d_.temporaryMana >= 0.5) rows << QCoreApplication::translate("DefenceGlance", "Temporary Mana: %1").arg(whole(d_.temporaryMana));
+    if (d_.sealedMana > 0.0) rows << QCoreApplication::translate("DefenceGlance", "Sealed Mana: %1").arg(whole(d_.sealedMana));
+    return rows;
+}
+
+int DefenceGlance::textRows() const { return static_cast<int>(std::max({qsizetype{3}, lifeRows().size(), manaRows().size()})); }
 
 QSize DefenceGlance::minimumSizeHint() const { return {220, sizeHint().height()}; }
 
@@ -242,12 +289,8 @@ void DefenceGlance::paintEvent(QPaintEvent*) {
     const int w = width();
 
     const double current = currentLife_ >= 0.0 ? std::min(currentLife_, d_.unsealedLife) : d_.unsealedLife;
-    QStringList lifeRows{QCoreApplication::translate("DefenceGlance", "Life: %1/%2").arg(whole(current), whole(d_.maxLife))};
-    if (d_.maxEnergyShield > 0.0) lifeRows << QCoreApplication::translate("DefenceGlance", "Energy Shield: %1/%1").arg(whole(d_.maxEnergyShield));
-    if (d_.sealedLife > 0.0) lifeRows << QCoreApplication::translate("DefenceGlance", "Sealed Life: %1").arg(whole(d_.sealedLife));
     const double currentMana = currentMana_ >= 0.0 ? std::min(currentMana_, d_.unsealedMana) : d_.unsealedMana;
-    QStringList manaRows{QCoreApplication::translate("DefenceGlance", "Mana: %1/%2").arg(whole(currentMana), whole(d_.maxMana))};
-    if (d_.sealedMana > 0.0) manaRows << QCoreApplication::translate("DefenceGlance", "Sealed Mana: %1").arg(whole(d_.sealedMana));
+    const QStringList lifeRows = this->lifeRows(), manaRows = this->manaRows();
 
     // Life (and Energy Shield) on the left, Mana on the right, each with its text under it; the pair is centred,
     // and the text, then the hexagons, shrink when the pane is narrow.
@@ -279,11 +322,13 @@ void DefenceGlance::paintEvent(QPaintEvent*) {
     const double life = std::max(d_.maxLife, 1.0);
     const double gold =
         d_.maxEnergyShield > 0.0 ? std::min(kShieldCap, kShieldPerLifeRatio * d_.maxEnergyShield / life) : 0.0;
-    paintHexagon(p, QRectF(lifeCentre - hw / 2.0, top, hw, hexH), kLife, gold, d_.sealedLifePercent / 100.0, t, 0.0,
+    paintHexagon(p, QRectF(lifeCentre - hw / 2.0, top, hw, hexH), kLife, gold, shareOf(d_.sealedLife, d_.maxLife), t, 0.0,
                  std::max(0.0, d_.unsealedLife - current) / life);
+    paintTemporary(p, QRectF(lifeCentre - hw / 2.0, top, hw, hexH), kTemporaryLife, shareOf(d_.temporaryLife, d_.maxLife), t, 0.0);
     rows(lifeRows, lifeCentre);
-    paintHexagon(p, QRectF(manaCentre - hw / 2.0, top, hw, hexH), kMana, 0.0, d_.sealedManaPercent / 100.0, t, 1.7,
+    paintHexagon(p, QRectF(manaCentre - hw / 2.0, top, hw, hexH), kMana, 0.0, shareOf(d_.sealedMana, d_.maxMana), t, 1.7,
                  std::max(0.0, d_.unsealedMana - currentMana) / std::max(d_.maxMana, 1.0));
+    paintTemporary(p, QRectF(manaCentre - hw / 2.0, top, hw, hexH), kTemporaryMana, shareOf(d_.temporaryMana, d_.maxMana), t, 1.7);
     rows(manaRows, manaCentre);
 
     // Seals the game would not allow: the enabled passive skills need more than all the Mana (or Life).
@@ -293,7 +338,7 @@ void DefenceGlance::paintEvent(QPaintEvent*) {
     if (!over.isEmpty()) {
         p.setFont(this->font());
         p.setPen(theme::current().error);
-        p.drawText(QRect(4, kTop + kHexHeight + kTextGap + 3 * line + 6, w - 8, 3 * fontMetrics().lineSpacing()),
+        p.drawText(QRect(4, kTop + kHexHeight + kTextGap + textRows() * line + 6, w - 8, 3 * fontMetrics().lineSpacing()),
                    Qt::TextWordWrap,
                    QCoreApplication::translate("DefenceGlance", "The enabled passive skills seal %1: not all of them can be on in game. Their DPS effects still count.")
                        .arg(over.join(QCoreApplication::translate("DefenceGlance", " and "))));
