@@ -1356,6 +1356,13 @@ void LoadContext::leavesOnEnemy(const nlohmann::json& card, const std::string& n
             b.externalAilments.push_back(label);
 }
 
+// Whether a Passive slot that is on holds the skill.
+bool LoadContext::inPassiveSlot(const std::string& name) const {
+    return std::ranges::any_of(arr(skills, "passive"), [&](const nlohmann::json& p) {
+        return p.is_object() && p.value("name", "") == name && p.value("enabled", true);
+    });
+}
+
 void LoadContext::activeSkillCards() {
     for (const auto& s : arr(skills, "active")) {
         if (!s.is_object() || s.value("name", "").empty()) continue;   // empty skill slot
@@ -1516,7 +1523,9 @@ void LoadContext::activeSkillCards() {
             }
             if (givesNothing) dropEffectLines(text, *card, level, name, tags, supports);
             const std::size_t firstLine = b.lines.size();
-            addLines(b, text, source, {.scope = name});
+            // A Focus skill worked out for its strike sits in its Passive slot too, which loads its buff and its own lines
+            // (loadFocus): once, not here again.
+            if (!(tags & bit(SkillTag::Focus)) || !inPassiveSlot(name)) addLines(b, text, source, {.scope = name});
             markReadLines(b, firstLine, readLines);
         } else if ((tags & bit(SkillTag::Curse)) &&
                    (byHand || otherwiseCast || std::ranges::find(b.curseTimings, name, &BuildState::CurseTiming::name) != b.curseTimings.end())) {
@@ -2406,8 +2415,14 @@ void LoadContext::focusStrikeSkills() {
         b.main.dotPerSecond = chill->value;
         b.main.dotDuration = 1.0;
     }
-    if (!skills.contains("real_main"))
+    // Another skill's hits feed the Focus skills the main skill cannot (FullDps.cpp focusFeeder): "focus_from" names it,
+    // "focus_names" what it feeds.
+    const bool feeds = skills.contains("focus_from") && skills.value("focus_from", "") == b.main.name &&
+                       !skills.value("debuffs_only", false) && !skills.value("uses_only", false);
+    const nlohmann::json& fed = arr(skills, "focus_names");
+    if (feeds || !skills.contains("real_main"))
         for (FocusPassive& fp : focusPassives) {
+            if (feeds && std::ranges::find(fed, nlohmann::json(fp.strike.name)) == fed.end()) continue;
             if (const Mod* chill = solemnChill(fp.strike.name)) {
                 fp.strike.cost = std::stod(chill->group);
                 fp.strike.minInterval = 1.0;
@@ -2439,6 +2454,11 @@ void LoadContext::focusStrikeSkills() {
 // Only skills with lines of their own that Numb or raise Numbed Effect are worked out. Not in those passes themselves.
 void LoadContext::fullDpsNumbed() {
     if (skills.value("debuffs_only", false) || skills.value("uses_only", false)) return;
+    // Thunder Focus: Tremor's, which the skill feeding it found (FullDps.cpp focusNumbed); that skill works them out itself.
+    for (const auto& n : arr(skills, "focus_numbed"))
+        if (n.value("from", "") != b.main.name && n.value("skill", "") != b.main.name)
+            b.fullDpsNumbed.push_back({n.value("skill", ""), n.value("stacks", 0.0), n.value("per_stack", 0.0), n.value("hit_stacks", 0.0),
+                                       n.value("lightning_only", true), n.value("inflicts", 0.0), {}});
     const std::string buildMain = realMain.empty() ? b.main.name : realMain;
     std::vector<std::string> others;
     if (buildMain != b.main.name) others.push_back(buildMain);

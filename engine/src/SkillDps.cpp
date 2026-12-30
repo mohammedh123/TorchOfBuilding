@@ -1,6 +1,7 @@
 #include "tob/Defence.h"
 #include "tob/SkillDps.h"
 #include "tob/GameData.h"
+#include "Barrier.h"
 #include "CalcContext.h"
 #include "SkillUse.h"
 #include "SheetRows.h"
@@ -252,6 +253,7 @@ SkillDpsResult calc::CalcContext::runSteps() {
     redShoes();   // DefenceUses.cpp
     deflectionSources();   // DefenceUses.cpp
     mobilitySkills();   // Speed.cpp
+    r.metresPerSecond = movePace(cfg, db, EvalContext{0, 0, &cfg, "", ctx.resolver});   // Barrier.h; for the Focus strikes
     slowSpellBurst();   // SpellBurst.cpp
     ferocity();   // Buffs.cpp
     elementalAilments();   // Ailments.cpp
@@ -2610,9 +2612,153 @@ double stormSeconds(double gained, double spent, double most) {
     for (int i = 0; i < kSteps; ++i) total += std::min(most, std::floor((i + 0.5) / kSteps * lasts));
     return total / kSteps;
 }
+
+// What one Focus skill's strikes add to the skill whose hits feed them.
+struct FocusRun {
+    double dps = 0.0;
+    bool idle = false;                 // this skill's hits or casts cannot feed it; another skill's might
+    BuildState::PublishedNumbed numbed;   // Thunder Focus: Tremor: the Numbed stacks its strikes keep up
+    std::vector<std::string> lines;    // for the breakdown
+};
+
+// Focus skills (Build.cpp; owner, 2026-11-03): Focus Pts gained a second x (1 + Focus Speed) x its additional bonuses
+// (tlidb manual), spent on strikes, which come no faster than what sets them off. Their DPS is added to the main
+// skill's, as Cold Pulse's. The main skill's hits are the hits counted. Thunder Focus: Config "metres moved per
+// second" or "constantly moving" (none when unset: the dummy fight stands still). Not modelled yet (owner, 2026-12-09): the
+// Mobility skill cast every 4 s (Leap Attack) moves the character too, and that movement should feed it.
+// `r`: the feeding skill's result. `numbed`: the stacks the other Focus skills' strikes keep up.
+FocusRun focusRun(const BuildState& build, const SkillDpsResult& r, const BuildState::FocusStrike& f,
+                  const std::vector<BuildState::PublishedNumbed>& numbed) {
+    FocusRun run;
+    const double hitsPerSecond = r.castsPerSecond * r.hitsPerCast;
+    const TagMask mainTags = build.main.tags;
+    BuildState own = *f.state;
+    for (const auto& n : numbed)
+        if (n.skill != f.name) own.fullDpsNumbed.push_back(n);
+    const EvalContext ctx{own.main.tags, 0, &own.config, own.main.name, nullptr};
+    double speed = (1.0 + own.mods.sum(ModType::Increased, {"FocusSpeed"}, ctx) / 100.0) * own.mods.more({"FocusSpeed"}, ctx);
+    // Ice Focus: "For every 1% Focus Speed, +1% Focus Pts gained, up to +200%". ASSUMED: the cap holds the whole bonus.
+    if (f.gainCap > 0.0) speed = std::min(speed, 1.0 + f.gainCap);
+    double gains = 0.0;   // gains a second
+    if (f.gain == "melee hit") gains = (mainTags & bit(SkillTag::Melee)) ? std::min(hitsPerSecond, 1.0 / f.per) : 0.0;
+    else if (f.gain == "frostbitten hit") {
+        // ASSUMED: the main skill's damage keeps the gain going while the dummy is Frostbitten (by it or anything else).
+        const bool frostbitten = r.frostbiteRating > 0.0 || build.config.flag("frostbitten") ||
+                                 std::ranges::find(build.externalAilments, "Frostbite") != build.externalAilments.end();
+        gains = frostbitten && r.dps > 0.0 ? (hitsPerSecond > 0.0 ? std::min(hitsPerSecond, 1.0 / f.per) : 1.0 / f.per) : 0.0;
+    } else if (f.gain == "time") gains = 1.0 / f.per;
+    else if (f.gain == "moving") gains = r.metresPerSecond / f.per;
+    // Flame Focus: 15 Pts per Ignite inflicted (the main skill's hits x its Ignite chance).
+    else if (f.gain == "ignite") gains = hitsPerSecond * r.igniteChance;
+    // Focus Pts for enemies defeated (Grandmaster's Hands), Config "enemies defeated per second" (0 on the dummy).
+    const double defeats = build.config.varOr("enemies defeated per second", 0.0);
+    double pts = f.pts * gains;   // a second, before Focus Speed
+    for (const Mod& m : own.mods.mods())
+        if (m.stat == "FocusPtsOnDefeat" && own.mods.applies(m, ctx))
+            pts += m.value * (m.group.empty() ? defeats : std::min(defeats, 1.0 / std::stod(m.group)));
+    // "+30 Focus Pts required to trigger the supported skill" (owner, 2026-11-03): what a strike that spends them
+    // all spends (Acuteness, Thunder, Flint's Flame Focus); Ice's and Corrosion's spends are their own.
+    const FocusStorm storm = focusStorm(f, ctx);
+    double cost = storm.cost;
+    if (f.trigger == "melee hit" || f.trigger == "attack" || f.trigger == "hit")
+        cost = std::max(1.0, cost + own.mods.sum(ModType::Base, {"FocusPtsRequired"}, ctx));
+    auto rate = [&](double gainSpeed) {
+        double strikes = pts * gainSpeed / cost;
+        if (f.trigger == "melee hit" || f.trigger == "hit") strikes = std::min(strikes, hitsPerSecond);
+        else if (f.trigger == "cast") strikes = std::min(strikes, r.castsPerSecond);
+        else if (f.trigger == "attack")
+            strikes = (mainTags & bit(SkillTag::Attack)) && !(mainTags & bit(SkillTag::Mobility)) ? std::min(strikes, r.castsPerSecond) : 0.0;
+        else if (f.trigger == "defeat") strikes = std::min(strikes, defeats);
+        if (storm.interval > 0.0) strikes = std::min(strikes, 1.0 / storm.interval);
+        return strikes;
+    };
+    const double ptsPerSecond = pts * speed;
+    const double strikes = rate(speed);
+    if (strikes <= 0.0) {
+        run.lines.push_back(std::format("{}: no strikes ({:.3g} Focus Pts a second)", f.name, ptsPerSecond));
+        const bool byHits = f.gain == "melee hit" || f.gain == "frostbitten hit" || f.gain == "ignite";
+        run.idle = f.trigger != "defeat" && (gains <= 0.0 ? byHits : pts > 0.0);
+        return run;
+    }
+    // The strike's own vars: Pts gained in the last 4 s, Pts one strike spends.
+    auto strikeDps = [&](double count, double gained, bool transcendent) {
+        BuildState triggered = own;
+        triggered.config.vars["triggered casts per second"] = count;
+        // Exemption Thunderhell (owner, 2026-11-06): "per recent hit with Thunder Focus", the strikes of the last 4 s, with no cap.
+        if (f.name.find("Thunder Focus") != std::string::npos)
+            triggered.config.vars.try_emplace("recent hit with thunder focus", count * constants::kRecentlySeconds);
+        triggered.config.vars.try_emplace("focus pts gained recently", gained * constants::kRecentlySeconds);
+        triggered.config.vars.try_emplace("focus pts consumed", cost);
+        // ASSUMED: evenly spread defeats, and each Focus skill's strikes take their own.
+        if (defeats > 0.0 && count > 0.0) triggered.config.vars.try_emplace("enemies defeated a focus strike", defeats / count);
+        if (f.trigger == "storm") {
+            double most = 0.0;   // Frigid Wind's stacks
+            for (const Mod& m : own.mods.mods())
+                if (m.per && m.per->var == "ice storm seconds") most = std::max(most, m.per->maxSteps.value_or(0.0));
+            if (most > 0.0) triggered.config.vars.try_emplace("ice storm seconds", stormSeconds(gained, cost / storm.interval, most));
+        }
+        triggered.config.flags["transcendence"] = transcendent;
+        return calculateMainOnly(triggered);
+    };
+    SkillDpsResult strike = strikeDps(strikes, ptsPerSecond, false);
+    double dps = strike.dps, shown = strikes;
+    auto ownNumbed = [&](const SkillDpsResult& of) {
+        const bool tremor = std::ranges::any_of(own.mods.mods(), [&](const Mod& m) { return m.stat == "NumbedPerFocus" && m.skillScope == f.name; });
+        if (!tremor || of.ownNumbStacks <= 0.0) return BuildState::PublishedNumbed{};
+        return BuildState::PublishedNumbed{f.name, of.ownNumbStacks, of.ownNumbPerStack, of.ownNumbHitStacks, of.ownNumbLightningOnly,
+                                           of.ownNumbInflictsPerSecond, of.ownNumbCycle};
+    };
+    run.numbed = ownNumbed(strike);
+    // Mortal's Reverie (owner, 2026-11-03: its roll sets the Pts): Transcendence lasts D s per N Pts this skill
+    // spends, so it is up u = D x spent a second / N of the time, and while up Focus Speed (and the strikes) rise:
+    // u = D/N x cost x ((1 - u) S0 + u S1), solved for u. In it each strike has a chance to come again for free:
+    // the line's chance plus its share of the Focus Speed bonus. The DPS is the two states' blend.
+    double per = 0.0, duration = 0.0, retrigger = 0.0, retriggerShare = 0.0;
+    for (const Mod& m : own.mods.mods()) {
+        if (!own.mods.applies(m, ctx)) continue;
+        if (m.stat == "TranscendencePer" && m.value > 0.0) {
+            per = m.value;
+            duration = std::stod(m.group);
+        } else if (m.stat == "TranscendenceRetrigger") {
+            retrigger += m.value / 100.0;
+            retriggerShare = std::stod(m.group) / 100.0;
+        }
+    }
+    if (per > 0.0 && duration > 0.0) {
+        BuildState inside = own;
+        inside.config.flags["transcendence"] = true;
+        const EvalContext insideCtx{inside.main.tags, 0, &inside.config, inside.main.name, nullptr};
+        const double inc = inside.mods.sum(ModType::Increased, {"FocusSpeed"}, insideCtx);
+        double insideSpeed = (1.0 + inc / 100.0) * inside.mods.more({"FocusSpeed"}, insideCtx);
+        if (f.gainCap > 0.0) insideSpeed = std::min(insideSpeed, 1.0 + f.gainCap);
+        const double s1 = rate(insideSpeed);
+        const double k = duration / per * cost;
+        const double denominator = 1.0 - k * (s1 - strikes);
+        const double uptime = denominator > 0.0 ? std::clamp(k * strikes / denominator, 0.0, 1.0) : 1.0;
+        const double again = std::clamp(retrigger + retriggerShare * inc / 100.0, 0.0, 1.0);
+        const SkillDpsResult boosted = strikeDps(s1 * (1.0 + again), pts * insideSpeed, true);
+        dps = (1.0 - uptime) * strike.dps + uptime * boosted.dps;
+        shown = (1.0 - uptime) * strikes + uptime * s1 * (1.0 + again);
+        if (const BuildState::PublishedNumbed in = ownNumbed(boosted); in.stacks > 0.0) {
+            const double stacks = (1.0 - uptime) * run.numbed.stacks + uptime * in.stacks;
+            const double inflicts = (1.0 - uptime) * run.numbed.inflictsPerSecond + uptime * in.inflictsPerSecond;
+            run.numbed = in;
+            run.numbed.stacks = stacks;
+            run.numbed.inflictsPerSecond = inflicts;
+        }
+        run.lines.push_back(std::format("{}: Transcendence up {:.0f}% ({:g} s per {:g} Pts spent), {:.3g} strikes a "
+                                           "second in it ({:.0f}% come again)", f.name, uptime * 100.0, duration, per,
+                                           s1 * (1.0 + again), again * 100.0));
+    }
+    run.dps = dps;
+    run.lines.push_back(std::format("{}: {:.3g} Focus Pts a second, {:.3g} strikes a second, {:.4g} per hit, {:.4g} DPS",
+                                       f.name, ptsPerSecond, shown, strike.averageHit, dps));
+    return run;
+}
 } // namespace
 
-static SkillDpsResult mainSkillDpsAt(const BuildState& build) {
+// The skill's own damage, with Gemma's Cold Pulse: all but the Focus skills' strikes.
+static SkillDpsResult withoutFocus(const BuildState& build) {
     SkillDpsResult r = magusGrowthAveraged(build);
     if (build.magi.vigilantPlain && build.main.minions.troops > 1) {
         const SkillDpsResult merged = r;
@@ -2633,119 +2779,38 @@ static SkillDpsResult mainSkillDpsAt(const BuildState& build) {
         r.breakdown.add("DPS", std::format("Cold Pulse: {:.3g} a second, {:.4g} per hit ({:.1f}% crit), {:.4g} DPS",
                                            pulse.castsPerSecond, pulse.averageHit, pulse.critChance * 100.0, pulse.dps));
     }
-    // Focus skills (Build.cpp; owner, 2026-11-03): Focus Pts gained a second x (1 + Focus Speed) x its additional bonuses
-    // (tlidb manual), spent on strikes, which come no faster than what sets them off. Their DPS is added to the main
-    // skill's, as Cold Pulse's. The main skill's hits are the hits counted. Thunder Focus: Config "metres moved per
-    // second" (0 when unset: the dummy fight stands still). Not modelled yet (owner, 2026-12-09): the Mobility skill cast
-    // every 4 s (Leap Attack) moves the character too, and that movement should feed it.
-    const double hitsPerSecond = r.castsPerSecond * r.hitsPerCast;
-    const TagMask mainTags = build.main.tags;
-    for (const BuildState::FocusStrike& f : build.focusStrikes) {
-        const BuildState& own = *f.state;
-        const EvalContext ctx{own.main.tags, 0, &own.config, own.main.name, nullptr};
-        double speed = (1.0 + own.mods.sum(ModType::Increased, {"FocusSpeed"}, ctx) / 100.0) * own.mods.more({"FocusSpeed"}, ctx);
-        // Ice Focus: "For every 1% Focus Speed, +1% Focus Pts gained, up to +200%". ASSUMED: the cap holds the whole bonus.
-        if (f.gainCap > 0.0) speed = std::min(speed, 1.0 + f.gainCap);
-        double gains = 0.0;   // gains a second
-        if (f.gain == "melee hit") gains = (mainTags & bit(SkillTag::Melee)) ? std::min(hitsPerSecond, 1.0 / f.per) : 0.0;
-        else if (f.gain == "frostbitten hit") {
-            // ASSUMED: the main skill's damage keeps the gain going while the dummy is Frostbitten (by it or anything else).
-            const bool frostbitten = r.frostbiteRating > 0.0 || build.config.flag("frostbitten") ||
-                                     std::ranges::find(build.externalAilments, "Frostbite") != build.externalAilments.end();
-            gains = frostbitten && r.dps > 0.0 ? (hitsPerSecond > 0.0 ? std::min(hitsPerSecond, 1.0 / f.per) : 1.0 / f.per) : 0.0;
-        } else if (f.gain == "time") gains = 1.0 / f.per;
-        else if (f.gain == "moving") gains = build.config.varOr("metres moved per second", 0.0) / f.per;
-        // Flame Focus: 15 Pts per Ignite inflicted (the main skill's hits x its Ignite chance).
-        else if (f.gain == "ignite") gains = hitsPerSecond * r.igniteChance;
-        // Focus Pts for enemies defeated (Grandmaster's Hands), Config "enemies defeated per second" (0 on the dummy).
-        const double defeats = build.config.varOr("enemies defeated per second", 0.0);
-        double pts = f.pts * gains;   // a second, before Focus Speed
-        for (const Mod& m : own.mods.mods())
-            if (m.stat == "FocusPtsOnDefeat" && own.mods.applies(m, ctx))
-                pts += m.value * (m.group.empty() ? defeats : std::min(defeats, 1.0 / std::stod(m.group)));
-        // "+30 Focus Pts required to trigger the supported skill" (owner, 2026-11-03): what a strike that spends them
-        // all spends (Acuteness, Thunder, Flint's Flame Focus); Ice's and Corrosion's spends are their own.
-        const FocusStorm storm = focusStorm(f, ctx);
-        double cost = storm.cost;
-        if (f.trigger == "melee hit" || f.trigger == "attack" || f.trigger == "hit")
-            cost = std::max(1.0, cost + own.mods.sum(ModType::Base, {"FocusPtsRequired"}, ctx));
-        auto rate = [&](double gainSpeed) {
-            double strikes = pts * gainSpeed / cost;
-            if (f.trigger == "melee hit" || f.trigger == "hit") strikes = std::min(strikes, hitsPerSecond);
-            else if (f.trigger == "cast") strikes = std::min(strikes, r.castsPerSecond);
-            else if (f.trigger == "attack")
-                strikes = (mainTags & bit(SkillTag::Attack)) && !(mainTags & bit(SkillTag::Mobility)) ? std::min(strikes, r.castsPerSecond) : 0.0;
-            else if (f.trigger == "defeat") strikes = std::min(strikes, defeats);
-            if (storm.interval > 0.0) strikes = std::min(strikes, 1.0 / storm.interval);
-            return strikes;
-        };
-        const double ptsPerSecond = pts * speed;
-        const double strikes = rate(speed);
-        if (strikes <= 0.0) {
-            r.breakdown.add("DPS", std::format("{}: no strikes ({:.3g} Focus Pts a second)", f.name, ptsPerSecond));
-            continue;
-        }
-        // The strike's own vars: Pts gained in the last 4 s, Pts one strike spends.
-        auto strikeDps = [&](double count, double gained, bool transcendent) {
-            BuildState triggered = own;
-            triggered.config.vars["triggered casts per second"] = count;
-            // Exemption Thunderhell (owner, 2026-11-06): "per recent hit with Thunder Focus", the strikes of the last 4 s, with no cap.
-            if (f.name.find("Thunder Focus") != std::string::npos)
-                triggered.config.vars.try_emplace("recent hit with thunder focus", count * constants::kRecentlySeconds);
-            triggered.config.vars.try_emplace("focus pts gained recently", gained * constants::kRecentlySeconds);
-            triggered.config.vars.try_emplace("focus pts consumed", cost);
-            // ASSUMED: evenly spread defeats, and each Focus skill's strikes take their own.
-            if (defeats > 0.0 && count > 0.0) triggered.config.vars.try_emplace("enemies defeated a focus strike", defeats / count);
-            if (f.trigger == "storm") {
-                double most = 0.0;   // Frigid Wind's stacks
-                for (const Mod& m : own.mods.mods())
-                    if (m.per && m.per->var == "ice storm seconds") most = std::max(most, m.per->maxSteps.value_or(0.0));
-                if (most > 0.0) triggered.config.vars.try_emplace("ice storm seconds", stormSeconds(gained, cost / storm.interval, most));
-            }
-            triggered.config.flags["transcendence"] = transcendent;
-            return calculateMainOnly(triggered);
-        };
-        SkillDpsResult strike = strikeDps(strikes, ptsPerSecond, false);
-        double dps = strike.dps, shown = strikes;
-        // Mortal's Reverie (owner, 2026-11-03: its roll sets the Pts): Transcendence lasts D s per N Pts this skill
-        // spends, so it is up u = D x spent a second / N of the time, and while up Focus Speed (and the strikes) rise:
-        // u = D/N x cost x ((1 - u) S0 + u S1), solved for u. In it each strike has a chance to come again for free:
-        // the line's chance plus its share of the Focus Speed bonus. The DPS is the two states' blend.
-        double per = 0.0, duration = 0.0, retrigger = 0.0, retriggerShare = 0.0;
-        for (const Mod& m : own.mods.mods()) {
-            if (!own.mods.applies(m, ctx)) continue;
-            if (m.stat == "TranscendencePer" && m.value > 0.0) {
-                per = m.value;
-                duration = std::stod(m.group);
-            } else if (m.stat == "TranscendenceRetrigger") {
-                retrigger += m.value / 100.0;
-                retriggerShare = std::stod(m.group) / 100.0;
-            }
-        }
-        if (per > 0.0 && duration > 0.0) {
-            BuildState inside = own;
-            inside.config.flags["transcendence"] = true;
-            const EvalContext insideCtx{inside.main.tags, 0, &inside.config, inside.main.name, nullptr};
-            const double inc = inside.mods.sum(ModType::Increased, {"FocusSpeed"}, insideCtx);
-            double insideSpeed = (1.0 + inc / 100.0) * inside.mods.more({"FocusSpeed"}, insideCtx);
-            if (f.gainCap > 0.0) insideSpeed = std::min(insideSpeed, 1.0 + f.gainCap);
-            const double s1 = rate(insideSpeed);
-            const double k = duration / per * cost;
-            const double denominator = 1.0 - k * (s1 - strikes);
-            const double uptime = denominator > 0.0 ? std::clamp(k * strikes / denominator, 0.0, 1.0) : 1.0;
-            const double again = std::clamp(retrigger + retriggerShare * inc / 100.0, 0.0, 1.0);
-            const SkillDpsResult boosted = strikeDps(s1 * (1.0 + again), pts * insideSpeed, true);
-            dps = (1.0 - uptime) * strike.dps + uptime * boosted.dps;
-            shown = (1.0 - uptime) * strikes + uptime * s1 * (1.0 + again);
-            r.breakdown.add("DPS", std::format("{}: Transcendence up {:.0f}% ({:g} s per {:g} Pts spent), {:.3g} strikes a "
-                                               "second in it ({:.0f}% come again)", f.name, uptime * 100.0, duration, per,
-                                               s1 * (1.0 + again), again * 100.0));
-        }
-        r.focusDps += dps;
-        r.dps += dps;
-        r.uncappedDps += dps;
-        r.breakdown.add("DPS", std::format("{}: {:.3g} Focus Pts a second, {:.3g} strikes a second, {:.4g} per hit, {:.4g} DPS",
-                                           f.name, ptsPerSecond, shown, strike.averageHit, dps));
+    return r;
+}
+
+static SkillDpsResult mainSkillDpsAt(const BuildState& build) {
+    SkillDpsResult r = withoutFocus(build);
+    if (build.focusStrikes.empty()) return r;
+    std::vector<FocusRun> runs;
+    auto strike = [&](const std::vector<BuildState::PublishedNumbed>& numbed) {
+        runs.clear();
+        for (const BuildState::FocusStrike& f : build.focusStrikes) runs.push_back(focusRun(build, r, f, numbed));
+    };
+    strike({});
+    // Thunder Focus: Tremor (owner, 2026-11-10: its stacks land on the hits that consume Focus): they are on the enemy for the
+    // feeding skill and the other Focus skills too, as a Full DPS skill's own Numbed is. ASSUMED: one round, so the strikes
+    // of the first are counted.
+    std::vector<BuildState::PublishedNumbed> numbed;
+    for (const FocusRun& run : runs)
+        if (run.numbed.stacks > 0.0) numbed.push_back(run.numbed);
+    if (!numbed.empty()) {
+        BuildState with = build;
+        with.fullDpsNumbed.insert(with.fullDpsNumbed.end(), numbed.begin(), numbed.end());
+        r = withoutFocus(with);
+        strike(numbed);
+    }
+    r.focusNumbed = std::move(numbed);
+    for (std::size_t i = 0; i < runs.size(); ++i) {
+        const FocusRun& run = runs[i];
+        r.focusDps += run.dps;
+        r.dps += run.dps;
+        r.uncappedDps += run.dps;
+        if (run.idle) r.idleFocus.push_back(build.focusStrikes[i].name);
+        for (const std::string& l : run.lines) r.breakdown.add("DPS", l);
     }
     return r;
 }

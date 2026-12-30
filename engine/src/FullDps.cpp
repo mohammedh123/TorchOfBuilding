@@ -109,6 +109,55 @@ std::map<std::string, double> sharedRealm(const nlohmann::json& build, const Ful
     return vars;
 }
 
+// Focus skills the main skill cannot feed (an Elixir in the main slot, a player's build, 2026-12-30): the skills you use
+// for Full DPS hit too, so one of them feeds them. `build` names it ("focus_from") for every later pass. ASSUMED: one
+// skill feeds them all, the one whose strikes deal most; two skills' hits are not added together.
+void focusFeeder(const GameData& data, nlohmann::json& build, FullDpsResult& out) {
+    if (out.parts.size() < 2 || !out.parts[0].main || out.parts[0].result.idleFocus.empty()) return;
+    build["skills"]["focus_names"] = out.parts[0].result.idleFocus;
+    std::vector<std::optional<SkillDpsResult>> fed(out.parts.size());
+    std::vector<std::function<void()>> jobs;
+    for (std::size_t i = 1; i < out.parts.size(); ++i) {
+        if (out.parts[i].result.castsPerSecond <= 0.0 || out.parts[i].result.hitDps <= 0.0) continue;
+        jobs.push_back([&, i] {
+            nlohmann::json with = build;
+            with["skills"]["focus_from"] = out.parts[i].skill;
+            fed[i] = partAgain(data, with, out.parts[i].skill, {});
+        });
+    }
+    sideBySide(jobs);
+    std::size_t best = 0;
+    for (std::size_t i = 1; i < fed.size(); ++i)
+        if (fed[i] && fed[i]->focusDps > (best ? fed[best]->focusDps : 0.0)) best = i;
+    if (!best) {
+        build["skills"].erase("focus_names");
+        return;
+    }
+    build["skills"]["focus_from"] = out.parts[best].skill;
+    out.parts[best].result = std::move(*fed[best]);
+    out.parts[best].dps = out.parts[best].result.dps;
+}
+
+// Thunder Focus: Tremor's Numbed is on the enemy for every part, not only the one whose hits feed it: the others are worked
+// out again with it.
+void focusNumbed(const GameData& data, nlohmann::json& build, FullDpsResult& out) {
+    const auto from = std::ranges::find_if(out.parts, [](const FullDpsPart& p) { return !p.result.focusNumbed.empty(); });
+    if (from == out.parts.end() || out.parts.size() < 2) return;
+    nlohmann::json list = nlohmann::json::array();
+    for (const auto& n : from->result.focusNumbed)
+        list.push_back({{"from", from->skill}, {"skill", n.skill}, {"stacks", n.stacks}, {"per_stack", n.perStack},
+                        {"hit_stacks", n.hitStacks}, {"lightning_only", n.lightningOnly}, {"inflicts", n.inflictsPerSecond}});
+    build["skills"]["focus_numbed"] = std::move(list);
+    std::vector<std::function<void()>> jobs;
+    for (FullDpsPart& p : out.parts)
+        if (&p != &*from && p.result.dps > 0.0)
+            jobs.push_back([&] {
+                p.result = partAgain(data, build, p.skill, {});
+                p.dps = p.result.dps;
+            });
+    sideBySide(jobs);
+}
+
 // Event Activation Media with Full DPS (owner, 2026-11-22): the buffs and curses they cast are shared, so every part's
 // events count. A part whose own events left one short is worked out again with the pooled rate (Config
 // "medium events per second: <Medium>"). A part only a trigger casts is worked out again with Realm of Mercury's
@@ -288,9 +337,17 @@ FullDpsResult fullDps(const GameData& data, const nlohmann::json& file, const Sk
         });
     sideBySide(jobs);
     if (noMain && *noMain) return out;
-    for (FullDpsPart& p : out.parts) out.dps += p.dps = p.result.dps;
-    pooledMediumEvents(data, build, loaded, out);
-    rotationShares(data, build, loaded, out);
+    for (FullDpsPart& p : out.parts) p.dps = p.result.dps;
+    nlohmann::json shared;   // the build with what one part found for the others, when there is any
+    if (std::ranges::any_of(out.parts, [](const FullDpsPart& p) { return !p.result.idleFocus.empty() || !p.result.focusNumbed.empty(); })) {
+        shared = build;
+        focusFeeder(data, shared, out);
+        focusNumbed(data, shared, out);
+    }
+    const nlohmann::json& settled = shared.is_null() ? build : shared;
+    for (const FullDpsPart& p : out.parts) out.dps += p.dps;
+    pooledMediumEvents(data, settled, loaded, out);
+    rotationShares(data, settled, loaded, out);
     return out;
 }
 

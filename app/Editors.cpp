@@ -202,14 +202,16 @@ const nlohmann::json* cardFor(const nlohmann::json& skillData, const std::string
     return skillData.contains(name) ? &skillData[name] : nullptr;
 }
 
-// Whether a Magnificent or Noble support is one for this skill: its own ("Ice Bond: ..."), or one for a kind of skill,
+// Whether a Magnificent or Noble support is one for this skill: its own ("Ice Bond: ..."; a Precise skill's are named after
+// the plain one, "Acuteness Focus: ..." for Precise: Acuteness Focus), or one for a kind of skill,
 // "Modularization: Sever" for every Module and "Synthetic Troop: Force Field" for the troops too, by its rule (owner,
 // 2026-12-26: they were never offered). The rules also fit the troops' own skills (Frostclaw), so the skill must be a
 // Synthetic Troop one.
 bool canvasFor(const nlohmann::json& skillData, const std::string& support, const std::string& skill) {
     if (skill.empty()) return false;
     if (support.starts_with(skill + ":")) return true;
-    if (skillData.contains(support.substr(0, support.find(':')))) return false;   // another skill's own
+    if (const std::string owner = support.substr(0, support.find(':')); skillData.contains(owner))
+        return tob::skillFamily(skillData, owner) == tob::skillFamily(skillData, skill);   // else another skill's own
     const nlohmann::json* card = cardFor(skillData, skill);
     const auto tags = card ? card->value("tags", nlohmann::json::array()) : nlohmann::json::array();
     return std::find(tags.begin(), tags.end(), "Synthetic Troop") != tags.end() &&

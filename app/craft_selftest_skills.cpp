@@ -852,6 +852,33 @@ void checkSharedCanvasSupports(const Selftest& self) {
           "other skills are not offered the Modularization supports; a Synthetic Troop skill its Force Field");
 }
 
+// A Precise Focus skill takes the plain one's Magnificent and Noble supports (a player's build, 2026-12-30: none were offered).
+void checkPreciseCanvasSupports(const Selftest& self) {
+    const char* plain[] = {"Focus Acceleration", "Elemental Fusion", "Critical Strike Damage Increase", "Restrain"};
+    auto offered = [&](const std::string& skill, int slot) {
+        nlohmann::json supports = nlohmann::json::array();
+        for (int k = 0; k < slot; ++k) supports.push_back({{"name", plain[k]}});
+        nlohmann::json build = {{"skills", {{"main", ""}, {"active", nlohmann::json::array()}, {"passive", {{{"name", skill}, {"supports", supports}}}}}}};
+        SkillsEditor tab(self.game.skills, self.game.traits);
+        tab.setBuild(&build);
+        tab.selectSkillForTest("passive", 0);
+        const std::unique_ptr<SkillPicker> picker = tab.supportPicker(slot);
+        QStringList out;
+        for (const QString& n : picker ? picker->shownForTest() : QStringList())
+            if (n.endsWith("(Magnificent)") || n.endsWith("(Noble)")) out << n.section(" (", 0, 0);
+        out.sort();
+        return out.join(", ");
+    };
+    for (const std::string precise : {"", "Precise: "}) {
+        check(offered(precise + "Acuteness Focus", 2) == "Acuteness Focus: Piercing Agony, Acuteness Focus: Sharpening" &&
+                  offered(precise + "Acuteness Focus", 4) == "Acuteness Focus: Dull Pain, Acuteness Focus: Remaining Strength",
+              qPrintable(QString::fromStdString(precise + "Acuteness Focus is offered its Magnificent and Noble supports, no other's")));
+        check(offered(precise + "Thunder Focus", 2) == "Thunder Focus: Haste, Thunder Focus: Quickstep" &&
+                  offered(precise + "Thunder Focus", 4) == "Thunder Focus: Overflow, Thunder Focus: Tremor",
+              qPrintable(QString::fromStdString(precise + "Thunder Focus is offered its Magnificent and Noble supports, no other's")));
+    }
+}
+
 // Rumbling Thunder gives Thunder Spike the Mobility tag (owner, 2026-12-26): the picker offers the Mobility supports as soon
 // as it is picked or the opened slot is another than its own, and takes them out again with it.
 void checkPickerTagChange(const Selftest& self) {
@@ -1078,6 +1105,7 @@ void selftestSkills(const Selftest& self) {
     checkScentBottles(self);
     checkModuleAffixes(self);
     checkSharedCanvasSupports(self);
+    checkPreciseCanvasSupports(self);
     checkPickerTagChange(self);
     checkSkillSlots(self);
 }

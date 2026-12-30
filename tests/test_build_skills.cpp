@@ -1697,6 +1697,113 @@ TEST_CASE("Focus Effect scales a Focus skill's buff (owner, 2026-11-03)") {
                "Buff Effect"}).hitDps == Approx(plain * 1.2));
 }
 
+namespace {
+// attackData() with a Focus skill that has these buff lines, gain line and own lines.
+void addFocus(GameData& data, const char* name, std::vector<std::string> buff, const char* gain, std::vector<std::string> own) {
+    std::vector<std::string> text = {"Activates Focus and gains a buff:"};
+    text.insert(text.end(), buff.begin(), buff.end());
+    text.push_back(gain);
+    text.insert(text.end(), own.begin(), own.end());
+    text.insert(text.end(), {"Test Spikes:", "Deals 100% Weapon Attack Damage."});
+    nlohmann::json rows = nlohmann::json::array();
+    for (int i = 1; i <= 20; ++i) rows.push_back({{"level", i}, {"text", text}});
+    data.skills[name] = {{"name", name}, {"tags", {"Area", "Focus", "Physical", "Attack"}}, {"stats", {{"Sealed Mana", "20%"}}}, {"levels", rows}};
+}
+const char* const kMeleeGain = "This skill gains 25 Focus Pts on Melee hits. Interval: 0.2 s";
+const char* const kMovingGain = "For every 2 m moved, the skill gains 5 Focus Pts";
+} // namespace
+
+TEST_CASE("A Focus skill's strike takes its own buff and lines once") {   // twice until 2026-12-30: Passive slot and strike
+    auto strikes = [](std::vector<std::string> buff, std::vector<std::string> own) {
+        GameData data = attackData();
+        addFocus(data, "Test Focus", std::move(buff), kMeleeGain, std::move(own));
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["passive"] = {{{"name", "Test Focus"}}};
+        return calculateMainSkillDps(loadBuild(data, build)).focusDps;
+    };
+    const double plain = strikes({}, {});
+    REQUIRE(plain > 0.0);
+    CHECK(strikes({"+20% additional Physical Damage"}, {}) == Approx(plain * 1.2));
+    CHECK(strikes({}, {"+4% additional damage for this skill"}) == Approx(plain * 1.04));
+}
+
+TEST_CASE("Focus skills are fed by a Full DPS skill when the main skill cannot (an Elixir in the main slot, 2026-12-30)") {
+    GameData data = attackData();
+    addFocus(data, "Test Focus", {}, kMeleeGain, {});
+    nlohmann::json build = attackBuild(false, false);
+    build["skills"]["active"] = {{{"name", "Test Elixir"}}, {{"name", "Test Strike"}, {"full_dps", true}}};
+    build["skills"]["passive"] = {{{"name", "Test Focus"}}};
+    const FullDpsResult strikeMain = calculateFullDps(data, build);
+    REQUIRE(strikeMain.parts.at(0).result.focusDps > 0.0);
+    build["skills"]["main"] = "Test Elixir";
+    const FullDpsResult elixirMain = calculateFullDps(data, build);
+    CHECK(elixirMain.dps == Approx(strikeMain.dps));
+    CHECK(elixirMain.parts.at(1).result.focusDps == Approx(strikeMain.parts.at(0).result.focusDps));
+    CHECK(buildDps(data, build) == Approx(elixirMain.dps));
+    // Not ticked for Full DPS: nothing hits.
+    build["skills"]["active"][1].erase("full_dps");
+    CHECK(calculateFullDps(data, build).dps == 0.0);
+    // A main skill that feeds them keeps them: a ticked skill adds no second set of strikes.
+    build["skills"]["main"] = "Test Strike";
+    build["skills"]["active"].push_back({{"name", "Test Bolt"}, {"full_dps", true}});
+    const FullDpsResult two = calculateFullDps(data, build);
+    CHECK(two.parts.at(1).result.focusDps == 0.0);
+}
+
+TEST_CASE("Thunder Focus: Tremor's Numbed is on the enemy for every skill, and constant movement feeds Thunder Focus (2026-12-30)") {
+    auto run = [](bool tremor, const nlohmann::json& config, std::vector<std::string> more = {}) {
+        GameData data = attackData();
+        addFocus(data, "Test Thunder", {}, kMovingGain,
+                 {"After this skill reaches 100 Focus Pts, using a non-Mobility Attack Skill will consume 100 Focus Pts and trigger this skill in front of you",
+                  tremor ? "For every 25 Focus Pts consumed by the supported skill, the supported skill inflicts 2 additional stack(s) of Numbed on hit"
+                         : "+0% damage"});
+        addFocus(data, "Test Focus", {}, kMeleeGain, {});
+        nlohmann::json build = attackBuild(false, false);
+        build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", {"Converts 100% of Physical Damage to Lightning Damage"}}});
+        for (const std::string& line : more) build["items"].back()["lines"].push_back(line);
+        build["skills"]["passive"] = {{{"name", "Test Thunder"}}, {{"name", "Test Focus"}}};
+        build["skills"]["active"].push_back({{"name", "Test Spark"}, {"full_dps", true}});
+        build["config"] = config;
+        return calculateFullDps(data, build);
+    };
+    const nlohmann::json moving = {{"vars", {{"metres moved per second", 20.0}}}};
+    const FullDpsResult plain = run(false, moving), numbed = run(true, moving);
+    // 50 Pts a second: a strike every 2 s, 8 stacks each for 2 s: 8 held, +40% additional Lightning Damage taken.
+    CHECK(numbed.parts.at(0).result.hitDps == Approx(plain.parts.at(0).result.hitDps * 1.4));
+    CHECK(numbed.parts.at(0).result.focusDps == Approx(plain.parts.at(0).result.focusDps * 1.4));
+    INFO("Test Spark " << plain.parts.at(1).dps << " -> " << numbed.parts.at(1).dps);
+    CHECK(numbed.parts.at(1).dps == Approx(plain.parts.at(1).dps * 1.4));
+    // Standing still it never strikes; Config "constantly moving" is the Movement Speed, 6.5 m/s.
+    const nlohmann::json still = nlohmann::json::object();
+    CHECK(run(true, still).dps == Approx(run(false, still).dps));
+    CHECK(run(false, {{"flags", {"constantly moving"}}}).dps == Approx(run(false, {{"vars", {{"metres moved per second", 6.5}}}}).dps));
+    CHECK(run(false, {{"flags", {"constantly moving"}}}).dps > run(false, still).dps);
+    // With what the attributes add to the Movement Speed: 100 Dexterity, +100% (13 m/s, 32.5 Pts a second).
+    const FullDpsResult quick = run(false, {{"flags", {"constantly moving"}}}, {"+100 Dexterity", "+1% Movement Speed for every 1 Dexterity"});
+    INFO(quick.parts.at(0).result.metresPerSecond);
+    CHECK(quick.parts.at(0).result.metresPerSecond == Approx(13.0).epsilon(0.001));
+}
+
+TEST_CASE("Savage Charge's forced movement feeds Thunder Focus (owner, 2026-12-30)") {
+    auto run = [](const char* main, bool ticked, const nlohmann::json& config) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = main;
+        build["skills"]["active"] = {{{"name", "Thirst Dew"}}, {{"name", "Savage Charge"}, {"full_dps", ticked}}, {{"name", "Berserking Blade"}}};
+        build["skills"]["passive"] = {{{"name", "Thunder Focus"}}};
+        build["config"] = config;
+        return calculateFullDps(gameData(), build);
+    };
+    const nlohmann::json none = nlohmann::json::object();
+    const FullDpsResult charge = run("Savage Charge", false, none);
+    CHECK(charge.parts.at(0).result.metresPerSecond == Approx(6.5));
+    CHECK(charge.parts.at(0).result.focusDps > 0.0);
+    const FullDpsResult ticked = run("Thirst Dew", true, none);   // an Elixir in the main slot
+    CHECK(ticked.parts.at(1).result.focusDps == Approx(charge.parts.at(0).result.focusDps));
+    CHECK(run("Berserking Blade", false, none).parts.at(0).result.focusDps == 0.0);   // Savage Charge slotted, not used
+    CHECK(run("Savage Charge", false, {{"flags_off", nlohmann::json::array({"constantly moving"})}}).parts.at(0).result.focusDps == 0.0);
+    CHECK(run("Savage Charge", false, {{"vars", {{"metres moved per second", 3.0}}}}).parts.at(0).result.metresPerSecond == Approx(3.0));
+}
+
 TEST_CASE("Rhythm: +N% additional damage a metre moved in its trigger interval, from 6.5 m/s Movement Speed (2026-11-11)") {
     const char* every = "Triggers the supported skill on the closest enemy within 20m every 0.5s";
     const char* rhythm = "The next skill triggered by the supported skill +3% additional damage for every 1m of movement made during "

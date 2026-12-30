@@ -59,10 +59,27 @@ void LoadContext::ignitedSelf() {
             b.config.flags.try_emplace("you are ignited", false);
 }
 
+// Savage Charge: "The character will be forced to move forward when channeling the skill": it feeds Thunder Focus on the dummy
+// (owner, 2026-12-30), so with the skill in use you are constantly moving. The Config turns it off, or sets the metres.
+// ASSUMED: at your Movement Speed (movePace, Barrier.h).
+void LoadContext::forcedMovement() {
+    for (const auto& slot : arr(skills, "active")) {
+        if (!slot.is_object() || !slot.value("enabled", true) || !slotUsed(slot)) continue;
+        const std::string name = slot.value("name", "");
+        if (name.empty() || !(slot.value("full_dps", false) || name == b.main.name || name == realMain)) continue;
+        const nlohmann::json* card = data.skill(name);
+        if (card && std::ranges::any_of(arr(*card, "description"), [](const nlohmann::json& block) {
+                return block.dump().find("forced to move forward when channeling") != std::string::npos;
+            }))
+            b.config.flags.try_emplace("constantly moving", true);
+    }
+}
+
 // Flags the user switched off, applied last so they also override flags set while loading (e.g. "cursed").
 // Movement (owner, 2026-10-27): "standing still while attacking" is on by default; "moved recently" is on when the
 // build has lines that read it (players with on-move effects move). The Config turns either off.
 void LoadContext::situationFlags() {
+    forcedMovement();
     b.config.flags.try_emplace("standing still while attacking", true);
     if (b.main.tags & bit(SkillTag::Terra)) b.config.flags.try_emplace("cast terra at full charges", false);
     // Legendary Soldier Spectacles (tlidb hovers; owner, 2026-11-05): with a Mobility Skill the build is inside the Arena all the

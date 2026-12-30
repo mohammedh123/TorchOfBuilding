@@ -161,6 +161,7 @@ struct LoadContext {
     void enemyConfig();
     void extraLines();
     void ignitedSelf();
+    void forcedMovement();
     void situationFlags();
     void recentlyLines();
     void dualWielding();
@@ -223,6 +224,7 @@ struct LoadContext {
     void barrierOnDefensive(const std::string& name, double cycle);
     void countAtShare(const std::string& flag, double share);
     void anyCastEffects(double empowerCycle, double empowerOrDefensiveCycle);
+    bool inPassiveSlot(const std::string& name) const;
     void focusStrikeSkills();
     void fullBurstTrigger();
     void channeledSkillUses();
