@@ -487,7 +487,19 @@ int threadCount(const std::string& text) {
 }
 
 // --parse <lines.txt>: one line of text per row -> "status <tab> stats <tab> line" (status ok, inert or fail).
-int parseLines(const std::string& path, bool vars = false) {
+// Every field a line's numbers can end up in, for checks that change a number and look for a difference (--parse-all).
+std::string allOf(const Mod& m) {
+    std::string out = std::format(" {}={}:{:g} tags {}/{} types {} [{}]", m.stat, tob::toString(m.type), m.value, m.requiredTags, m.anyTags,
+                                  m.damageTypes, m.group);
+    for (const Condition& c : m.conditions) out += std::format(" if {}{}{}>={:g}", c.negate ? "not " : "", c.flag, c.var, c.atLeast);
+    if (m.per)
+        out += std::format(" per {} {:g} limit {:g} stacks {:g} steps {:g}{}", m.per->var, m.per->per, m.per->limit.value_or(-1.0),
+                           m.per->maxStacks.value_or(-1.0), m.per->maxSteps.value_or(-1.0), m.per->multiplies ? " multiplies" : "");
+    return out + std::format(" ({} {}) {:g} {:g} {:g} {:g} {:g} {:g}", m.skillScope, m.effectStat, m.critBuffSeconds, m.critBuffInterval,
+                             m.castBuffSeconds, m.timedSeconds, m.timedCooldown, m.turnSeconds);
+}
+
+int parseLines(const std::string& path, bool vars = false, bool all = false) {
     std::ifstream in(path);
     std::string text;
     while (std::getline(in, text)) {
@@ -502,6 +514,10 @@ int parseLines(const std::string& path, bool vars = false) {
                 for (const Condition& k : m.conditions) reads.insert(k.var.empty() ? "flag:" + k.flag : "var:" + k.var);
             }
             for (const std::string& name : reads) stats += "|" + name;
+        }
+        if (all) {
+            stats.clear();
+            for (const Mod& m : r.mods) stats += allOf(m) + ";";
         }
         std::cout << (!r.ok ? "fail" : r.inert ? "inert" : "ok") << "\t" << (r.ok ? stats : r.error) << "\t" << text << "\n";
     }
@@ -617,6 +633,7 @@ int main(int argc, char** argv) {
     if (argc == 5 && std::string(argv[2]) == "--check-dps") return checkDps(argv[1], argv[3], argv[4]);
     if (argc == 4 && std::string(argv[2]) == "--pin-dps") return pinDps(argv[1], argv[3]);
     if (argc == 3 && std::string(argv[1]) == "--parse") return parseLines(argv[2]);
+    if (argc == 3 && std::string(argv[1]) == "--parse-all") return parseLines(argv[2], false, true);
     if (argc == 3 && std::string(argv[1]) == "--parse-vars") return parseLines(argv[2], true);
     if (argc >= 3 && std::any_of(argv + 2, argv + argc, [](const char* a) { return std::string(a) == "--json"; })) {
         if (argc == 5 && std::string(argv[2]) == "--build" && std::string(argv[4]) == "--json") return jsonBuild(argv[1], argv[3]);

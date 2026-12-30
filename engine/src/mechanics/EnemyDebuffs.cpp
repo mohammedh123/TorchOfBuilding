@@ -379,6 +379,15 @@ void CalcContext::condensedFrost() {
     db.add(m);
 }
 
+// "for every type of Ailment or Crowd Control Effect the enemy has" (and "inflicted recently": what is on the dummy). Frostbite and
+// Freeze are both, and count once, as for First Flake below.
+void CalcContext::ailmentOrControlTypes() {
+    double both = 0.0;
+    for (const auto& [flag, name] : {std::pair{"frostbitten", "Frostbite"}, {"frozen", "Freeze"}})
+        if (cfg.flag(flag) && ailments.contains(name)) both += 1.0;
+    cfg.vars.try_emplace("ailment or crowd control types", cfg.varOr("ailment types", 0.0) + std::max(0.0, cfg.varOr("crowd control types", 0.0) - both));
+}
+
 // Gemma's First Flake of Strange Snow (owner, 2026-11-01): "Each type of Crowd Control Effect, Ailment, and Curse
 // afflicting an enemy is deemed to have 50 additional Frostbite Rating, up to 350": every ailment, Curse and Crowd
 // Control Effect on the dummy, Frostbite (and Freeze) counted once. The bonus is capped at 350 and goes past the

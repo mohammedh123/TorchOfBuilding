@@ -1185,7 +1185,7 @@
 {"in":"+3% Minion Life Regeneration Speed","mods":[{"requiredTags":35184372088832,"stat":"LifeRegenSpeed","type":"Increased","value":3.0}],"ok":true}
 {"in":"+3% Movement Speed","mods":[{"stat":"MovementSpeed","type":"Increased","value":3.0}],"ok":true}
 {"in":"+3% Movement Speed for each activated Tangle(Max Active Divinity: 1)","mods":[{"per":{"exact":false,"multiplies":false,"per":1.0,"var":"activated tangles"},"stat":"MovementSpeed","type":"Increased","value":3.0}],"ok":true}
-{"in":"+3% Movement Speed when an Elite is Nearby, up to +9%","mods":[{"conditions":[{"atLeast":0.0,"flag":"not fighting an elite","negate":true,"var":""},{"atLeast":0.0,"flag":"not nearby the enemy","negate":true,"var":""}],"stat":"MovementSpeed","type":"Increased","value":3.0}],"ok":true}
+{"in":"+3% Movement Speed when an Elite is Nearby, up to +9%","mods":[{"conditions":[{"atLeast":0.0,"flag":"not fighting an elite","negate":true,"var":""},{"atLeast":0.0,"flag":"not nearby the enemy","negate":true,"var":""}],"stat":"MovementSpeed","type":"Increased","value":9.0}],"ok":true}
 {"in":"+3% Sealed Mana Compensation","mods":[{"stat":"SealedManaCompensation","type":"Increased","value":3.0}],"ok":true}
 {"in":"+3% Skill Area for this skill's Combo Starter per 1 Combo Point(s)","mods":[{"conditions":[{"atLeast":0.0,"flag":"combo starter","negate":false,"var":""}],"per":{"exact":false,"multiplies":false,"per":1.0,"var":"combo point"},"stat":"SkillArea","type":"Increased","value":3.0}],"ok":true,"selfScoped":true}
 {"in":"+3% Wilt chance","mods":[{"group":"wilt","stat":"AilmentChance","type":"Base","value":3.0}],"ok":true}
@@ -1516,7 +1516,7 @@
 {"in":"+40% Wilt chance for the supported skill","mods":[{"group":"wilt","stat":"AilmentChance","type":"Base","value":40.0}],"ok":true,"supportScoped":true}
 {"in":"+40% additional Ailment Damage dealt by Projectiles","mods":[{"requiredTags":16,"stat":"AilmentDamage","type":"Additional","value":40.0}],"ok":true}
 {"in":"+40% additional Base Damage for Off-Hand Weapons","mods":[{"conditions":[{"atLeast":0.0,"flag":"off hand","negate":false,"var":""}],"stat":"WeaponBaseDamage","type":"Additional","value":40.0}],"ok":true}
-{"in":"+40% additional Beam Length(Max Active Divinity: 1)","inert":true,"ok":true}
+{"in":"+40% additional Beam Length(Max Active Divinity: 1)","mods":[{"stat":"BeamLength","type":"Additional","value":40.0}],"ok":true}
 {"in":"+40% additional Bomb Throwing Speed","mods":[{"stat":"BombThrowSpeed","type":"Additional","value":40.0}],"ok":true}
 {"in":"+40% additional Cooldown Recovery Speed for this skill","mods":[{"stat":"CooldownRecoverySpeed","type":"Additional","value":40.0}],"ok":true,"selfScoped":true}
 {"in":"+40% additional Critical Strike Rating","mods":[{"stat":"CritRating","type":"Additional","value":40.0}],"ok":true}
@@ -2177,7 +2177,7 @@
 {"in":"-1 Focus Skill Level","mods":[{"requiredTags":536870912,"stat":"SkillLevel","type":"Base","value":-1.0}],"ok":true}
 {"in":"-1% additional Damage Over Time taken for every +2% Block Ratio owned","mods":[{"per":{"exact":true,"multiplies":false,"per":2.0,"var":"block ratio"},"stat":"IncomingDotDamage","type":"Additional","value":-1.0}],"ok":true}
 {"in":"-1.5% additional damage for Minions summoned by the supported skill","mods":[{"requiredTags":35184372088832,"stat":"Damage","type":"Additional","value":-1.5}],"ok":true}
-{"in":"-1.8% additional damage taken for every stack of any blessing owned while within area of Divine Realm, up to -38%","mods":[{"conditions":[{"atLeast":0.0,"flag":"within area of divine realm, up to -38%","negate":false,"var":""}],"per":{"exact":false,"multiplies":false,"per":1.0,"var":"stack of any blessing"},"stat":"IncomingDamage","type":"Additional","value":-1.8}],"ok":true}
+{"in":"-1.8% additional damage taken for every stack of any blessing owned while within area of Divine Realm, up to -38%","mods":[{"conditions":[{"atLeast":0.0,"flag":"inside divine realm","negate":false,"var":""}],"per":{"exact":false,"limit":38.0,"multiplies":false,"per":1.0,"var":"stack of any blessing"},"stat":"IncomingDamage","type":"Additional","value":-1.8}],"ok":true}
 {"in":"-10% Life Regeneration Speed","mods":[{"stat":"LifeRegenSpeed","type":"Increased","value":-10.0}],"ok":true}
 {"in":"-10% XP lost upon death","inert":true,"ok":true}
 {"in":"-10% additional Cast Speed","mods":[{"stat":"CastSpeed","type":"Additional","value":-10.0}],"ok":true}
@@ -3392,7 +3392,7 @@
 {"in":"Link:","inert":true,"ok":true}
 {"in":"Loses 1 point(s) of Order on defeat","inert":true,"ok":true}
 {"in":"Loses 2 stack(s) of Agility Blessing and gains Banquet when Agility Blessing reaches max stacks","mods":[{"stat":"BanquetLoss","type":"Base","value":2.0}],"ok":true}
-{"in":"Loses Fervor at Low Life","mods":[{"conditions":[{"atLeast":0.0,"flag":"low life","negate":false,"var":""}],"stat":"LosesFervor","type":"Flag","value":1.0}],"ok":true}
+{"in":"Loses Fervor at Low Life","inert":true,"ok":true}
 {"in":"Loses Fervor when there are no enemies in Proximity","inert":true,"ok":true}
 {"in":"Lucky Critical Strike","mods":[{"stat":"LuckyCrit","type":"Flag","value":1.0}],"ok":true}
 {"in":"Lucky Damage","mods":[{"stat":"LuckyDamage","type":"Flag","value":1.0}],"ok":true}

@@ -2611,10 +2611,6 @@
         <translation type="unfinished">На враге есть ранение</translation>
     </message>
     <message>
-        <source>Lost: this build &quot;%1&quot;</source>
-        <translation type="unfinished">Потеряно: у сборки есть «%1»</translation>
-    </message>
-    <message>
         <source>Enemy is Wilted</source>
         <translation type="unfinished">На враге есть увядание</translation>
     </message>

@@ -125,7 +125,6 @@ private:
                                 const std::map<std::string, double>& used, bool unread = false) const;
     std::vector<Option> shownOptions(std::vector<Option> all) const;
     void showOptions(const std::vector<Option>& list);
-    bool fervorLost() const;   // "Loses Fervor at Low Life" holds, with no fixed Fervor Rating to keep it
     void showNotes();
     void showStaleRows();   // the rows of the last calculation, when it came while the tab was hidden
     void startRelevancePass(const std::vector<Option>& all);

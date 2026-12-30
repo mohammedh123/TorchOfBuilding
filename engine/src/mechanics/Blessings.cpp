@@ -503,6 +503,7 @@ void CalcContext::blessingEffects() {
     }
     cfg.vars["highest blessing"] = std::max({focus, agility, tenacity});
     cfg.vars["total blessing"] = focus + agility + tenacity;
+    cfg.vars["tenacity and agility blessing"] = agility + tenacity;
     // Life Regeneration again with the stacks known ("per stack of Tenacity Blessing owned").
     r.defences.lifeRegenPerSecond = lifeRegeneration(db, character, r.defences.maxLife);
     regenFromStacks = true;

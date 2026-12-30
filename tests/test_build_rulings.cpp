@@ -98,17 +98,19 @@ TEST_CASE("Second round of dropped lines (owner, 2026-11-02): Life/Mana states, 
     CHECK(with({notFullMana, lowMana}, {}, {"low mana"}, {"full mana"}).hitDps == Approx(plain.hitDps * 1.4 * 1.2));
     CHECK(with({quickWits}, {}, {"low energy shield"}, {}).hitDps == Approx(plain.hitDps));
 
-    // "Loses Fervor at Low Life": Fervor goes at Low Life, but a fixed rating stays (owner, 2026-11-02).
+    // "Loses Fervor at Low Life": lost only on dropping to Low Life, so a build that stays there keeps it from any source,
+    // Ambition's, "Have Fervor", the Config's switch or a fixed rating (owner, 2026-12-30).
     const char* fervor = "Have Fervor";
     const char* loses = "Loses Fervor at Low Life";
     const double withFervor = with({fervor}, {{"life lost", 70.0}}, {}, {}).dps;
     REQUIRE(withFervor > plain.dps);
-    CHECK(with({fervor, loses}, {{"life lost", 70.0}}, {}, {}).dps == Approx(plain.dps));
+    CHECK(with({fervor, loses}, {{"life lost", 70.0}}, {}, {}).dps == Approx(withFervor));
+    CHECK(with({"Gains Fervor when there are enemies Nearby", loses}, {{"life lost", 70.0}}, {}, {}).dps == Approx(withFervor));
+    CHECK(with({loses}, {{"life lost", 70.0}}, {}, {}).dps == Approx(plain.dps));   // no source: no Fervor
     CHECK(with({fervor, loses}, {{"life lost", 40.0}}, {}, {}).dps == Approx(withFervor));
-    // The Config's Fervor is lost the same way, with its "while having Fervor" lines (report 59).
     const char* having = "+30% additional damage while having Fervor";
     CHECK(with({having}, {{"life lost", 70.0}}, {"fervor"}, {}).dps > withFervor * 1.2);
-    CHECK(with({having, loses}, {{"life lost", 70.0}}, {"fervor"}, {}).dps == Approx(plain.dps));
+    CHECK(with({having, loses}, {{"life lost", 70.0}}, {"fervor"}, {}).dps == Approx(with({having}, {{"life lost", 70.0}}, {"fervor"}, {}).dps));
     CHECK(with({fervor, loses, "Has 130 point(s) of fixed Fervor Rating"}, {{"life lost", 70.0}}, {}, {}).dps ==
           Approx(with({fervor, "Has 130 point(s) of fixed Fervor Rating"}, {{"life lost", 70.0}}, {}, {}).dps));
 

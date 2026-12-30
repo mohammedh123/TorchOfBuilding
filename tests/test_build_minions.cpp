@@ -466,6 +466,11 @@ TEST_CASE("Spirit Magi deal their skills' damage (owner, 2026-11-04)") {
     CHECK(magus("Summon Thunder Magus", 200.0).dps == Approx(thunderOne * (0.7 * 232.0 + 0.3 * 189.0 * 2.7) / 232.0));
     // Stage 5: +50% additional damage on Stage 4.
     CHECK(magus("Summon Frost Magus", 500.0).dps == Approx(magus("Summon Frost Magus", 400.0).dps * 1.5));
+    // A slate's conversion reaches them (2026-12-30), and Horn Ring's crits only with an Empower Skill of yours.
+    CHECK(magus("Summon Rock Magus", 100.0, {"Converts 100% of Minion Physical Damage to Fire Damage(Max Active Divinity: 1)", "+50% Minion Fire Damage"}).dps >
+          magus("Summon Rock Magus", 100.0, {"+50% Minion Fire Damage"}).dps);
+    const char* horn = "+200% Critical Strike Rating and 100% Critical Strike Damage for Minions when casting an Empower Skill. Lasts for 6 s";
+    CHECK(magus("Summon Thunder Magus", 100.0, {horn}).dps == Approx(thunderOne));
     // Growth starts at 100 and items add to it: +100 is Stage 2, +400 Stage 5; Config sets it.
     CHECK(said(magus("Summon Frost Magus", 0.0), "Stage 1"));
     CHECK(said(magus("Summon Frost Magus", 0.0, {"+100 initial Growth for Spirit Magi"}), "Stage 2"));
@@ -2231,4 +2236,20 @@ TEST_CASE("Channeled Skill used recently: each round of the channel (owner, 2026
     const double slow = load(true, 0.0);
     CHECK(slow > 1.0);
     CHECK(load(true, 100.0) == Approx(slow * 2.0));
+}
+
+TEST_CASE("Horn Ring's crits are your Minions', for 6 s after an Empower Skill of yours (2026-12-30)") {
+    auto run = [](const char* main, std::initializer_list<const char*> lines) {
+        nlohmann::json ring = nlohmann::json::array();
+        for (const char* l : lines) ring.push_back(l);
+        nlohmann::json build = {{"items", {{{"slot", "Main Hand"}, {"name", "Test Blade"}, {"lines", {"178 - 178 Physical Damage", "1.5 Attack Speed", "500 Critical Strike Rating"}}},
+                                           {{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", ring}}}},
+                                {"skills", {{"main", main}, {"active", {{{"name", main}, {"level", 20}}, {{"name", "Bull's Rage"}, {"level", 20}}}}}}};
+        return calculateMainSkillDps(loadBuild(gameData(), build)).dps;
+    };
+    // Bull's Rage every 10 s: up 60% of the time.
+    const char* horn = "+200% Critical Strike Rating and 100% Critical Strike Damage for Minions when casting an Empower Skill. Lasts for 6 s";
+    CHECK(run("Summon Thunder Magus", {horn}) == Approx(run("Summon Thunder Magus", {"+120% Minion Critical Strike Rating", "+60% Minion Critical Strike Damage"})));
+    CHECK(run("Summon Thunder Magus", {horn}) > run("Summon Thunder Magus", {}));
+    CHECK(run("Berserking Blade", {horn}) == Approx(run("Berserking Blade", {})));
 }

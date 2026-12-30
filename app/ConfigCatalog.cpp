@@ -349,7 +349,7 @@ const std::set<std::string, std::less<>> kInternalFlags = {
 };
 const std::set<std::string, std::less<>> kInternalVars = {
     "spirit magi growth", "sealed mana points", "total skill area bonus", "frostbite rating above 100",
-    "stacks", "forked small fireballs", "ice storm seconds", "your hits in the last 2 s", "activated tangles", "ailment types", "ailment types without freeze", "projectile speed", "attack or spell block chance", "spell block chance", "affliction effect",
+    "stacks", "forked small fireballs", "ice storm seconds", "your hits in the last 2 s", "activated tangles", "ailment types", "ailment types without freeze", "ailment or crowd control types", "tenacity and agility blessing", "projectile speed", "attack or spell block chance", "spell block chance", "affliction effect",
     "cooldown recovery speed", "skill effect duration", "sealed mana compensation", "skill effect duration scale",
     "knockback distance", "additional max channeled stacks", "seconds channeling", "excess min channeled stacks", "explosions recently",
     "energy", "energy spent", "remaining energy", "own projectile quantity",

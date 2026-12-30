@@ -242,6 +242,7 @@ TEST_CASE("Pantheon's Elegy: a Dirge stands for its lines, and a Corroded one ad
     REQUIRE(ranger.mods.size() == 4);
     for (const Mod& mod : ranger.mods) CHECK((mod.conditions.size() == 1 && mod.conditions[0].flag == "fervor"));
     CHECK(parseModLine("Loses Fervor when there are no enemies in Proximity").inert);
+    CHECK(parseModLine("Loses Fervor at Low Life").inert);
     // Prophet's Dirge.
     const ParseResult frost = parseModLine("Upon inflicting damage, inflicts Frostbite");
     REQUIRE(frost.ok);
@@ -1854,4 +1855,48 @@ TEST_CASE("Broken Sun Ring: Solar Ring and Corona give +48% Skill Area (tlidb; o
         CHECK(area->type == ModType::Increased);
         CHECK(area->conditions.empty());
     }
+}
+
+TEST_CASE("Counts and conditions lines had left out: Crowd Control, Finisher crits, defeats, Movement Speed (2026-12-30)") {
+    const auto run = [](const char* skill, std::vector<std::string> lines, nlohmann::json vars = nlohmann::json::object(), std::vector<const char*> flags = {}) {
+        nlohmann::json build = {{"skills", {{"main", skill}, {"active", {{{"name", skill}, {"level", 20}}}}}},
+                                {"config", {{"vars", std::move(vars)}}},
+                                {"items", {{{"slot", "Main Hand"}, {"name", "Test Blade"}, {"lines", {"100 - 100 Physical Damage", "1.5 Attack Speed"}}},
+                                           {{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}}}}};
+        for (const char* f : flags) build["config"]["flags"].push_back(f);
+        return calculateMainSkillDps(loadBuild(gameData(), build)).dps;
+    };
+    // Illusory Chimera: Numbed, Slow and Blind are three types; Frostbite is both and counts once.
+    const std::string types = "+4% additional damage for every type of Ailment or Crowd Control Effect inflicted recently (multiplies)";
+    const std::string numbed = "Inflicts Numbed when dealing Hit Lightning Damage";
+    CHECK(run("Berserking Blade", {types}, {}, {"slowed", "blinded"}) == Approx(run("Berserking Blade", {}) * 1.04 * 1.04));
+    CHECK(run("Chain Lightning", {types, numbed}, {}, {"slowed", "blinded"}) ==
+          Approx(run("Chain Lightning", {numbed}, {}, {"slowed", "blinded"}) * 1.04 * 1.04 * 1.04));
+    CHECK(run("Berserking Blade", {types}, {}, {"frostbitten"}) == Approx(run("Berserking Blade", {}, {}, {"frostbitten"}) * 1.04));
+    // Heart of Animitta: the Finisher's crits only. Nothing without crits, and less than the same damage on every hit.
+    const std::string points = "+5% additional damage for every 1 Combo Point consumed on Critical Strike from Combo Finishers";
+    CHECK(run("Spectral Slash", {points}) == Approx(run("Spectral Slash", {})));
+    const std::string crits = "+3000 Critical Strike Rating";
+    CHECK(run("Spectral Slash", {crits, points}) > run("Spectral Slash", {crits}));
+    CHECK(run("Spectral Slash", {crits, points}) < run("Spectral Slash", {crits, "+5% additional damage for every 1 Combo Point consumed"}));
+    // Nothing dies on the dummy; one enemy a second keeps 4 of the 8 stacks up.
+    const std::string defeat = "+5% damage and +1% Movement Speed for 4 s on defeat. Stacks up to 8 time(s)(Max Active Divinity: 1)";
+    CHECK(run("Berserking Blade", {defeat}) == Approx(run("Berserking Blade", {})));
+    CHECK(run("Berserking Blade", {defeat}, {{"enemies defeated per second", 1.0}}) == Approx(run("Berserking Blade", {"+20% damage"})));
+    CHECK(run("Berserking Blade", {defeat}, {{"enemies defeated per second", 9.0}}) == Approx(run("Berserking Blade", {"+40% damage"})));
+    // Wriggling Tango: from +200% Movement Speed.
+    const std::string tango = "When Movement Speed is not lower than 300% of the base value, -1% Movement Speed and +1% Projectile Speed for every 1m of "
+                              "movement made recently, up to 100%.";
+    const std::string gale = "60% of the Projectile Speed bonus is also applied to the additional bonus for Projectile Damage";
+    const std::vector<const char*> moved = {"moved recently"};
+    CHECK(run("Chromatic Shot", {gale, tango, "+190% Movement Speed"}, {}, moved) == Approx(run("Chromatic Shot", {gale}, {}, moved)));
+    CHECK(run("Chromatic Shot", {gale, tango, "+200% Movement Speed"}, {}, moved) == Approx(run("Chromatic Shot", {gale, "+100% Projectile Speed"}, {}, moved)));
+    // Thea's Artificial Moon: both Blessings together, up to 15%.
+    const std::string moon = "+1% additional damage for every stack of Tenacity Blessing or Agility Blessing. Stacks up to 15% time(s)";
+    const auto ratio = [&](double tenacity, double agility) {
+        const nlohmann::json vars = {{"tenacity blessing", tenacity}, {"agility blessing", agility}};
+        return run("Berserking Blade", {moon}, vars) / run("Berserking Blade", {}, vars);
+    };
+    CHECK(ratio(4, 0) == Approx(1.04));
+    CHECK(ratio(4, 3) == Approx(1.07));
 }

@@ -2107,6 +2107,36 @@ static void addMovementRules(std::vector<Rule>& r) {
                          }});
     };
     event(R"(^\+?([\d.]+)% movement speed for ([\d.]+) ?s on defeat$)", "defeat", "");
+    // A slate's "+5% damage and +1% Movement Speed for 4 s on defeat. Stacks up to 8 time(s)": the stacks the Config's enemies
+    // defeated per second keep up, on average; 0 on the dummy (owner, 2026-12-30).
+    r.push_back(Rule{re(R"(^\+?([\d.]+)% damage and \+?([\d.]+)% movement speed for ([\d.]+) ?s on defeat\. stacks up to (\d+) times?(?:\(s\))?$)"), [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         for (const auto& [stat, at] : {std::pair{"Damage", 1}, {"MovementSpeed", 2}}) {
+                             const double each = std::stod(m[at].str());
+                             Mod mod = make(stat, ModType::Increased, each * std::stod(m[3].str()));
+                             mod.per = PerStat{.var = "enemies defeated per second", .per = 1.0, .limit = each * std::stod(m[4].str()), .exact = true};
+                             out.push_back(std::move(mod));
+                         }
+                         return true;
+                     }});
+    // Wriggling Tango: "When Movement Speed is not lower than 300% of the base value, -1% Movement Speed and +1% Projectile Speed
+    // for every 1m of movement made recently, up to 100%." ASSUMED: read before its own loss, which is left out.
+    r.push_back(Rule{re(R"(^when movement speed is not lower than ([\d.]+)% of the base value, -[\d.]+% movement speed and \+?([\d.]+)% projectile speed for every ([\d.]+) ?m of movement made recently, up to ([\d.]+)%\.?$)"), [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("ProjectileSpeed", ModType::Increased, std::stod(m[2].str()));
+                         mod.per = PerStat{.var = "metres moved recently", .per = std::stod(m[3].str()), .limit = std::stod(m[4].str())};
+                         mod.conditions.push_back({"", false, "movement speed", std::stod(m[1].str()) - 100.0});
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    // Heart of Animitta, Bodhi Girdle: "+5% additional damage for every 1 Combo Point consumed on Critical Strike from Combo
+    // Finishers": a Finisher's Critical Strikes only (tlidb /cn/).
+    r.push_back(Rule{re(R"(^\+?([\d.]+)% additional damage for every ([\d.]+) combo points? consumed on critical strike from combo finishers$)"), [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("CritHitDamage", ModType::Additional, std::stod(m[1].str()));
+                         mod.per = PerStat{.var = "combo points consumed", .per = std::stod(m[2].str())};
+                         mod.conditions.push_back({"combo finisher"});
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+
     event(R"(^\+?([\d.]+)% movement speed when defeating wilted enemies recently$)", "defeat", "4");
     event(R"(^\+?([\d.]+)% movement speed for ([\d.]+) ?s when blur is lost$)", "blur", "");
     event(R"(^gains \+?([\d.]+)% movement speed when consuming demolisher charge\. (?:the|this) effect gradually falls off to 0 within ([\d.]+) ?s\.?$)", "demolisher", "");

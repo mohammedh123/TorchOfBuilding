@@ -251,6 +251,16 @@ TOB_NOINLINE void addEscapistAndDivineshotRules(std::vector<Rule>& r) {
                  mod.conditions.push_back({"stopped movement recently"});
                  out.push_back(std::move(mod));
              });
+    // Its other line, on the same switch: "+20% Attack and Spell Block Chance and +20% Block Ratio Upper Limit after stopping
+    // movement, Lasts 8s".
+    escapist(R"(^\+?([\d.]+)% attack and spell block chance and \+?([\d.]+)% block ratio upper limit after stopping movement[,.]? lasts [\d.]+ ?s$)",
+             [](const std::smatch& m, std::vector<Mod>& out) {
+                 for (const char* stat : {"AttackBlock", "SpellBlock", "MaxBlockRatio"}) {
+                     Mod mod = make(stat, ModType::Base, std::stod(m[stat[0] == 'M' ? 2 : 1].str()));
+                     mod.conditions.push_back({"stopped movement recently"});
+                     out.push_back(std::move(mod));
+                 }
+             });
 }
 
 // Vendetta, Rehan (Anger, Burst), Spell Burst, Warcry counts, Thrice Lucky, Immolating World and follower Origin mods.

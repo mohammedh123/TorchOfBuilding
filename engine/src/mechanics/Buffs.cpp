@@ -92,9 +92,8 @@ void CalcContext::fervor() {
     std::optional<double> fixedFervor;
     for (const Mod& m : db.mods())
         if (m.stat == "FixedFervorRating" && db.applies(m, ctx)) fixedFervor = std::max(fixedFervor.value_or(0.0), m.value);
-    // "Loses Fervor at Low Life" (a corroded line, its condition read from the Config's Low Life). A fixed rating stays
-    // (owner, 2026-11-02; Girth's Rosa seals 80% of Life, Low Life, and his dummy run matches with its 130 Fervor).
-    if ((flagSet("FervorSource") || cfg.flag("fervor")) && (fixedFervor || !flagSet("LosesFervor"))) {
+    // "Loses Fervor at Low Life" takes nothing from a build that stays at Low Life (owner, 2026-12-30; ModParserRaw.cpp).
+    if (flagSet("FervorSource") || cfg.flag("fervor")) {
         // A fixed rating holds whatever the Config says, past the usual max of 100 (owner, 2026-10-31: Unmatched Valor's 130).
         double rating = fixedFervor ? *fixedFervor : std::clamp(cfg.varOr("fervor rating", 100.0), 0.0, 100.0);
         double perHit = 0.0;
@@ -116,9 +115,6 @@ void CalcContext::fervor() {
         m.effectStat = "FervorBaseEffect";
         db.add(m);
     } else {
-        // Lost with the Config's Fervor on too: "while having Fervor" lines go with it (report 59). The switch is read
-        // first, so the Config tab can list it with why it does nothing.
-        if (cfg.flag("fervor") || flagSet("LosesFervor")) cfg.flags["fervor"] = false;
         cfg.vars["fervor rating"] = 0.0;
     }
 

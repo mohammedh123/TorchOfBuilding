@@ -2611,10 +2611,6 @@
         <translation type="unfinished">敌人拥有创伤</translation>
     </message>
     <message>
-        <source>Lost: this build &quot;%1&quot;</source>
-        <translation type="unfinished">已失去：此构筑带有“%1”</translation>
-    </message>
-    <message>
         <source>Enemy is Wilted</source>
         <translation type="unfinished">敌人被施加枯萎</translation>
     </message>

@@ -452,6 +452,7 @@ struct CalcContext {
     void crowdControl();
     void illWill();
     void condensedFrost();
+    void ailmentOrControlTypes();
     void firstFlake();
     bool enemyGets(std::string_view stat);
     void barbarianIntimidation();
