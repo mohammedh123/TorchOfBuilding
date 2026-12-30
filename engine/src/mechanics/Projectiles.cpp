@@ -272,7 +272,10 @@ void CalcContext::projectileCount() {
                                              s.projectiles.component, landing, 100.0 - falloffPct, partProjectileHits));
     } else if (!s.projectiles.component.empty()) {
         const double own = std::max(0.0, base("OwnProjectileQuantity"));
-        cfg.vars["own projectile quantity"] = own;
+        // "+8% additional Damage for every +1 Projectile Quantity of this skill" also counts the bonuses that fire no blades
+        // (owner's clips, 2026-12-30: Three Birds with One Stone took the damage from 826 to 1054, x1.10 x1.16). ASSUMED: they
+        // and the card's own +1 add up.
+        cfg.vars["own projectile quantity"] = own + std::floor(std::max(0.0, base("ProjectileQuantity")) + 1e-9);
         fired = s.projectiles.base + own;
         // Fired on another part's hit (Frost Spike's thrust), not the hit itself (a plain shotgun card's own projectiles).
         const bool offTarget = s.attackComponents.size() > 1 && s.projectiles.component != s.attackComponents.front().name &&

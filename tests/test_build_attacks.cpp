@@ -435,7 +435,13 @@ TEST_CASE("Shadow skills: Icy Blades, Double Thrusts, Recourse, Mirage, the foll
     // Frost Spike: the Icy Blades do not hit the thrust's target, so on the dummy only the thrust lands (owner,
     // 2026-12-04, replacing "count them all"). 30 Frostbite Rating: +10%; 60: a third blade (not landing), and +8% for it.
     CHECK(skillWith("Test Frost Spike", {}).hitDps == Approx(plain));
-    CHECK(skillWith("Test Frost Spike", {"+2 Projectile Quantity"}).hitDps == Approx(plain));
+    // Projectile Quantity adds no blades, but each +1 still gives the card's +8% (owner's clips, 2026-12-30: with Three Birds
+    // with One Stone, +2 and +10% additional Projectile Damage, the damage went from 826 to 1054).
+    CHECK(skillWith("Test Frost Spike", {"+2 Projectile Quantity"}).hitDps == Approx(plain * 1.16));
+    CHECK(skillWith("Test Frost Spike", {"+2 Projectile Quantity"}, {{"icy blades hitting the dummy", 9}}).hitDps == Approx(plain * 3.0 * 1.16));
+    CHECK(skillWith("Test Frost Spike", {"+2 Projectile Quantity", "+10% additional Projectile Damage"}).hitDps ==
+          Approx(plain * 1054.0 / 826.0).epsilon(0.001));
+    CHECK(skillWith("Test Frost Spike", {"+2 Projectile Quantity"}, {{"frostbite rating", 60}}).hitDps == Approx(plain * 1.1 * 1.24));
     CHECK(skillWith("Test Frost Spike", {}, {{"frostbite rating", 30}}).hitDps == Approx(plain * 1.1));
     CHECK(skillWith("Test Frost Spike", {}, {{"frostbite rating", 60}}).hitDps == Approx(plain * 1.1 * 1.08));
     // Config sets how many land (a pack): each a full hit.

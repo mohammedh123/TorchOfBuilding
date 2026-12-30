@@ -413,7 +413,8 @@ TOB_NOINLINE void addSkillCardAndDamageRules(std::vector<Rule>& r) {
                          return true;
                      }});
     // Frost Spike (owner, 2026-10-28): the card's own +1 Icy Blade at 60 Frostbite Rating (bonuses do not add
-    // blades), +10% additional damage at 30, and +8% additional per +1 Quantity past the base 2.
+    // blades), +10% additional damage at 30, and +8% additional per +1 Quantity past the base 2, bonuses
+    // included (owner's clips, 2026-12-30).
     r.push_back(Rule{re(R"(^own projectile quantity (\d+) at frostbite rating (\d+)$)"),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
                          Mod mod = make("OwnProjectileQuantity", ModType::Base, std::stod(m[1].str()));
