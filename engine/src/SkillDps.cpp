@@ -815,7 +815,7 @@ TOB_NOINLINE std::optional<SkillDpsResult> mediumEventBuffs(const BuildState& bu
 //   Biting Cold dropped off with less Duration; ASSUMED: Preparation waits for the cooldown);
 // - an Activation Medium: max(the Medium's "every N s", if any, that cooldown), as a Medium's Empower buff is;
 // - a gear or talent line's trigger: max(the line's own cooldown, the time between the main skill's hits);
-// - cast by hand: its cooldown (owner, 2026-11-22), with its cast animation in the Dummy as a hand-cast buff's.
+// - cast by hand: its cooldown (owner, 2026-11-22), with no cast time (owner, 2026-12-30).
 // A shorter duration leaves the enemy uncursed in between: the passes with and without the curse are blended by its
 // uptime. Config "<curse> curse up" sets the uptime (the Dummy's timeline: 1 or 0).
 TOB_NOINLINE std::optional<SkillDpsResult> curseUptime(const BuildState& build) {
@@ -823,7 +823,6 @@ TOB_NOINLINE std::optional<SkillDpsResult> curseUptime(const BuildState& build) 
     for (const BuildState::CurseTiming& t : build.curseTimings) {
         const std::string done = "curse uptime: " + t.name;
         if (build.config.flags.contains(done) || std::ranges::find(build.curses, t.name) == build.curses.end()) continue;
-        const EvalContext curseCtx{t.tags, 0, &build.config, t.name, nullptr};
         const auto [cardLasts, cooldown, prepare, every] = calc::curseTimes(build, t);
         const By by = prepare > 0.0 ? By::Medium : t.by;
         if (t.duration <= 0.0) continue;
@@ -858,14 +857,9 @@ TOB_NOINLINE std::optional<SkillDpsResult> curseUptime(const BuildState& build) 
             // Skills (ASSUMED: on the cooldown, like those).
             const bool prepared = std::ranges::any_of(build.mods.mods(), [](const Mod& m) { return m.stat == "PreparesSkill" && m.value > 0.0; });
             how = std::format("{}, cooldown {:.2f} s", prepared ? "prepared by Pungent Stimulant Salt" : "cast by hand", cooldown);
-            // Its cast animation pauses the main skill in the Dummy (ASSUMED: the card's Cast Speed with yours, as a spell's).
-            double castSeconds = 0.0;
-            if (t.cardCastSpeed > 0.0) {
-                const double speed = t.cardCastSpeed * (1.0 + build.mods.sum(ModType::Increased, {"CastSpeed"}, curseCtx) / 100.0) *
-                                     build.mods.more({"CastSpeed"}, curseCtx);
-                if (speed > 0.0) castSeconds = 1.0 / speed;
-            }
-            if (!prepared && cooldown > 0.0) r.handCasts.push_back({t.name, cooldown, castSeconds});
+            // Curses have no cast time, whatever their cards' Cast Speed says (owner's test, 2026-12-30): the main skill
+            // goes on through the cast in the Dummy.
+            if (!prepared && cooldown > 0.0) r.handCasts.push_back({t.name, cooldown, 0.0});
         } else {
             const double hits = r.castsPerSecond * r.hitsPerCast * r.tangles;
             renewed = std::max(t.triggerCooldown, hits > 0.0 ? 1.0 / hits : 0.0);

@@ -389,7 +389,6 @@ struct BuildState {
         double duration = 0.0, cooldown = 0.0;
         By by = By::Hand;               // slotted with no Activation Medium, slotted on one, or a gear or talent line's trigger
         double triggerCooldown = 0.0;   // a triggering line's "Cooldown: N s" (0: none)
-        double cardCastSpeed = 0.0;     // a hand cast's animation: the card's Cast Speed (0: none)
         std::string medium;             // the Activation Medium it is slotted on, if any
     };
     std::vector<CurseTiming> curseTimings;

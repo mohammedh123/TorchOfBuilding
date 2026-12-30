@@ -1510,9 +1510,6 @@ void LoadContext::activeSkillCards() {
                 if (instantCast(supports)) timing.cooldown = 8.0;
                 timing.medium = mediumOf(supports);
                 if (!timing.medium.empty()) timing.by = BuildState::CurseTiming::By::Medium;
-                if (!instantCast(supports) && card->value("cast_animation", true) && obj(*card, "stats").contains("Cast Speed") &&
-                    (*card)["stats"]["Cast Speed"].is_string())
-                    timing.cardCastSpeed = std::atof((*card)["stats"]["Cast Speed"].get<std::string>().c_str());
                 // Also triggered by a line (loaded before): cast by hand it stays up; on a Medium the line's renewal stays.
                 const auto triggered = std::ranges::find(b.curseTimings, name, &BuildState::CurseTiming::name);
                 if (triggered == b.curseTimings.end()) b.curseTimings.push_back(std::move(timing));

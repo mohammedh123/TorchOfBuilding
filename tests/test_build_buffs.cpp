@@ -195,12 +195,13 @@ TEST_CASE("A curse cast by hand is up for its duration out of its cooldown") {
     // The Dummy casts it by hand on its cooldown.
     nlohmann::json build = youga3();
     slotSupport(build, "Preparation", "");
-    // Terrain of Malice makes it "an instant-cast skill" (owner, 2026-11-25: no cast time).
+    // No cast time, with Terrain of Malice ("an instant-cast skill") or without (owner's test, 2026-12-30), so casting it
+    // every 0.5 s never holds the main skill back.
     const SkillDpsResult instant = calculateMainSkillDps(loadBuild(gameData(), build));
     CHECK(std::ranges::any_of(instant.handCasts, [](const HandCast& h) { return h.name == "Biting Cold" && h.castSeconds == 0.0; }));
     slotSupport(build, "Terrain of Malice", "");
     const SkillDpsResult r = calculateMainSkillDps(loadBuild(gameData(), build));
-    CHECK(std::ranges::any_of(r.handCasts, [](const HandCast& h) { return h.name == "Biting Cold" && h.castSeconds > 0.0; }));
+    CHECK(std::ranges::any_of(r.handCasts, [](const HandCast& h) { return h.name == "Biting Cold" && h.castSeconds == 0.0; }));
 }
 
 // Owner, 2026-12-03 (issue #7): a curse's own cooldown is 0.5 s; Terrain of Malice changes it to 8 s (tlidb's cards list
