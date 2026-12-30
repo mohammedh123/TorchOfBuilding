@@ -44,7 +44,8 @@
 #include <QSet>
 #include <QSettings>
 #include <QShortcut>
-#include <QGuiApplication>
+#include <QApplication>
+#include <QTimer>
 #include <regex>
 #include <functional>
 #include <optional>
@@ -2239,6 +2240,11 @@ GearEditor::GearEditor(const CraftData& data, QWidget* parent) : QWidget(parent)
     auto* layout = new QHBoxLayout(this);
     popup_ = new ItemCardPopup(this);
     popup_->hide();
+    dpsPool_.setMaxThreadCount(2);
+    readTimer_ = new QTimer(this);
+    readTimer_->setSingleShot(true);
+    readTimer_->setInterval(60);
+    connect(readTimer_, &QTimer::timeout, this, &GearEditor::readAhead);
 
     // Left: the worn slots.
     auto* left = new QVBoxLayout;
@@ -2630,7 +2636,7 @@ ItemCard GearEditor::cardForItem(const nlohmann::json& itemJson) const {
             // The crafter, unshown, reads the item back as it would to edit it; its rows carry each line's kind and tier.
             QString kind = qs(item->value("slot", ""));
             if (kind.startsWith("Ring")) kind = "Ring";
-            CraftDialog dialog(data_, kind, *item);
+            CraftDialog dialog(data_, kind, *item, nullptr, true);
             ItemCard base;
             const std::string craftKind = (*item)["craft"].value("kind", "crafted");
             const std::string category = slotCategory(kind);
@@ -2740,8 +2746,79 @@ ItemCard GearEditor::shownCard(long long id) const {
 void GearEditor::hoverTile(ItemTile* tile) {
     if (!build_ || tile->id() <= 0) return;
     ItemCard card = shownCard(tile->id());
-    if (const QString dps = dpsTooltip(tile->id()); !dps.isEmpty()) card.notes << dps;
+    if (const QString dps = hoverDps(tile->id()); !dps.isEmpty()) card.notes << dps;
     popup_->showCard(card, QRect(tile->mapToGlobal(QPoint(0, 0)), tile->size()));
+}
+
+// The DPS rows for the card at once: known ones, else the same with "…" while a worker thread works them out (a player's
+// build takes 0.4 s; the card used to wait for it, 2026-12-30). Results are kept until the build changes.
+QString GearEditor::hoverDps(long long id) {
+    if (!dpsOf_) return {};
+    if (!dpsBuild_ || *dpsBuild_ != *build_) {
+        dpsBuild_ = std::make_shared<const nlohmann::json>(*build_);
+        dpsKnown_.clear();
+        dpsBase_.reset();
+        ++dpsRun_;
+    }
+    *dpsWanted_ = id;
+    if (const auto known = dpsKnown_.find(id); known != dpsKnown_.end()) return known->second;
+    const DpsNote note = dpsNote(id);
+    if (note.rows.empty()) return {};
+    startDps(id, note);
+    return note.text({});
+}
+
+void GearEditor::startDps(long long id, const DpsNote& note) {
+    if (!dpsRunning_.insert({dpsRun_, id}).second) return;   // on its way
+    dpsPool_.start([this, id, note, run = dpsRun_, dps = dpsOf_, build = dpsBuild_, base = dpsBase_, wanted = dpsWanted_] {
+        double before = 0.0;
+        std::vector<double> after;
+        const bool skipped = *wanted != id;   // the pointer has moved on
+        if (!skipped) {
+            before = base ? *base : dps(*build);
+            for (const auto& row : note.rows) after.push_back(dps(row.second));
+        }
+        QMetaObject::invokeMethod(this, [this, id, note, run, skipped, before, after] {
+            dpsRunning_.erase({run, id});
+            if (run != dpsRun_) return;   // the build has changed since
+            if (skipped) {
+                if (*dpsWanted_ == id && popup_->isVisible()) startDps(id, note);   // and has come back
+                return;
+            }
+            dpsBase_ = before;
+            QStringList changes;
+            for (const double now : after) changes << changeText(before, now);
+            const QString text = dpsKnown_[id] = note.text(changes);
+            if (*dpsWanted_ == id) popup_->setNotes({text});
+        }, Qt::QueuedConnection);
+    });
+}
+
+// Reads the items' cards while the tab is open and nothing else goes on, one at a time, so the first hover of each is as
+// quick as the next.
+void GearEditor::readAhead() {
+    if (!isVisible() || !build_ || popup_->isVisible() || QApplication::mouseButtons() != Qt::NoButton) {
+        if (isVisible()) readTimer_->start();
+        return;
+    }
+    if (!build_->contains("inventory")) return;
+    for (const auto& item : (*build_)["inventory"])
+        if (item.contains("craft") && !cards_.contains(item["craft"].dump())) {
+            cardForItem(item);
+            readTimer_->start();
+            return;
+        }
+}
+
+void GearEditor::showEvent(QShowEvent* e) {
+    QWidget::showEvent(e);
+    readTimer_->start();
+}
+
+// The jobs use the DPS function and the game data: none outlives the tab.
+GearEditor::~GearEditor() {
+    dpsPool_.clear();
+    dpsPool_.waitForDone();
 }
 
 bool GearEditor::wear(const QString& slot, long long id) {
@@ -3000,15 +3077,34 @@ QString GearEditor::slotTooltip(const QString& slot, long long id) const {
 }
 
 QString GearEditor::dpsTooltip(long long id) const {
-    const nlohmann::json* item = findItem(id);
-    if (!dpsOf_ || !build_ || !item) return {};
+    if (!dpsOf_ || !build_) return {};
+    const DpsNote note = dpsNote(id);
+    if (note.rows.empty()) return {};
     const double base = dpsOf_(*build_);
-    QStringList rows;
+    QStringList changes;
+    for (const auto& row : note.rows) changes << changeText(base, dpsOf_(row.second));
+    return note.text(changes);
+}
+
+// Its rows with the changes put in, "…" for those not known yet.
+QString GearEditor::DpsNote::text(const QStringList& changes) const {
+    QStringList out;
+    for (std::size_t i = 0; i < rows.size(); ++i)
+        out << QString(rows[i].first).replace(kChange, i < std::size_t(changes.size()) ? changes[int(i)] : QString::fromUtf8("…"));
+    return "<b>" + title + "</b><br>" + out.join("<br>");
+}
+
+// What item `id`'s DPS rows ask: worn, the build without it; else the build with it in each slot it fits.
+GearEditor::DpsNote GearEditor::dpsNote(long long id) const {
+    DpsNote note;
+    const nlohmann::json* item = findItem(id);
+    if (!build_ || !item) return note;
+    note.title = shownLabel(*item).toHtmlEscaped();
     const auto& equipped = build_->value("equipped", nlohmann::json::object());
     for (auto it = equipped.begin(); it != equipped.end(); ++it)
         if (it.value().get<long long>() == id)
-            rows << tr("Worn in %1. Without it: %2").arg(tr(it.key().c_str()), changeText(base, dpsOf_(withWorn(qs(it.key()), 0))));
-    if (rows.isEmpty())
+            note.rows.emplace_back(tr("Worn in %1. Without it: %2").arg(tr(it.key().c_str()), DpsNote::kChange), withWorn(qs(it.key()), 0));
+    if (note.rows.empty())
         for (const auto& [slot, tile] : slots_) {
             if (!fits(slot, *item) || !slotOpen(slot)) continue;
             const std::string key = slot.toStdString();
@@ -3016,10 +3112,9 @@ QString GearEditor::dpsTooltip(long long id) const {
             QString replacing = current ? tr("replacing %1").arg(shownLabel(*current).toHtmlEscaped()) : tr("empty now");
             if (const QString vorax = otherVoraxSlot(equipped, id); !vorax.isEmpty() && vorax != slot)
                 replacing += tr("; takes off the Vorax Gear in %1").arg(tr(vorax.toUtf8()));
-            rows << tr("In %1 (%2): %3").arg(tr(slot.toUtf8()), replacing, changeText(base, dpsOf_(withWorn(slot, id))));
+            note.rows.emplace_back(tr("In %1 (%2): %3").arg(tr(slot.toUtf8()), replacing, DpsNote::kChange), withWorn(slot, id));
         }
-    if (rows.isEmpty()) return {};
-    return "<b>" + shownLabel(*item).toHtmlEscaped() + "</b><br>" + rows.join("<br>");
+    return note;
 }
 
 QStringList GearEditor::wornSlots() {
@@ -3111,6 +3206,7 @@ void GearEditor::refresh() {
     const bool wasUpdating = updating_;
     updating_ = true;
     popup_->hide();
+    if (isVisible()) readTimer_->start();   // an item may be new
     nlohmann::json& equipped = (*build_)["equipped"];
     if (!equipped.is_object()) equipped = nlohmann::json::object();
     if (selectedId_ && !findItem(selectedId_)) selectedId_ = 0;

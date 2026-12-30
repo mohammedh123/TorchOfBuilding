@@ -464,8 +464,11 @@ void RollEditor::refreshPreview() {
 
 // --- CraftDialog ---------------------------------------------------------------------------------
 
-CraftDialog::CraftDialog(const CraftData& data, const QString& slot, nlohmann::json item, QWidget* parent)
-    : QDialog(parent), data_(data), slot_(slot), item_(std::move(item)) {
+CraftDialog::CraftDialog(const CraftData& data, const QString& slot, nlohmann::json item, QWidget* parent, bool cardOnly)
+    : QDialog(parent), data_(data), slot_(slot), item_(std::move(item)), cardOnly_(cardOnly) {
+    auto searchable = [this](QComboBox* box) {
+        if (!cardOnly_) makeSearchable(box);   // its completer is slow to make
+    };
     setWindowTitle(tr("Craft item: %1").arg(QCoreApplication::translate("GearEditor", slot.toUtf8())));
     resize(1280, 860);
     auto* outer = new QVBoxLayout(this);
@@ -477,7 +480,7 @@ CraftDialog::CraftDialog(const CraftData& data, const QString& slot, nlohmann::j
     type_ = new QComboBox;
     head->addRow(tr("Gear type"), type_);
     base_ = new QComboBox;
-    makeSearchable(base_);
+    searchable(base_);
     head->addRow(tr("Base"), base_);
     ilvl_ = new QComboBox;
     ilvl_->addItem(tr("82 (up to T2)"), 82);
@@ -736,7 +739,7 @@ CraftDialog::CraftDialog(const CraftData& data, const QString& slot, nlohmann::j
     extraBox_ = new QGroupBox(tr("Blending (belts) and TOWER Sequence (weapons)"));
     auto* extra = extraForm_ = new QFormLayout(extraBox_);
     blending_ = new QComboBox;
-    makeSearchable(blending_);
+    searchable(blending_);
     blendingRoll_ = lineRoll();
     extra->addRow(tr("Blending Ritual"), blending_);
     for (auto [home, roll] : {std::pair{&blendRollHome_, blendingRoll_}}) {
@@ -747,7 +750,7 @@ CraftDialog::CraftDialog(const CraftData& data, const QString& slot, nlohmann::j
         extra->addRow("", holder);
     }
     tower_ = new QComboBox;
-    makeSearchable(tower_);
+    searchable(tower_);
     towerRoll_ = lineRoll();
     extra->addRow(tr("TOWER Sequence"), tower_);
     for (auto [home, roll] : {std::pair{&towerRollHome_, towerRoll_}}) {
@@ -764,7 +767,7 @@ CraftDialog::CraftDialog(const CraftData& data, const QString& slot, nlohmann::j
     legendaryPage_ = new QWidget;
     auto* legendaryForm = new QFormLayout(legendaryPage_);
     legendary_ = new QComboBox;
-    makeSearchable(legendary_);
+    searchable(legendary_);
     legendaryForm->addRow(tr("Legendary"), legendary_);
     // The same board as crafted gear (owner, 2026-10-31): the legendary's lines on the left in the game's order, the
     // base's own line plain and the rest with a T1 box (T0 when corroded); the chosen line's rolls, Corroded box and,
@@ -787,7 +790,7 @@ CraftDialog::CraftDialog(const CraftData& data, const QString& slot, nlohmann::j
     legendaryMutationBox_ = new QWidget;
     auto* mutationForm = new QFormLayout(legendaryMutationBox_);
     legendaryMutation_ = new QComboBox;
-    makeSearchable(legendaryMutation_);
+    searchable(legendaryMutation_);
     legendaryMutationRoll_ = lineRoll();
     mutationForm->addRow(tr("Corrosion Base (Mutation)"), legendaryMutation_);
     mutationForm->addRow("", legendaryMutationRoll_);
@@ -796,7 +799,7 @@ CraftDialog::CraftDialog(const CraftData& data, const QString& slot, nlohmann::j
     auto* aemberForm = new QFormLayout(legendaryAemberBox_);
     for (int i = 0; i < 4; ++i) {
         auto* pick = new QComboBox;
-        makeSearchable(pick);
+        searchable(pick);
         auto* roll = lineRoll();
         aemberForm->addRow(tr("Aember Base %1").arg(i + 1), pick);
         aemberForm->addRow("", roll);
@@ -809,7 +812,7 @@ CraftDialog::CraftDialog(const CraftData& data, const QString& slot, nlohmann::j
 
     summary_ = new QLabel(this);   // not shown: the picture's hover card shows the item (owner, 2026-10-31)
     summary_->hide();
-    addButtons(outer);
+    if (!cardOnly_) addButtons(outer);
 
     connect(kind_, &QComboBox::currentIndexChanged, this, [this] {
         if (!loading_) fillTypes();
@@ -892,9 +895,18 @@ CraftDialog::CraftDialog(const CraftData& data, const QString& slot, nlohmann::j
         connect(aemberRoll_[i], &RollEditor::changed, this, &CraftDialog::updateSummary);
     }
 
+    readItem();
+}
+
+// The constructor's last step: the item as it was saved, on the boards.
+void CraftDialog::readItem() {
     const nlohmann::json craft = item_.value("craft", nlohmann::json::object());
+    if (cardOnly_)
+        for (const char* side : {"prefixes", "suffixes"})
+            for (const auto& a : craft.value(side, nlohmann::json::array())) cardFamilies_.insert(a.value("family", 0LL));
     if (!craft.empty()) loadCraft(craft);
     else fillTypes();
+    if (cardOnly_) return;
     openFirstSlot();
     undo_->reset();
 }
@@ -1070,8 +1082,9 @@ void CraftDialog::refreshAffixChoices() {
         std::map<long long, std::pair<std::string, std::string>> families;   // id -> (label, library)
         if (t) {
             for (const auto& r : (*t)[key]) {
-                if (r.value("level", 0) > ilvl || r.value("tier", "") == "0+") continue;
                 const long long id = r.value("family", 0LL);
+                if (cardOnly_ && !cardFamilies_.contains(id)) continue;   // the lists' other choices are never seen
+                if (r.value("level", 0) > ilvl || r.value("tier", "") == "0+") continue;
                 if (!families.contains(id) || r.value("tier", "") == "1")
                     families[id] = {r.value("text", ""), r.value("library", "")};
             }
@@ -1650,7 +1663,7 @@ void CraftDialog::pickLine(const QString& start) {
 void CraftDialog::setPickerTab(int index) { libraryTabs_->setCurrentIndex(index); }
 
 void CraftDialog::refreshBoard() {
-    if (!libraryTabs_ || !tower_ || !blending_ || kind_->currentIndex() == 2) return;
+    if (cardOnly_ || !libraryTabs_ || !tower_ || !blending_ || kind_->currentIndex() == 2) return;
     const bool sequence = tower_->count() > 1, blend = blending_->count() > 1;
     const int maxBase = maxBaseAffixes();
     if ((boardSlot_ == 6 && !sequence) || (boardSlot_ == 7 && !blend) || (boardSlot_ >= 8 && boardSlot_ - 8 >= maxBase)) boardSlot_ = 0;
@@ -2325,7 +2338,7 @@ void CraftDialog::refreshLegendaryCorrosion() {
 }
 
 void CraftDialog::updateSummary() {
-    if (loading_) return;
+    if (loading_ || cardOnly_) return;
     int pre = 0, suf = 0, advanced = 0, ultimate = 0, upgrades = 0;
     for (std::vector<AffixRow>* rows : {&prefixes_, &suffixes_})
         for (AffixRow& row : *rows) {
