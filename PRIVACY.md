@@ -84,6 +84,11 @@ you or your builds is sent; GitHub sees the request as it sees any visit
 An update downloads the new version from GitHub and checks it against its published checksum before anything is
 replaced.
 
+## Download buttons
+
+The download buttons on the GitHub page go through the feedback service, which sends your browser on to the newest file
+on GitHub. It stores nothing about you or the download.
+
 ## Removing your data
 
 Open an issue, or ask the maintainer through GitHub, with your install id (**Settings → Privacy → Copy my install id**), and its

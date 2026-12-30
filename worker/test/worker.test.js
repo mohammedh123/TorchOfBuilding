@@ -339,3 +339,51 @@ test("DPS reads as the app shows it", () => {
 test("unknown routes are 404", async () => {
     assert.equal((await get("/nope")).status, 404);
 });
+
+test("the download buttons go to the newest file for each system", async () => {
+    const at = (minutes) => new Date(Date.UTC(2026, 11, 30, 12, minutes));
+    const go = async (system, minutes) => (await handle(new Request(`https://fb.example/download/${system}`), env, at(minutes))).headers.get("location");
+    const release = (version, names, extra = {}) => ({
+        draft: false,
+        prerelease: true,
+        assets: names.map((n) => ({ name: `TorchOfBuilding-${version}${n}`, state: "uploaded", browser_download_url: `https://dl.example/${version}${n}` })),
+        ...extra,
+    });
+    const windows = [".zip.sha256", "-linux-x64.zip", ".zip"];
+    let asked = 0, answer = () => new Response("down", { status: 500 });
+    globalThis.fetch = async (url, init) => {
+        asked++;
+        assert.equal(String(url), "https://api.github.com/repos/owner/repo/releases?per_page=20");
+        assert.equal(init.headers.authorization, "Bearer gh-secret");
+        return answer();
+    };
+    const releases = (...list) => () => new Response(JSON.stringify(list));
+
+    // GitHub down and nothing known yet: the releases page.
+    assert.equal(await go("windows", 0), "https://github.com/owner/repo/releases");
+
+    // The new release's Linux file is not there yet, and a draft counts for nothing.
+    const old = release("0.14.0-alpha", [...windows, "-linux-app-x64.tar.gz.sha256", "-linux-app-x64.tar.gz"]);
+    answer = releases(release("0.15.0-alpha", windows, { draft: true }), release("0.14.1-alpha", windows), old);
+    assert.equal(await go("windows", 1), "https://dl.example/0.14.1-alpha.zip");
+    assert.equal(await go("linux", 2), "https://dl.example/0.14.0-alpha-linux-app-x64.tar.gz");
+    assert.equal(asked, 2);   // remembered for 10 minutes
+
+    // A file still uploading is left alone; the next look finds it.
+    const fresh = release("0.14.1-alpha", [...windows, "-linux-app-x64.tar.gz"]);
+    const half = structuredClone(fresh);
+    half.assets.at(-1).state = "starter";
+    answer = releases(half, old);
+    assert.equal(await go("linux", 12), "https://dl.example/0.14.0-alpha-linux-app-x64.tar.gz");
+    answer = releases(fresh, old);
+    assert.equal(await go("linux", 23), "https://dl.example/0.14.1-alpha-linux-app-x64.tar.gz");
+
+    // GitHub down later: the last known file.
+    answer = () => new Response("down", { status: 500 });
+    assert.equal(await go("windows", 50), "https://dl.example/0.14.1-alpha.zip");
+
+    assert.equal((await get("/download/mac")).status, 404);
+    assert.equal((await get("/download/constructor")).status, 404);
+    const head = await handle(new Request("https://fb.example/download/windows", { method: "HEAD" }), env, at(51));
+    assert.equal(head.status, 302);
+});

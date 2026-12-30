@@ -12,6 +12,7 @@
 //   POST /v1/report                  a bug or crash report, or a suggested translation -> GitHub issue (+ build and screenshot in KV)
 //   POST /v1/builds                  an opted-in build upload
 //   GET  /f/reports/<id>/<file>      a report's build or screenshot (linked from its public issue)
+//   GET  /download/<windows|linux>  the app's newest release for it (the README's download buttons)
 //   GET  /v1/admin/summary           counts and top unsupported lines / log notes (Authorization: Bearer ADMIN_TOKEN)
 
 export const VERSION = 1;
@@ -392,6 +393,48 @@ function timingSafeEqual(a, b) {
     return diff === 0;
 }
 
+// The README's download buttons. GitHub's own "latest" links skip pre-releases (every release so far) and want file names
+// without a version. Each system gets the newest release that has its file: the Linux one comes about 20 minutes after the
+// Windows one, and until then its button gives the release before. Not found at all: the releases page.
+const DOWNLOADS = {
+    windows: /^TorchOfBuilding-\d+\.\d+\.\d+(-[a-z]+)?\.zip$/,
+    linux: /^TorchOfBuilding-\d+\.\d+\.\d+(-[a-z]+)?-linux-app-x64\.tar\.gz$/,
+};
+const DOWNLOADS_KEY = "downloads.json";
+const DOWNLOADS_FRESH_MS = 10 * 60 * 1000;   // GitHub is asked at most this often (KV's free plan has 1,000 writes a day)
+
+async function newestDownloads(env) {
+    const response = await fetch(`https://api.github.com/repos/${env.GITHUB_REPO}/releases?per_page=20`, {
+        headers: {
+            authorization: `Bearer ${env.GITHUB_TOKEN}`,
+            accept: "application/vnd.github+json",
+            "user-agent": "tob-feedback-worker",
+        },
+    });
+    if (!response.ok) throw new Error(`GitHub releases: ${response.status}`);
+    const releases = (await response.json()).filter((r) => !r.draft);
+    const found = {};
+    for (const [system, name] of Object.entries(DOWNLOADS))
+        found[system] = releases.flatMap((r) => r.assets).find((a) => a.state === "uploaded" && name.test(a.name))?.browser_download_url;
+    return found;
+}
+
+async function handleDownload(env, system, now) {
+    if (!Object.hasOwn(DOWNLOADS, system)) throw new HttpError(404, "not found");
+    let known = null;
+    try {
+        known = JSON.parse(await env.FILES.get(DOWNLOADS_KEY));
+        if (!known || now - known.at >= DOWNLOADS_FRESH_MS) {
+            known = { at: now.getTime(), ...(await newestDownloads(env)) };
+            await env.FILES.put(DOWNLOADS_KEY, JSON.stringify(known));
+        }
+    } catch (error) {
+        console.error(error);   // GitHub or KV is down: the last known files still work
+    }
+    const location = known?.[system] || `https://github.com/${env.GITHUB_REPO}/releases`;
+    return new Response(null, { status: 302, headers: { location, "cache-control": "no-store" } });
+}
+
 async function handleSummary(request, env) {
     const auth = request.headers.get("authorization") || "";
     if (!env.ADMIN_TOKEN || !timingSafeEqual(auth, `Bearer ${env.ADMIN_TOKEN}`)) throw new HttpError(401, "unauthorized");
@@ -416,6 +459,8 @@ export async function handle(request, env, now = new Date()) {
         if (request.method === "POST" && url.pathname === "/v1/report") return await handleReport(request, env, now);
         if (request.method === "POST" && url.pathname === "/v1/builds") return await handleBuild(request, env, now);
         if (request.method === "GET" && url.pathname.startsWith("/f/")) return await handleFile(env, url.pathname);
+        if ((request.method === "GET" || request.method === "HEAD") && url.pathname.startsWith("/download/"))
+            return await handleDownload(env, url.pathname.slice("/download/".length), now);
         if (request.method === "GET" && url.pathname === "/v1/admin/summary") return await handleSummary(request, env);
         throw new HttpError(404, "not found");
     } catch (error) {

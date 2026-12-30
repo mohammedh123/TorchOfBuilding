@@ -4,6 +4,11 @@
 
 Join the TorchOfBuilding Discord at https://discord.gg/t8htdDwbqK to discuss about the app, post findings and be notified when a new version releases. 
 
+<p align="center">
+  <a href="https://tob-feedback.torchofbuilding.workers.dev/download/windows"><img alt="Download Windows" src="docs/buttons/download_windows.svg" height="64" /></a>
+  <a href="https://tob-feedback.torchofbuilding.workers.dev/download/linux"><img alt="Download Linux" src="docs/buttons/download_linux.svg" height="64" /></a>
+</p>
+
 <p float="middle">
   <img alt="Summary tab: a whole build at a glance, with its DPS and defences" src="docs/screenshots/summary.png" width="98%" />
 </p>
@@ -78,10 +83,10 @@ Join the TorchOfBuilding Discord at https://discord.gg/t8htdDwbqK to discuss abo
 
 ## Download
 
-Get the latest zip from the [Releases page](https://github.com/tlidpscalc/TorchOfBuilding/releases), unzip it
-anywhere and run `TorchOfBuilding.exe` (Windows 10 or 11, 64-bit). No installer is needed.
+[Download the latest zip](https://tob-feedback.torchofbuilding.workers.dev/download/windows), or pick a version on the
+[Releases page](https://github.com/tlidpscalc/TorchOfBuilding/releases), unzip it anywhere and run `TorchOfBuilding.exe` (Windows 10 or 11, 64-bit). No installer is needed.
 
-On Linux, get `TorchOfBuilding-<version>-linux-app-x64.tar.gz` instead, unpack it anywhere and run `TorchOfBuilding` in
+On Linux, [download the latest `-linux-app-x64.tar.gz`](https://tob-feedback.torchofbuilding.workers.dev/download/linux) instead, unpack it anywhere and run `TorchOfBuilding` in
 it (64-bit; Ubuntu 22.04, Debian 12, Fedora, SteamOS 3 or newer). It appears about 20 minutes after a release. The
 `-linux-x64.zip` beside it is only the command-line calculator for other tools. On Linux the app does not update itself:
 **Check for updates** opens the download page.

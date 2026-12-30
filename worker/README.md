@@ -99,6 +99,11 @@ A shared build's file is in KV under `builds/<hash>.json.gz` (gzipped; those fro
 `builds/<hash>.json`). A report file KV refuses (its free plan takes 1,000 writes a day and 1 GB) is left out, and the
 issue says so.
 
+## Download buttons
+
+`/download/windows` and `/download/linux` (the README's buttons) send the browser to the newest release that has the
+file for that system. The answer is kept in KV for 10 minutes; if GitHub cannot be asked, the last known file is used.
+
 ## Limits
 
 Per install: 5 reports, 30 suggested translations and 200 build uploads a day, 10 requests a minute; 100 reports a day overall. Reports up to
