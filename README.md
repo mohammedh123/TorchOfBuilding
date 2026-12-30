@@ -88,8 +88,7 @@ Join the TorchOfBuilding Discord at https://discord.gg/t8htdDwbqK to discuss abo
 
 On Linux, [download the latest `-linux-app-x64.tar.gz`](https://tob-feedback.torchofbuilding.workers.dev/download/linux) instead, unpack it anywhere and run `TorchOfBuilding` in
 it (64-bit; Ubuntu 22.04, Debian 12, Fedora, SteamOS 3 or newer). It appears about 20 minutes after a release. The
-`-linux-x64.zip` beside it is only the command-line calculator for other tools. On Linux the app does not update itself:
-**Check for updates** opens the download page.
+`-linux-x64.zip` beside it is only the command-line calculator for other tools.
 
 The app looks for a new version once a day (**Settings → General → Check for updates on start**) and on
 **Help → Check for updates**. Updating keeps your builds: new builds are saved in `Documents\TorchOfBuilding`,

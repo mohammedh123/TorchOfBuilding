@@ -24,9 +24,11 @@
 
 namespace {
 
-// GETs only: each path answers with fixed bytes.
+// GETs only: each path answers with fixed bytes. `stalled`: that path stops half way and never ends.
 struct Files : QTcpServer {
     std::map<QString, QByteArray> files;
+    QString stalled;
+    bool stalling = false;
     Files() {
         connect(this, &QTcpServer::newConnection, this, [this] {
             while (QTcpSocket* socket = nextPendingConnection()) {
@@ -37,7 +39,8 @@ struct Files : QTcpServer {
                     const QByteArray body = it == files.end() ? QByteArray("not found") : it->second;
                     socket->write((it == files.end() ? "HTTP/1.1 404 Not Found" : "HTTP/1.1 200 OK") +
                                   QByteArray("\r\nConnection: close\r\nContent-Length: ") + QByteArray::number(body.size()) +
-                                  "\r\n\r\n" + body);
+                                  "\r\n\r\n" + (path == stalled ? body.left(body.size() / 2) : body));
+                    if (path == stalled) return void(stalling = true);
                     socket->disconnectFromHost();
                 });
                 connect(socket, &QTcpSocket::disconnected, socket, &QObject::deleteLater);
@@ -53,7 +56,6 @@ bool waitUntil(const std::function<bool()>& done, int ms) {
     return done();
 }
 
-#ifdef Q_OS_WIN
 void writeFile(const QString& path, const QByteArray& bytes) {
     QDir().mkpath(QFileInfo(path).absolutePath());
     QFile f(path);
@@ -72,7 +74,10 @@ int runCmd(const QString& program, const QStringList& args, int ms = 60000) {
     return p.exitCode();
 }
 
+#ifdef Q_OS_WIN
 QString tarExe() { return QDir(qEnvironmentVariable("SystemRoot", "C:\\Windows")).filePath("System32/tar.exe"); }
+#else
+QString tarExe() { return "tar"; }
 #endif
 
 void checkVersions(const std::function<void(bool, const QString&)>& check) {
@@ -84,19 +89,19 @@ void checkVersions(const std::function<void(bool, const QString&)>& check) {
 }
 
 // The download through the stand-in: the newest release found, fetched, checked and unpacked, the script written.
-void checkDownload(QWidget& w, const std::function<void(bool, const QString&)>& check, [[maybe_unused]] const QString& scratch) {
-    // A package as package.ps1 zips it: one folder with the exe and data.
-#ifdef Q_OS_WIN
+void checkDownload(QWidget& w, const std::function<void(bool, const QString&)>& check, const QString& scratch) {
+    // A package as package.ps1 zips it, or the Linux workflow packs it: one folder with the program and data.
     const QString pkg = QDir(scratch).filePath("pkg/TorchOfBuilding-99.0.0");
-    writeFile(pkg + "/TorchOfBuilding.exe", "new exe");
+    writeFile(pkg + "/" + updater::programName(), "new exe");
     writeFile(pkg + "/data/new.txt", "new");
+#ifdef Q_OS_WIN
     const QString zip = QDir(scratch).filePath("pkg.zip");
+#else
+    const QString zip = QDir(scratch).filePath("pkg.tar.gz");
+#endif
     runCmd(tarExe(), {"-a", "-c", "-f", QDir::toNativeSeparators(zip), "-C", QDir::toNativeSeparators(QDir(scratch).filePath("pkg")),
                       "TorchOfBuilding-99.0.0"});
     const QByteArray bytes = readFile(zip);
-#else
-    const QByteArray bytes = "a package";   // only found, never unpacked: Linux opens the release page
-#endif
     check(!bytes.isEmpty(), "the stand-in package is zipped");
 
     Files server;
@@ -131,7 +136,6 @@ void checkDownload(QWidget& w, const std::function<void(bool, const QString&)>& 
           "the check finds the newest published release with a checksum, past drafts");
     if (!found) return;
 
-#ifdef Q_OS_WIN
     const QString install = QDir(scratch).filePath("install");
     QDir().mkpath(install);
     bool done = false, ok = false;
@@ -142,8 +146,9 @@ void checkDownload(QWidget& w, const std::function<void(bool, const QString&)>& 
         script = s;
     });
     waitUntil([&] { return done; }, 30000);
-    const QString unpacked = QDir(QDir::tempPath()).filePath("TorchOfBuilding-update-99.0.0/TorchOfBuilding-99.0.0/data/new.txt");
-    check(ok && QFile::exists(script) && QFile::exists(unpacked), "the update downloads, matches its checksum and unpacks");
+    const QDir folder = QFileInfo(script).absoluteDir();
+    check(ok && QFile::exists(script) && QFile::exists(folder.filePath("TorchOfBuilding-99.0.0/data/new.txt")),
+          "the update downloads, matches its checksum and unpacks");
 
     // A wrong checksum stops it before anything is unpacked.
     server.files["/sha"] = QByteArray(64, '0');
@@ -155,21 +160,31 @@ void checkDownload(QWidget& w, const std::function<void(bool, const QString&)>& 
         error = e;
     });
     waitUntil([&] { return done; }, 30000);
-    check(done && !ok && error.contains("checksum"), "a download that does not match its checksum is refused");
-#endif
+    check(done && !ok && error.contains("checksum") && !script.isEmpty() && !folder.exists(),
+          "a download that does not match its checksum is refused and deleted");
+
+    // Cancel deletes the progress window the download belongs to.
+    server.stalled = "/zip";
+    auto* window = new QObject;
+    done = false;
+    updater::prepare(window, *found, install, [&](bool, const QString&, const QString&) { done = true; });
+    const QString partial = folder.filePath("package.zip");
+    const bool started = waitUntil([&] { return server.stalling && QFile::exists(partial); }, 10000);
+    delete window;
+    waitUntil([&] { return !folder.exists(); }, 10000);
+    check(started && !done && !folder.exists(), "a cancelled download stops and leaves nothing behind");
     qunsetenv("TOB_UPDATE_URL");
-    QDir(QDir(QDir::tempPath()).filePath("TorchOfBuilding-update-99.0.0")).removeRecursively();
 }
 
-#ifdef Q_OS_WIN
-// The hand-over script on a scratch install: waits for a process that has ended, copies, keeps the player's files.
+// The hand-over script on a scratch install: waits for the app to end, copies, keeps the player's files.
 void checkSwap(const std::function<void(bool, const QString&)>& check, const QString& scratch, QStringList& lines) {
-    const QString from = QDir(scratch).filePath(QString::fromUtf8("swap/\u0418\u0433\u0440\u044b \u51dd/new")),
-                  install = QDir(scratch).filePath(QString::fromUtf8("swap/\u0418\u0433\u0440\u044b \u51dd/install"));   // letters no one code page has
+    const QString folder = QDir(scratch).filePath(QString::fromUtf8("swap/\u0418\u0433\u0440\u044b \u51dd's"));   // letters no one code page has
+    const QString from = folder + "/new", install = folder + "/install";
     writeFile(from + "/data/new.txt", "new");
     writeFile(from + "/data/builds/example.json", "new example");
     writeFile(install + "/data/builds/example.json", "old example");
     writeFile(install + "/data/builds/mine.json", "the player's own");
+#ifdef Q_OS_WIN
     // A program the script itself never runs (it runs cmd, tasklist, find, ping and robocopy).
     QProcess ended;
     ended.start(QDir(qEnvironmentVariable("SystemRoot", "C:/Windows")).filePath("System32/hostname.exe"));
@@ -178,6 +193,23 @@ void checkSwap(const std::function<void(bool, const QString&)>& check, const QSt
     ended.waitForFinished();
     const QString script = updater::writeSwapScript(from, install, pid, "hostname.exe");
     const int code = runCmd(qEnvironmentVariable("ComSpec", "cmd.exe"), {"/c", QDir::toNativeSeparators(script)});
+#else
+    // A program still running: nothing is replaced before it ends. Then the new version starts.
+    writeFile(from + "/" + updater::programName(), "#!/bin/sh\necho started > started.txt\n");
+    QFile::setPermissions(from + "/" + updater::programName(), QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+    QProcess app, swap;
+    app.start("sleep", {"60"});
+    app.waitForStarted();
+    const QString image = QFileInfo(QFile::symLinkTarget(QString("/proc/%1/exe").arg(app.processId()))).fileName();   // coreutils, on some
+    const QString script = updater::writeSwapScript(from, install, app.processId(), image);
+    swap.start("/bin/sh", {script});
+    const bool waited = !swap.waitForFinished(1500) && !QFile::exists(install + "/data/new.txt");
+    app.kill();
+    app.waitForFinished();
+    const int code = swap.waitForFinished(30000) ? swap.exitCode() : -1;
+    check(waited && readFile(install + "/started.txt") == "started\n" && !QDir(from).exists(),
+          "the hand-over waits for the app to close, then starts the new version and tidies up");
+#endif
     const QByteArray log = readFile(QDir(QFileInfo(script).absolutePath()).filePath("update.log"));
     check(code == 0 && log.contains("OK") && readFile(install + "/data/new.txt") == "new" &&
               readFile(install + "/data/builds/example.json") == "new example" &&
@@ -186,7 +218,6 @@ void checkSwap(const std::function<void(bool, const QString&)>& check, const QSt
     if (code != 0 || !log.contains("OK"))
         lines << QString("     hand-over exit %1, log: %2").arg(code).arg(QString::fromLocal8Bit(log).simplified().left(400));
 }
-#endif
 
 } // namespace
 
@@ -197,9 +228,7 @@ void checkUpdates(QWidget& w, const std::function<void(bool, const QString&)>& c
     checkVersions(check);
     QTemporaryDir scratch;
     checkDownload(w, check, scratch.path());
-#ifdef Q_OS_WIN
     checkSwap(check, scratch.path(), lines);
-#endif
 
     auto* mw = qobject_cast<MainWindow*>(&w);
     auto* edit = w.findChild<QTabWidget*>("editTabs");

@@ -29,8 +29,8 @@ The game's log   Settings > Game folder: pick the game's folder in your Steam li
 
 Differences from Windows
 ------------------------
-- Help > Check for updates opens the download page; the app does not replace itself. Unpack the new version and delete the
-  old folder. Your builds and settings are kept.
+- A new version comes about 20 minutes later than on Windows. The app updates itself as on Windows, in a folder it may
+  write to; anywhere else, Help > Check for updates opens the download page. Your builds and settings are kept.
 - torchofbuilding:// links from websites are set up in ~/.local/share/applications/torchofbuilding.desktop each time the
   app starts. Settings > General turns that off.
 
