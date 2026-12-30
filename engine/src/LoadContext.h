@@ -50,6 +50,11 @@ struct LineOptions {
     int minions = 1;            // a Module's max minions, for Weakness Infiltration's per-minion debuff (game bug)
 };
 
+// StrongestCopy.cpp: a skill's effects on average, by stat; the share of the time an effect renewed every `renewed` s is up.
+using Effects = std::map<std::string, double>;
+double strongerBy(const Effects& a, const Effects& b);
+double upShare(double lasts, double renewed);
+
 struct CommandBurst {
     double amount, interval;
     std::string skill;   // the skill whose cast gives it
@@ -89,6 +94,7 @@ struct LoadContext {
         double duration, cooldown;
         std::string condition;   // a gear trigger's ("while standing still")
         bool warcry = false;     // a Warcry's buff ("Casts the skill and lets out a Warcry:")
+        bool triggered = false;  // given by a line, not slotted
         bool fixedTimes = false;    // its duration is a line's own ("for 5s"), not the skill's (Twin Cities)
         double minInterval = 0.0;   // a gear trigger's cooldown or interval: the buff comes back no sooner
         double cooldownFloor = 0.0, cooldownCeiling = 0.0;   // the card's limits (cooldownLimits)
@@ -106,6 +112,31 @@ struct LoadContext {
         double costsLife = 0.0;   // Bull's Rage: "Mana Cost 15%", "This skill costs Life instead of Mana"
         bool defensive = false;   // a Defensive skill's defensive effect and its supports' lines (readDefensive)
     };
+
+    // StrongestCopy.cpp: one place a skill's effect comes from.
+    struct SkillCopy {
+        std::string kind, family;   // "curse", "aura", "focus", "origin"; a skill and its Precise version are one family
+        std::string name;           // as its supports and lines name it
+        std::string source;         // its lines' source
+        std::string effectStat;     // only its lines this scales (empty: all of them)
+        bool slotted = false;
+        bool keepsSupports = false;   // they serve the skill's own damage too
+        double share = 1.0;           // of the time it is up
+        std::vector<Condition> conditions;   // a line's own ("when at Full Mana")
+        std::string lost;                    // what to say when an item's copy wins
+    };
+    std::vector<SkillCopy> copies;
+    std::vector<BuildState::CurseTiming> slottedCurses;   // those a line gives too
+    std::map<std::string, double> buffsUp;   // each Empower, Warcry and Defensive buff's share of the time, by skill
+    struct BuffTimes {
+        double duration, cycle, uptime;
+    };
+    BuffTimes buffTimes(const EmpowerBuff& buff, const ModDB& mods) const;   // Skills.cpp
+    void dropCopy(const SkillCopy& copy, const std::string& why);
+    void strongestOf(std::vector<SkillCopy>& group);
+    void strongestDews();
+    void strongestCopies();
+    void strongestBuffs();
 
     struct FocusPassive {
         nlohmann::json slot;
@@ -163,9 +194,6 @@ struct LoadContext {
     void auraAllies();
     void triggeredSkills();
     void gainedDefensive();
-    // Curses both slotted and given by a gear or talent line: the slotted one's times, and whether anything casts it.
-    std::vector<std::pair<BuildState::CurseTiming, bool>> slottedAndTriggered;
-    void oneCurseCopy();   // SkillCopies.cpp
     void triggeredCurseTiming(const std::string& name, const nlohmann::json& card, int level, double cooldown);
     void activeSkillCards();
     // Another copy of the active skill `name` gives its effects (its buff, curse, Origin, the debuff on its card): they

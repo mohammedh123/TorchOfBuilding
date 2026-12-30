@@ -583,10 +583,16 @@ TOB_NOINLINE std::optional<SkillDpsResult> purgatoryBlend(const BuildState& buil
     SkillDpsResult r = calculateMainOnly(in);
     if (uptime < 1.0) {
         std::vector<std::string> scorched;   // Banquet of Bliss' curse is on the dummy only inside it
-        for (const Mod& m : db.mods())
-            if (m.stat == "TriggeredSkill" && std::ranges::any_of(m.conditions, [](const Condition& c) { return c.flag == "in purgatory"; }))
-                for (const std::string& c : build.curses)
-                    if (normalizeText(c) == normalizeText(m.group)) scorched.push_back(c);
+        const auto inside = [](const Mod& m) { return std::ranges::any_of(m.conditions, [](const Condition& c) { return c.flag == "in purgatory"; }); };
+        for (const std::string& c : build.curses) {
+            // Unless a skill slot or another line keeps the same curse on it (the strongest of them counts).
+            const auto timing = std::ranges::find(build.curseTimings, c, &BuildState::CurseTiming::name);
+            if (timing != build.curseTimings.end() && timing->by != BuildState::CurseTiming::By::Trigger) continue;
+            bool here = false, elsewhere = false;
+            for (const Mod& m : db.mods())
+                if (m.stat == "TriggeredSkill" && normalizeText(c) == normalizeText(m.group)) (inside(m) ? here : elsewhere) = true;
+            if (here && !elsewhere) scorched.push_back(c);
+        }
         BuildState out = withoutCurses(in, scorched);
         out.config.flags["in purgatory"] = false;
         if (out.curses.empty()) out.config.flags["cursed"] = false;

@@ -1176,6 +1176,7 @@ void LoadContext::triggeredSkills() {
         const double interval = triggerInterval.contains(skill) ? triggerInterval[skill] : 0.0;
         if (card && (tags & (bit(SkillTag::Empower) | bit(SkillTag::Warcry)))) {
             EmpowerBuff buff = readEmpower(*card, level, name, tags);
+            buff.triggered = true;
             buff.condition = condition;
             buff.minInterval = interval;
             if (tags & bit(SkillTag::Warcry)) {
@@ -1215,6 +1216,7 @@ void LoadContext::triggeredSkills() {
                  {.scope = name, .effectStat = "CurseEffect", .effectScope = name});
         b.config.flags["cursed"] = true;
         triggeredCurseTiming(name, *cardLevel.first, cardLevel.second, curseCooldown[name]);
+        copies.push_back({.kind = "curse", .family = name, .name = name, .source = "Triggered curse: " + name, .effectStat = "CurseEffect"});
         if (std::ranges::find(b.curses, name) == b.curses.end()) b.curses.push_back(name);
     }
     // "When an Attack Skill is equipped in the second slot": the active skill slots in order (owner, 2026-11-01).
@@ -1314,8 +1316,11 @@ void LoadContext::activeSkillCards() {
         if (name == realMain) tags |= bit(SkillTag::Main);
         if ((tags & bit(SkillTag::Focus)) && !s.value("passive", false)) b.config.flags.try_emplace("focus skill in active slot", true);
         // Iris puts a Spirit Magus in an Active slot (her base traits): its Origin counts there as in a Passive slot.
-        if (card && !effectsElsewhere(name) && (tags & bit(SkillTag::SpiritMagus)) && (tags & bit(SkillTag::Summon)) && !s.value("passive", false))
+        if (card && !effectsElsewhere(name) && (tags & bit(SkillTag::SpiritMagus)) && (tags & bit(SkillTag::Summon)) && !s.value("passive", false)) {
             loadOrigin(b, *card, skillLevel(b, tags, s.value("level", kBaseSkillLevel)), "Origin: " + name);
+            copies.push_back({.kind = "origin", .family = card->value("name", name), .name = name, .source = "Origin: " + name,
+                              .effectStat = "OriginEffect", .slotted = true, .keepsSupports = true});
+        }
         // "The supported skill gains the Cold Tag" (Chromatic Shot: Condensed Cold and its Fire, Lightning and Erosion
         // forms), "now has the Projectile tag" (Whirling Blade), "becomes an Empower Skill", "Removes the Area tag from
         // the supported skill" (owner, 2026-12-04): on the support's card, so read from there. The tag counts for the
@@ -1510,10 +1515,14 @@ void LoadContext::activeSkillCards() {
                 if (instantCast(supports)) timing.cooldown = 8.0;
                 timing.medium = mediumOf(supports);
                 if (!timing.medium.empty()) timing.by = BuildState::CurseTiming::By::Medium;
-                // Also triggered by a line (loaded before): one of the two counts (oneCurseCopy).
-                if (std::ranges::find(b.curseTimings, name, &BuildState::CurseTiming::name) == b.curseTimings.end())
+                // Also triggered by a line (loaded before): one of the two counts (strongestCopies), listed first for a tie.
+                if (std::ranges::find(b.curseTimings, name, &BuildState::CurseTiming::name) == b.curseTimings.end()) {
                     b.curseTimings.push_back(std::move(timing));
-                else slottedAndTriggered.push_back({std::move(timing), byHand || otherwiseCast});
+                } else {
+                    slottedCurses.push_back(std::move(timing));
+                    copies.insert(copies.begin(), {.kind = "curse", .family = name, .name = name, .source = source, .effectStat = "CurseEffect",
+                                                   .slotted = true, .share = byHand || otherwiseCast ? 1.0 : 0.0});
+                }
             }
             if (std::ranges::find(b.curses, name) == b.curses.end()) b.curses.push_back(name);
         } else if (tags & bit(SkillTag::Empower)) {
@@ -1897,16 +1906,12 @@ void LoadContext::passiveSkills() {
             key += std::format("{}{}|{}>={};", c.negate ? "!" : "", c.flag, c.var, c.atLeast);
         return key;
     };
-    std::map<std::string, int> bestGranted;   // card name -> the highest granted level, unconditional copies only
     std::map<std::string, int> bestByCondition;   // card name + conditions -> the highest granted level
     for (const auto& [name, level, conditions] : granted) {
         int& best = bestByCondition.try_emplace(cardName(name) + "#" + conditionKey(conditions), level).first->second;
         best = std::max(best, level);
-        if (!conditions.empty()) continue;
-        int& any = bestGranted.try_emplace(cardName(name), level).first->second;
-        any = std::max(any, level);
     }
-    std::map<std::string, int> slottedAura;   // card name -> the level of the slotted copy that counts
+    std::set<std::string> countedAuras;
     std::map<std::string, std::string> slottedFamily;   // card name -> the passive skill that has it
     std::size_t passiveIndex = 0;
     for (nlohmann::json p : passiveSlots) {
@@ -1938,20 +1943,22 @@ void LoadContext::passiveSkills() {
         if (card && (tags & bit(SkillTag::Focus))) {
             b.config.flags.try_emplace("focus skill in passive slot", true);
             loadFocus(b, *card, level, "Focus: " + name);
+            copies.push_back({.kind = "focus", .family = cardName(name), .name = name, .source = "Focus: " + name, .effectStat = "FocusEffect",
+                              .slotted = true, .keepsSupports = true});
             if (auto strike = focusStrike(*card, level)) focusPassives.push_back({p, level, *strike});
             // Worked out for its strike (below), its supports come with it as the skill's.
             if (card->value("name", name) == b.main.name) continue;
-        } else if (const auto item = bestGranted.find(cardName(name)); item != bestGranted.end() && item->second > level) {
-            b.lines.push_back({"Aura: " + name, name, true, true,
-                               "inactive: an item's Lv. " + std::to_string(item->second) + " copy is stronger"});
-            continue;
         } else if (loadAura(b, data, name, level, "Aura: " + name)) {
-            slottedAura[cardName(name)] = level;
+            // Against an item's copy the stronger counts (strongestCopies), with its supports.
+            copies.push_back({.kind = "aura", .family = cardName(name), .name = card->value("name", name), .source = "Aura: " + name, .slotted = true});
+            countedAuras.insert(cardName(name));
             ++auras;
         }
         if (card && arr(*card, "tags").dump().find("Spirit Magus") != std::string::npos) {
             b.config.flags.try_emplace("affected by origin of spirit magus", true);
             if (const std::string flag = originFlag(card->value("name", name)); !flag.empty()) b.config.flags.try_emplace(flag, true);
+            copies.push_back({.kind = "origin", .family = card->value("name", name), .name = card->value("name", name), .source = "Aura: " + name,
+                              .effectStat = "OriginEffect", .slotted = true, .keepsSupports = true});
             // Worked out for its damage (Full DPS), its supports come with it as the skill's.
             if (card->value("name", name) == b.main.name) continue;
         }
@@ -1959,33 +1966,44 @@ void LoadContext::passiveSkills() {
     }
     // Granted Focus buffs and Spirit Magus Origins (owner, 2026-11-03): the card's buff (no strikes) or Origin lines at
     // the line's level, which stays fixed like a granted skill's.
-    std::vector<std::pair<std::string, int>> grantedFocus, grantedOrigins;
+    // Each once, at its highest level.
+    std::map<std::string, int> grantedFocus, grantedOrigins;
     for (const Mod& m : b.mods.mods()) {
-        if (m.stat == "GrantFocusBuff") grantedFocus.emplace_back(m.group, static_cast<int>(m.value));
-        else if (m.stat == "GrantOrigin") grantedOrigins.emplace_back(m.group, static_cast<int>(m.value));
+        if (m.stat != "GrantFocusBuff" && m.stat != "GrantOrigin") continue;
+        int& level = (m.stat == "GrantOrigin" ? grantedOrigins : grantedFocus)[m.group];
+        level = std::max(level, static_cast<int>(m.value));
     }
     for (const auto& [name, level] : grantedFocus) {
-        if (const nlohmann::json* card = data.skill(name)) loadFocus(b, *card, level, "Granted: " + name + " Buff", true);
+        if (const nlohmann::json* card = data.skill(name)) {
+            loadFocus(b, *card, level, "Granted: " + name + " Buff", true);
+            copies.push_back({.kind = "focus", .family = cardName(name), .name = name, .source = "Granted: " + name + " Buff", .effectStat = "FocusEffect"});
+        }
         else b.lines.push_back({"Granted", name + " Buff", false, false, "unknown Focus skill"});
     }
     for (const auto& [name, level] : grantedOrigins) {
-        if (const nlohmann::json* card = data.skill(name)) loadOrigin(b, *card, level, "Granted: " + card->value("name", name) + " Origin");
+        if (const nlohmann::json* card = data.skill(name)) {
+            const std::string summon = card->value("name", name), source = "Granted: " + summon + " Origin";
+            loadOrigin(b, *card, level, source);
+            copies.push_back({.kind = "origin", .family = summon, .name = summon, .source = source, .effectStat = "OriginEffect"});
+        }
         else b.lines.push_back({"Granted", name, false, false, "unknown Spirit Magus"});
     }
-    std::set<std::string> grantedLoaded, grantedCounted;
+    std::set<std::string> grantedLoaded;
     for (const auto& [name, level, conditions] : granted) {
         const std::string card = cardName(name), key = card + "#" + conditionKey(conditions);
-        if (slottedAura.contains(card) || level < bestByCondition[key] || grantedLoaded.contains(key)) {
-            b.lines.push_back({"Granted: " + name, name, true, true,
-                               slottedAura.contains(key) ? "inactive: the slotted copy counts (the same aura counts once)"
-                                                         : "inactive: the same aura counts once"});
+        if (level < bestByCondition[key] || !grantedLoaded.insert(key).second) {
+            b.lines.push_back({"Granted: " + name, name, true, true, "inactive: the same aura counts once"});
             continue;
         }
-        grantedLoaded.insert(key);
+        // Each condition's copy has a source of its own until the strongest is picked (strongestCopies).
+        const std::string source = "Granted: " + name + "\x01" + std::to_string(grantedLoaded.size());
         const std::size_t first = b.mods.mods().size();
-        if (loadAura(b, data, name, level, "Granted: " + name) && grantedCounted.insert(card).second) ++auras;
+        const bool aura = loadAura(b, data, name, level, source);
         for (std::size_t i = first; i < b.mods.mods().size(); ++i)
             b.mods.mutableMods()[i].conditions.insert(b.mods.mutableMods()[i].conditions.end(), conditions.begin(), conditions.end());
+        if (aura && countedAuras.insert(card).second) ++auras;
+        copies.push_back({.kind = "aura", .family = card, .name = name, .source = source, .conditions = conditions,
+                          .lost = "inactive: the same aura counts once"});
     }
     // Multi-Coupling Equation (owner, 2026-11-07): Empower and Defensive skills affecting you, those in the skill slots
     // and those items and other sources grant. Config "empower or defensive skills affecting you" sets the count.
@@ -2048,13 +2066,18 @@ void LoadContext::miraculousGainSkills() {
     }
     if (pool.empty()) return;
     const double pick = 0.25 / static_cast<double>(pool.size());
+    // One of the skill's buffs at a time (owner, 2026-12-30): these count while yours is down. ASSUMED: yours is the stronger.
+    auto whileYoursIsDown = [&](const std::string& name) {
+        const auto up = buffsUp.find(name);
+        return up == buffsUp.end() ? 1.0 : 1.0 - up->second;
+    };
     for (const auto& [name, card] : pool) {
         const TagMask tags = cardTags(*card);
         const EmpowerBuff buff = readEmpower(*card, 20, name, tags);
         if (buff.lines.empty() || buff.duration <= 0.0) continue;
         const bool empower = (tags & bit(SkillTag::Empower)) != 0;
         const std::size_t from = b.mods.mods().size(), linesFrom = b.lines.size();
-        addLines(b, buff.lines, "Miraculous Gain: " + name, {.effectStat = empower ? "EmpowerEffect" : "", .effectScope = empower ? name : ""});
+        addLines(b, buff.lines, "Miraculous Gain: " + name, {.multiplier = whileYoursIsDown(name), .effectStat = empower ? "EmpowerEffect" : "", .effectScope = empower ? name : ""});
         // Only lines that add up can be averaged over time: Increased and additional bonuses, flat ratings and added damage.
         // Flags and set values (a fixed Projectile Quantity, a set cooldown) would hold all the time, so they are left out.
         static const std::set<std::string> kAddingBase = {"CritRating", "AddedDamageMin", "AddedDamageMax", "Penetration",
@@ -2101,6 +2124,51 @@ void LoadContext::countAtShare(const std::string& flag, double share) {
     if (any) b.config.flags[flag] = true;
 }
 
+// How long an Empower, Warcry or Defensive buff lasts, how often it comes back and the share of the time it is up, with `mods`
+// (the build's, or those without the slotted copy's supports: strongestBuffs).
+LoadContext::BuffTimes LoadContext::buffTimes(const EmpowerBuff& buff, const ModDB& mods) const {
+    const EvalContext ctx{buff.tags, 0, &b.config, buff.name, nullptr};
+    double duration = (buff.duration + buff.durationAtMax) *
+                      (1.0 + (mods.sum(ModType::Increased, {"SkillEffectDuration"}, ctx) +
+                              (buff.warcry ? 0.0 : mods.sum(ModType::Increased, {"EmpowerDefensiveDuration"}, ctx))) / 100.0) *
+                      mods.more({"SkillEffectDuration"}, ctx);
+    // "+1% additional duration for the current Warcry for each enemy affected by Warcry" (owner, 2026-11-01): the
+    // enemies it affects as SkillDps counts them (an Elite dummy is 5, plus the minimum), or the Config's.
+    if (buff.warcry)
+        if (const double perEnemy = mods.sum(ModType::Base, {"WarcryDurationPerEnemy"}, ctx); perEnemy != 0.0) {
+            const double enemies = b.config.var("enemies affected by warcry")
+                                       .value_or(b.config.var("enemy count")
+                                                     .value_or(b.config.flag("not fighting an elite") ? 1.0 : constants::kEliteEnemyCount) +
+                                                 mods.sum(ModType::Base, {"WarcryMinEnemies"}, ctx));
+            duration *= std::max(0.0, 1.0 + perEnemy / 100.0 * enemies);
+        }
+    // A Warcry also takes Warcry Cooldown Recovery Speed (ASSUMED: in the same sum).
+    const double recovery =
+        (1.0 + mods.sum(ModType::Increased, {"CooldownRecoverySpeed"}, ctx) / 100.0 +
+         (buff.warcry ? mods.sum(ModType::Increased, {"WarcryCooldownRecoverySpeed"}, ctx) / 100.0 : 0.0)) *
+        mods.more({"CooldownRecoverySpeed"}, ctx);
+    if (buff.fixedTimes) duration = buff.duration;
+    double uptime = 1.0;
+    const double cycle = std::max(
+        recovery > 0.0 ? limitCooldown(buff.cooldown / recovery, buff.cooldownFloor, buff.cooldownCeiling) : 0.0, buff.minInterval);
+    if (duration > 0.0 && cycle > 0.0) uptime = std::clamp(duration / cycle, 0.0, 1.0);
+    // Track with the dummy not Locked On (owner, 2026-12-07): never cast.
+    if (buff.medium == "Activation Medium: Track" && !b.config.flag("enemy locked on")) uptime = 0.0;
+    // Config names the skill, whichever copy of it counts ("Ice Bond (2)").
+    uptime = b.config.varOr(normalizeText(std::string(baseSkillName(buff.name))) + " uptime", uptime);
+    uptime = std::clamp(b.config.varOr(normalizeText(buff.name) + " uptime", uptime), 0.0, 1.0);
+    // A trait that prepares the installed Empower Skills (Pungent Stimulant Salt; owner, 2026-11-10: Mia's Secret Origin
+    // Unleash is cast by it) casts them, not you.
+    // Burst of Anger (owner, 2026-12-06): "+10% chance to refresh the skill's Duration upon hitting an Elite" keeps it
+    // up the whole fight against an Elite (the dummy), unless Config says the fight is not one.
+    if (!b.config.flag("not fighting an elite") && !b.config.var(normalizeText(buff.name) + " uptime") &&
+        std::ranges::any_of(buff.lines, [](const nlohmann::json& l) {
+            return l.is_string() && normalizeText(l.get<std::string>()).find("refresh the skill's duration upon hitting an elite") != std::string::npos;
+        }))
+        uptime = 1.0;
+    return {duration, cycle, uptime};
+}
+
 // Empower buffs are up for duration / (cooldown / recovery) of the time, with the character's own Cooldown
 // Recovery Speed and Skill Effect Duration (owner), as the Follower tab works out follower skills. Each line
 // counts at that share of its value (the time-averaged effect). Config var "<skill> uptime" overrides it.
@@ -2126,44 +2194,9 @@ void LoadContext::empowerUptime() {
             addLines(b, nlohmann::json::array({std::format("+{:g}% additional Empower Effect", buff.effectPerStack * stacks)}),
                      "Empower: " + buff.name, {.scope = buff.name});
         }
-        double duration = (buff.duration + buff.durationAtMax) *
-                          (1.0 + (b.mods.sum(ModType::Increased, {"SkillEffectDuration"}, ctx) +
-                                  (buff.warcry ? 0.0 : b.mods.sum(ModType::Increased, {"EmpowerDefensiveDuration"}, ctx))) / 100.0) *
-                          b.mods.more({"SkillEffectDuration"}, ctx);
-        // "+1% additional duration for the current Warcry for each enemy affected by Warcry" (owner, 2026-11-01): the
-        // enemies it affects as SkillDps counts them (an Elite dummy is 5, plus the minimum), or the Config's.
-        if (buff.warcry)
-            if (const double perEnemy = b.mods.sum(ModType::Base, {"WarcryDurationPerEnemy"}, ctx); perEnemy != 0.0) {
-                const double enemies = b.config.var("enemies affected by warcry")
-                                           .value_or(b.config.var("enemy count")
-                                                         .value_or(b.config.flag("not fighting an elite") ? 1.0 : constants::kEliteEnemyCount) +
-                                                     b.mods.sum(ModType::Base, {"WarcryMinEnemies"}, ctx));
-                duration *= std::max(0.0, 1.0 + perEnemy / 100.0 * enemies);
-            }
-        // A Warcry also takes Warcry Cooldown Recovery Speed (ASSUMED: in the same sum).
-        const double recovery =
-            (1.0 + b.mods.sum(ModType::Increased, {"CooldownRecoverySpeed"}, ctx) / 100.0 +
-             (buff.warcry ? b.mods.sum(ModType::Increased, {"WarcryCooldownRecoverySpeed"}, ctx) / 100.0 : 0.0)) *
-            b.mods.more({"CooldownRecoverySpeed"}, ctx);
-        if (buff.fixedTimes) duration = buff.duration;
-        double uptime = 1.0;
-        const double cycle = std::max(
-            recovery > 0.0 ? limitCooldown(buff.cooldown / recovery, buff.cooldownFloor, buff.cooldownCeiling) : 0.0, buff.minInterval);
-        if (duration > 0.0 && cycle > 0.0) uptime = std::clamp(duration / cycle, 0.0, 1.0);
-        // Track with the dummy not Locked On (owner, 2026-12-07): never cast.
-        if (buff.medium == "Activation Medium: Track" && !b.config.flag("enemy locked on")) uptime = 0.0;
-        // Config names the skill, whichever copy of it counts ("Ice Bond (2)").
-        uptime = b.config.varOr(normalizeText(std::string(baseSkillName(buff.name))) + " uptime", uptime);
-        uptime = std::clamp(b.config.varOr(normalizeText(buff.name) + " uptime", uptime), 0.0, 1.0);
-        // A trait that prepares the installed Empower Skills (Pungent Stimulant Salt; owner, 2026-11-10: Mia's Secret Origin
-        // Unleash is cast by it) casts them, not you.
-        // Burst of Anger (owner, 2026-12-06): "+10% chance to refresh the skill's Duration upon hitting an Elite" keeps it
-        // up the whole fight against an Elite (the dummy), unless Config says the fight is not one.
-        if (!b.config.flag("not fighting an elite") && !b.config.var(normalizeText(buff.name) + " uptime") &&
-            std::ranges::any_of(buff.lines, [](const nlohmann::json& l) {
-                return l.is_string() && normalizeText(l.get<std::string>()).find("refresh the skill's duration upon hitting an elite") != std::string::npos;
-            }))
-            uptime = 1.0;
+        const auto [duration, cycle, uptime] = buffTimes(buff, b.mods);
+        double& up = buffsUp[std::string(baseSkillName(buff.name))];
+        up = std::max(up, uptime);
         // A Defensive skill's lines: averaged over its cycle, also in the Dummy (they change no damage, so timing them
         // would only slow it down); no cast time and no Empower Effect.
         if (buff.defensive) {

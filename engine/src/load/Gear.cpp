@@ -475,9 +475,9 @@ void LoadContext::realmBeyondReach() {
 // Elemental and Erosion Resistance), at your Elixir Skill Effect. ASSUMED: always up, as "you have" says; Aquarius' Flash of the
 // same Dew does not count again on top.
 void LoadContext::grantedDews() {
-    std::vector<std::pair<std::string, int>> dews;
+    std::map<std::string, int> dews;   // each once, at its highest level
     for (const Mod& m : b.mods.mods())
-        if (m.stat == "GrantDew") dews.emplace_back(m.group, static_cast<int>(m.value));
+        if (m.stat == "GrantDew") dews[m.group] = std::max(dews[m.group], static_cast<int>(m.value));
     if (dews.empty()) return;
     const EvalContext elixir{bit(SkillTag::Elixir), 0, &b.config};
     const double effect = (1.0 + b.mods.sum(ModType::Increased, {"ElixirEffect"}, elixir) / 100.0) * b.mods.more({"ElixirEffect"}, elixir);

@@ -103,4 +103,5 @@ outside the steps read and write (`loadWeaponItem`, `loadTroops`, ...) is not al
 - `centralizedLoading` (Skills.cpp): mods of a slotted Centralized Loading by its uptime. after `skillSlots` (skillLevels), `situationFlags` ("used mobility skill recently")
 - `naturesPartyNumbed` (Minions.cpp): externalAilments. after `mergingStream` (magi.inMap)
 - `otherSkillsHits` (Skills.cpp): Config "your hits per second" (Machine's Joy, Calibrate) and Bleak Grass' Erosion taken, from calculations of the other slotted skills. last: it loads the whole build again for each
-- `oneCurseCopy` (SkillCopies.cpp): a curse both slotted and given by a gear or talent line keeps the stronger one; drops the other's mods, sets its b.curseTimings. after `activeSkillCards` (slottedAndTriggered) and every step that adds Curse Effect
+- `strongestBuffs` (StrongestCopy.cpp, before `empowerUptime`): of an Empower Skill's or Warcry's buff from several places keeps the strongest in empowerBuffs. after `activeSkillCards`, `triggeredSkills`
+- `strongestCopies` (StrongestCopy.cpp): of the same Curse, Aura, Focus buff, Origin or Dew from several places (`copies`, listed by their loaders) keeps the strongest; drops the others' mods. last: after every step that adds an effect bonus. A new way to give a skill's effect adds its copy to `copies`

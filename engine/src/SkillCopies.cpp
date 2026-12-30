@@ -91,11 +91,6 @@ std::vector<std::string> activeSlotNames(const nlohmann::json& skillData, const 
 
 namespace {
 
-// The share of the time a curse is up when it is renewed every `renewed` s.
-double upShare(const calc::CurseTimes& times, double renewed) {
-    return times.lasts > 0.0 && renewed > 0.0 ? std::min(1.0, times.lasts / renewed) : 1.0;
-}
-
 // A copy's effects as they reach you or the enemy, averaged over time: each line's size with its effect bonuses and its
 // uptime, by stat (a line for each enemy or stack counts at one: the same for either copy). Nothing for a copy that nothing
 // casts. ASSUMED: an event Activation Medium fires whenever the skill is ready.
@@ -104,7 +99,7 @@ std::map<std::string, double> averageEffects(const BuildState& state, const std:
     for (const BuildState::CurseTiming& t : state.curseTimings)
         if (t.name == name) {
             const calc::CurseTimes times = calc::curseTimes(state, t);
-            curseShare = upShare(times, std::max({times.cooldown, times.prepare, times.every}));
+            curseShare = load::upShare(times.lasts, std::max({times.cooldown, times.prepare, times.every}));
         }
     std::map<std::string, double> out;
     const EvalContext ctx{0, 0, &state.config, "", nullptr};
@@ -120,68 +115,7 @@ std::map<std::string, double> averageEffects(const BuildState& state, const std:
     return out;
 }
 
-// How much stronger `a` is than `b`: each line's difference as a share of the larger one, so that no line's unit counts for
-// more than another's.
-double strongerBy(const std::map<std::string, double>& a, const std::map<std::string, double>& b) {
-    double total = 0.0;
-    std::set<std::string> stats;
-    for (const auto* side : {&a, &b})
-        for (const auto& [stat, value] : *side) stats.insert(stat);
-    for (const std::string& stat : stats) {
-        const double x = a.contains(stat) ? a.at(stat) : 0.0, y = b.contains(stat) ? b.at(stat) : 0.0;
-        if (std::max(x, y) > 0.0) total += (x - y) / std::max(x, y);
-    }
-    return total;
-}
-
 } // namespace
-
-// A curse in a skill slot that a gear or talent line gives too (Siren Faceguard's "Nearby enemies within 10m are cursed by
-// Lv. (10-15) Biting Cold"; a tester's report, 2026-12-30: both counted): the enemy holds one Biting Cold, the one with the
-// stronger effect, as for two slotted copies (owner, 2026-12-22), by the same reading of stronger. The slotted one's
-// supports do not reach the line's. ASSUMED: the weaker one does not fill in while the stronger one is down, and a slotted
-// curse that loses gives nothing, nor do its supports.
-void load::LoadContext::oneCurseCopy() {
-    for (const auto& [slotted, cast] : slottedAndTriggered) {
-        const std::string& name = slotted.name;
-        const auto timing = std::ranges::find(b.curseTimings, name, &BuildState::CurseTiming::name);
-        if (timing == b.curseTimings.end()) continue;
-        const std::string slotSource = "Skill: " + name, lineSource = "Triggered curse: " + name, supportOf = " (" + name + ")";
-        const calc::CurseTimes slotTimes = calc::curseTimes(b, slotted);
-        const double slotShare = cast ? upShare(slotTimes, std::max({slotTimes.cooldown, slotTimes.prepare, slotTimes.every})) : 0.0;
-        const double lineShare = upShare(calc::curseTimes(b, *timing), timing->triggerCooldown);
-        const EvalContext ctx{0, 0, &b.config, "", nullptr};
-        std::map<std::string, double> fromSlot, fromLine;
-        for (const Mod& m : b.mods.mods()) {
-            if (m.effectStat != "CurseEffect") continue;
-            if (m.source == slotSource) fromSlot[m.stat + "|" + m.group] += std::abs(m.value * b.mods.effectScale(m, ctx) * slotShare);
-            if (m.source != lineSource) continue;
-            Mod alone = m;
-            alone.effectScope = lineSource;   // no skill of that name: only what reaches every curse
-            fromLine[m.stat + "|" + m.group] += std::abs(m.value * b.mods.effectScale(alone, ctx) * lineShare);
-        }
-        const bool slotCounts = cast && strongerBy(fromLine, fromSlot) <= 1e-9;
-        const auto loses = [&](const std::string& source) {
-            return slotCounts ? source == lineSource
-                              : source == slotSource || (source.starts_with("Support: ") && source.ends_with(supportOf));
-        };
-        ModDB kept;
-        for (const Mod& m : b.mods.mods())
-            if (!loses(m.source)) kept.add(m);
-        b.mods = std::move(kept);
-        for (LineReport& l : b.lines)
-            if (l.ok && loses(l.source)) {
-                l.inert = true;
-                l.error = "inactive: another copy of the skill counts (its effects apply once)";
-            }
-        if (slotCounts) {
-            *timing = slotted;
-            std::erase(b.minionCurses, name);
-        } else {
-            std::erase(b.installedCurses, name);
-        }
-    }
-}
 
 const nlohmann::json* withCopiesNamed(const GameData& data, const nlohmann::json& build, nlohmann::json& copy) {
     std::vector<std::string> names = activeSlotNames(data.skills, build);
@@ -231,7 +165,7 @@ const nlohmann::json* withCopiesNamed(const GameData& data, const nlohmann::json
             auto best = averageEffects(state, elixirMods, trialName(base, slots.front()));
             for (std::size_t i : slots) {
                 auto effects = averageEffects(state, elixirMods, trialName(base, i));
-                if (strongerBy(effects, best) <= 1e-9) continue;
+                if (load::strongerBy(effects, best) <= 1e-9) continue;
                 counts[base] = i;
                 best = std::move(effects);
             }

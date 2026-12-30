@@ -319,6 +319,7 @@ void load::LoadContext::run() {
     elixirSkills();   // Skills.cpp
     passiveSkills();   // Skills.cpp
     auraCount();   // Skills.cpp
+    strongestBuffs();   // StrongestCopy.cpp
     empowerUptime();   // Skills.cpp
     guardBarriers();   // CastEffects.cpp
     miraculousGainSkills();   // Skills.cpp
@@ -348,7 +349,7 @@ void load::LoadContext::run() {
     otherSkillsHits();   // Skills.cpp
     otherUsedTags();   // Skills.cpp
     minionStats();   // Minions.cpp
-    oneCurseCopy();   // SkillCopies.cpp
+    strongestCopies();   // StrongestCopy.cpp
 }
 
 // Skill levels are read at load, but Sealed Life is known only once the seals are worked out (Defence.cpp). A Skill Level

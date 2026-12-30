@@ -40,6 +40,7 @@ add_executable(tob_tests
     test_build_skills.cpp
     test_build_ailments.cpp
     test_build_buffs.cpp
+    test_build_copies.cpp
     test_build_damage.cpp
     test_build_defences.cpp
     test_build_netherrealm.cpp
