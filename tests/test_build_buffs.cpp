@@ -180,6 +180,31 @@ TEST_CASE("A curse a gear line triggers is renewed on that line's cooldown") {
     CHECK(c.blended == Approx(uptime * c.up + (1.0 - uptime) * c.down).epsilon(0.005));
 }
 
+TEST_CASE("A curse both slotted and given by gear counts once, the stronger one") {
+    // A tester's report, 2026-12-30: Siren Faceguard's Lv. 1 Biting Cold added to the slotted one.
+    // Owner, 2026-12-22, for two copies of a skill: "Have the stronger effect apply".
+    auto run = [](int gear, bool slotted, bool support = false) {
+        nlohmann::json build = youga3();
+        for (auto& s : build["skills"]["active"])
+            if (s.is_object() && s.value("name", "") == "Biting Cold") {
+                s = nullptr;
+                if (slotted) s = {{"name", "Biting Cold"}, {"level", 10}, {"supports", nlohmann::json::array()}};
+                if (slotted && support) s["supports"].push_back({{"name", "Terrain of Malice"}, {"level", 20}});
+            }
+        const std::string line = "Nearby enemies within 10m are cursed by Lv. " + std::to_string(gear) + " Biting Cold";
+        if (gear > 0) build["items"].push_back({{"slot", "Helmet"}, {"name", "Test Helmet"}, {"lines", {line}}});
+        const BuildState b = loadBuild(gameData(), build);
+        return calculateMainSkillDps(b).dps;
+    };
+    const double slot = run(0, true), low = run(1, false), high = run(40, false);
+    REQUIRE(low < slot);
+    REQUIRE(slot < high);
+    CHECK(run(1, true) == Approx(slot));
+    CHECK(run(40, true) == Approx(high));
+    // The slotted one's supports do not reach the gear's.
+    CHECK(run(40, true, true) == Approx(high));
+}
+
 TEST_CASE("A curse cast by hand is up for its duration out of its cooldown") {
     // Owner, 2026-11-22: as a hand-cast Empower buff. -78% Curse Duration leaves 2.5 s of it.
     const CurseRun c = curseRun([](nlohmann::json& build) {

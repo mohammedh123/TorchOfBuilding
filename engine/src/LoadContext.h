@@ -163,6 +163,9 @@ struct LoadContext {
     void auraAllies();
     void triggeredSkills();
     void gainedDefensive();
+    // Curses both slotted and given by a gear or talent line: the slotted one's times, and whether anything casts it.
+    std::vector<std::pair<BuildState::CurseTiming, bool>> slottedAndTriggered;
+    void oneCurseCopy();   // SkillCopies.cpp
     void triggeredCurseTiming(const std::string& name, const nlohmann::json& card, int level, double cooldown);
     void activeSkillCards();
     // Another copy of the active skill `name` gives its effects (its buff, curse, Origin, the debuff on its card): they

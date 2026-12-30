@@ -1510,10 +1510,10 @@ void LoadContext::activeSkillCards() {
                 if (instantCast(supports)) timing.cooldown = 8.0;
                 timing.medium = mediumOf(supports);
                 if (!timing.medium.empty()) timing.by = BuildState::CurseTiming::By::Medium;
-                // Also triggered by a line (loaded before): cast by hand it stays up; on a Medium the line's renewal stays.
-                const auto triggered = std::ranges::find(b.curseTimings, name, &BuildState::CurseTiming::name);
-                if (triggered == b.curseTimings.end()) b.curseTimings.push_back(std::move(timing));
-                else if (timing.by == BuildState::CurseTiming::By::Hand) *triggered = std::move(timing);
+                // Also triggered by a line (loaded before): one of the two counts (oneCurseCopy).
+                if (std::ranges::find(b.curseTimings, name, &BuildState::CurseTiming::name) == b.curseTimings.end())
+                    b.curseTimings.push_back(std::move(timing));
+                else slottedAndTriggered.push_back({std::move(timing), byHand || otherwiseCast});
             }
             if (std::ranges::find(b.curses, name) == b.curses.end()) b.curses.push_back(name);
         } else if (tags & bit(SkillTag::Empower)) {

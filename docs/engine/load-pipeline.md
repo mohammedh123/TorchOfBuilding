@@ -103,3 +103,4 @@ outside the steps read and write (`loadWeaponItem`, `loadTroops`, ...) is not al
 - `centralizedLoading` (Skills.cpp): mods of a slotted Centralized Loading by its uptime. after `skillSlots` (skillLevels), `situationFlags` ("used mobility skill recently")
 - `naturesPartyNumbed` (Minions.cpp): externalAilments. after `mergingStream` (magi.inMap)
 - `otherSkillsHits` (Skills.cpp): Config "your hits per second" (Machine's Joy, Calibrate) and Bleak Grass' Erosion taken, from calculations of the other slotted skills. last: it loads the whole build again for each
+- `oneCurseCopy` (SkillCopies.cpp): a curse both slotted and given by a gear or talent line keeps the stronger one; drops the other's mods, sets its b.curseTimings. after `activeSkillCards` (slottedAndTriggered) and every step that adds Curse Effect
