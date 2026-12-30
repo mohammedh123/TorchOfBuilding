@@ -1,6 +1,31 @@
 TorchOfBuilding - patch notes
 =============================
 
+0.13.10-alpha
+-------------
+Streaming
+- Hover cards, tooltips and dropdown lists can show in OBS's Window Capture. Turn on "Show hover cards in OBS's Window
+  Capture" in Settings > General; it is off by default.
+
+Pactspirits
+- The Undetermined Fate with 2 Medium and 1 Micro slots is there, and Import from game reads it.
+
+Skills
+- Frost Spike: Projectile Quantity from talents, gear and supports gives its +8% additional damage each, measured on the
+  dummy. Builds with any read higher.
+- Infiltration counts once for each type. Rosa's Mercury Baptism and a talent or gear line of the same type gave the enemy
+  +13% twice, so those builds read lower.
+
+Config
+- Enemy is Numbed, Enemy is Wilted, Enemy has Trauma and the Numbed stacks show what your build puts on the enemy. They read Off
+  and 0 before; DPS already counted them.
+- Hanging Bird's Lucky Damage follows Stacks of Deflection. Its own switch is gone; a build saved with it on counts as 3
+  stacks.
+
+Fixes
+- Opening a build link while the build has unsaved changes could crash the app.
+- With Ctrl held, keywords on skill, talent and Pactspirit cards can be pointed at again.
+
 0.13.9-alpha
 ------------
 Skills
