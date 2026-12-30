@@ -1,6 +1,30 @@
 TorchOfBuilding - patch notes
 =============================
 
+0.13.9-alpha
+------------
+Skills
+- Spirit Magi and Synthetic Troops are offered only the supports that work on the summon or its Minions' skills. The list
+  had about 170, Deepened Curse among them. For Summon Thunder Magus it is now the game's own list of 79.
+- Radical Order, Dark Gate, Machine Army and other skills with the Summon tag but no Minions of their own are offered only
+  the supports they can take.
+- Activation Mediums are no longer offered on Passive Skills.
+- If your build already has one of these supports, it stays and still counts, so check your summons' supports.
+
+Config
+- Show all configurations lists every option. It left out those your build does not use; they are now marked "Not used by
+  this build".
+- Enemy is Frostbitten and Enemy is Frozen have rows of their own. The switches for Numbed, Wilted and Trauma put the
+  ailment on the enemy.
+
+Minions
+- High Voltage on a Spirit Magus Numbs the enemy for your other skills too, as do its other ailments and debuffs. Builds
+  with such a Magus can read higher.
+
+Sheet
+- Area tab: Berserking Blade, every Terra, Flame Jet's Fire Bomb and Barrier Burst are drawn.
+- Fallen Star: Gravity's +50% Skill Area and Frost Terra: Cohesion's -20% a stack count.
+
 0.13.8-alpha
 ------------
 Skills
