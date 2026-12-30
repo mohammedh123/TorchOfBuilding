@@ -21,6 +21,7 @@ public:
     void setCurrentLife(double life);
     // Current Mana below its top (the Dummy tab's run, Rosa's Mana cycle), the same way. Negative: full.
     void setCurrentMana(double mana);
+    QStringList texts() const { return lifeRows() + manaRows(); }   // the lines under the hexagons
     QSize sizeHint() const override;
     QSize minimumSizeHint() const override;
 
@@ -34,7 +35,7 @@ private:
     QStringList manaRows() const;
     int textRows() const;   // of the taller column, 3 at least so the panel keeps its height
 
-    tob::Defences d_;
+    tob::Defences d_;   // Life and Mana without their Temporary part (setDefences)
     double currentLife_ = -1.0;
     double currentMana_ = -1.0;
     QTimer frame_;

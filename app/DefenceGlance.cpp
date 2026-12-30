@@ -265,6 +265,12 @@ QSize DefenceGlance::minimumSizeHint() const { return {220, sizeHint().height()}
 
 void DefenceGlance::setDefences(const tob::Defences& d) {
     d_ = d;
+    // The game's HUD shows Life and Mana without their Temporary part, which has its own line and layer (owner's screenshots,
+    // 2026-12-30: 204 Temporary Mana, 20% of the 1024 shown).
+    d_.maxLife -= d_.temporaryLife;
+    d_.unsealedLife -= d_.temporaryLife;
+    d_.maxMana -= d_.temporaryMana;
+    d_.unsealedMana -= d_.temporaryMana;
     updateGeometry();
     update();
 }

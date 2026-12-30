@@ -405,11 +405,20 @@ static void checkTemporaryLayer(const std::function<void(bool, const QString&)>&
     DefenceGlance glance;
     glance.setDefences(d);
     const int plainHeight = glance.sizeHint().height();
-    d.temporaryLife = 855.0;
+    const QStringList plain = glance.texts();
+    d.temporaryLife = 855.0;   // counted in the engine's max, not in the one shown
+    d.maxLife += 855.0;
+    d.unsealedLife += 855.0;
     d.temporaryMana = 204.0;
+    d.maxMana += 204.0;
+    d.unsealedMana += 204.0;
     glance.setDefences(d);
     glance.resize(420, glance.sizeHint().height());
     const QImage image = glance.grab().toImage();
+    QStringList with = glance.texts();
+    const bool own = with.size() == plain.size() + 2;
+    for (const QString& row : plain) with.removeOne(row);
+    check(own && with.size() == 2 && with[0].contains("855") && with[1].contains("204"), "the max shown leaves the Temporary part to its own line");
     // Just under each hexagon's tip, where only the layer reaches (it is 140 px high from 2 px down).
     int life = 0, mana = 0;
     for (int x = 0; x < image.width(); ++x)
