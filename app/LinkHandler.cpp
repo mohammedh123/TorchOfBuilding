@@ -83,10 +83,13 @@ void listen(QObject* owner, std::function<void(const QString& link)> open) {
     QObject::connect(server, &QLocalServer::newConnection, server, [server, open] {
         while (QLocalSocket* socket = server->nextPendingConnection()) {
             QObject::connect(socket, &QLocalSocket::disconnected, socket, &QObject::deleteLater);
-            QObject::connect(socket, &QLocalSocket::readyRead, socket, [socket, open] {
+            QObject::connect(socket, &QLocalSocket::readyRead, socket, [server, socket, open] {
                 if (socket->bytesAvailable() > kMaxLink) return socket->abort();
                 if (!socket->canReadLine()) return;
-                open(QString::fromUtf8(socket->readLine()).trimmed());
+                // Not from in here: opening may ask about unsaved changes, and the other start hangs up meanwhile, which
+                // deletes the socket under its own signal (a crash on Linux, 2026-12-30).
+                const QString link = QString::fromUtf8(socket->readLine()).trimmed();
+                QMetaObject::invokeMethod(server, [open, link] { open(link); }, Qt::QueuedConnection);
             });
         }
     });
