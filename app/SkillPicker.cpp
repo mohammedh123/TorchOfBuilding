@@ -69,12 +69,6 @@ void drawHexIcon(QPainter& p, QPointF c, double r, const QPixmap& icon, const QC
     p.drawPath(hex);
 }
 
-QString changeText(double change) {
-    if (std::isnan(change)) return {};
-    if (std::abs(change) < 0.00005) return QString::fromUtf8("±0%");
-    return QString("%1%2%").arg(change > 0 ? "+" : "").arg(change * 100.0, 0, 'f', std::abs(change) < 0.1 ? 2 : 1);
-}
-
 // "3.92T": a tile's DPS (the main skill's picker).
 QString tileDpsText(double dps) {
     if (std::isnan(dps)) return {};
@@ -165,21 +159,13 @@ protected:
         // DPS change, top left (as the game's level corner).
         if (const QString c = std::isnan(change_) && stale_ ? QString::fromUtf8("…")
                               : showsDps_                          ? tileDpsText(change_)
-                                                                   : changeText(change_);
+                                                                   : dpsrank::text(change_);
             !c.isEmpty()) {
             QFont small = font();
             small.setPointSizeF(small.pointSizeF() * 0.85);
             small.setBold(true);
             p.setFont(small);
-            const int w = QFontMetrics(small).horizontalAdvance(c) + 10;
-            const QRectF pill(3, 3, w, QFontMetrics(small).height() + 2);
-            p.setPen(Qt::NoPen);
-            p.setBrush(QColor(t.base.red(), t.base.green(), t.base.blue(), 220));
-            p.drawRoundedRect(pill, theme::radiusSmall(), theme::radiusSmall());
-            QColor pen = showsDps_ ? (change_ > 0.0 ? t.text : t.muted) : change_ > 0.00005 ? t.gain : change_ < -0.00005 ? t.loss : t.muted;
-            if (stale_) pen.setAlpha(110);
-            p.setPen(pen);
-            p.drawText(pill, Qt::AlignCenter, c);
+            dpsrank::paintPill(p, {3, 3}, c, !showsDps_ ? dpsrank::colour(change_) : change_ > 0.0 ? t.text : t.muted, stale_);
         }
         if (queued_) {   // a tick in the corner
             p.setPen(QPen(t.gold, 2.2));
@@ -536,9 +522,10 @@ SkillPicker::SkillPicker(const nlohmann::json& skillData, const QString& title, 
     connect(this, &QDialog::finished, this, [] { SkillCard::hideNow(); });
     filter();
     search_->setFocus();
+    ranks_.show = [this](const DpsRanker::Changes& changes) { setChanges(changes); };
 }
 
-SkillPicker::~SkillPicker() { stopRanking(true); }
+SkillPicker::~SkillPicker() { ranks_.stop(true); }
 
 void SkillPicker::setSupportSlots(SupportSetup setup) {
     supports_ = true;
@@ -810,25 +797,13 @@ void SkillPicker::setRanker(Ranker ranker, int openedSlot) {
         complete = complete && !std::isnan(o.change);
     }
     if (complete) {
-        rankCache_[QString::number(openedSlot) + "|20|"] = std::move(opened);
-        rankKey_ = QString::number(openedSlot) + "|20|";
+        ranks_.keep(QString::number(openedSlot) + "|20|", std::move(opened));
     }
     rerank();
 }
 
 void SkillPicker::showDps() {
     for (SkillTile* t : tiles_) t->showDps();
-}
-
-void SkillPicker::stopRanking(bool waitAll) {
-    if (rankCancel_) *rankCancel_ = true;
-    if (rankThread_.joinable()) rankCancelled_.emplace_back(std::move(rankThread_), rankDone_);
-    // The window never waits for a cancelled run: finished ones join at once, the others later or when closing.
-    std::erase_if(rankCancelled_, [waitAll](auto& job) {
-        if (!waitAll && !*job.second) return false;
-        job.first.join();
-        return true;
-    });
 }
 
 // Works the tiles' changes out again when the slot the next pick goes in, or the picked supports, change; a run still
@@ -839,39 +814,14 @@ void SkillPicker::rerank() {
     const int gemLevel = level() > 0 ? level() : 20;
     QString key = QString::number(slot) + "|" + QString::number(gemLevel) + "|";
     for (const Placement& p : placements()) key += QString("%1:%2;").arg(p.slot).arg(p.name);
-    if (key == rankKey_) return;
-    rankKey_ = key;
-    if (const auto known = rankCache_.find(key); known != rankCache_.end()) {
-        stopRanking();
-        setChanges(known->second);
-        return;
-    }
-    stopRanking();
-    QStringList names;
-    for (SkillTile* t : tiles_) {
-        if (t->property("tobUnfit").toBool() && std::find(pending_.begin(), pending_.end(), t->name()) == pending_.end()) continue;
-        names << t->name();
-        t->setStale();
-    }
-    RankJob job = ranker_(slot, placements(), names, gemLevel);
-    if (!job) return;
-    auto cancel = std::make_shared<std::atomic<bool>>(false);
-    auto done = std::make_shared<std::atomic<bool>>(false);
-    rankCancel_ = cancel;
-    rankDone_ = done;
-    rankThread_ = std::thread([this, job = std::move(job), cancel, done, key] {
-        struct Done {
-            std::atomic<bool>& flag;
-            ~Done() { flag = true; }
-        } finished{*done};
-        std::map<QString, double> changes = job(*cancel);
-        if (*cancel) return;
-        // Back on the window's thread (dropped with the window: its destructor stops and joins every run first).
-        QMetaObject::invokeMethod(this, [this, changes = std::move(changes), key] {
-            rankCache_[key] = changes;
-            if (key != rankKey_) return;
-            setChanges(changes);
-        }, Qt::QueuedConnection);
+    ranks_.rank(key, [&]() -> RankJob {
+        QStringList names;
+        for (SkillTile* t : tiles_) {
+            if (t->property("tobUnfit").toBool() && std::find(pending_.begin(), pending_.end(), t->name()) == pending_.end()) continue;
+            names << t->name();
+            t->setStale();
+        }
+        return ranker_(slot, placements(), names, gemLevel);
     });
 }
 
@@ -882,16 +832,13 @@ void SkillPicker::setChanges(const std::map<QString, double>& changes) {
         const auto c = changes.find(t->name());
         t->setChange(c != changes.end() ? c->second : std::numeric_limits<double>::quiet_NaN());
     }
-    std::stable_sort(tiles_.begin(), tiles_.end(), [](const SkillTile* a, const SkillTile* b) {
-        if (std::isnan(a->change()) || std::isnan(b->change())) return !std::isnan(a->change()) && std::isnan(b->change());
-        return a->change() > b->change();
-    });
+    std::stable_sort(tiles_.begin(), tiles_.end(),
+                     [](const SkillTile* a, const SkillTile* b) { return dpsrank::before(a->change(), b->change()); });
     layoutTiles();
 }
 
 void SkillPicker::waitRanksForTest() {
-    if (rankThread_.joinable()) rankThread_.join();
-    QCoreApplication::sendPostedEvents(this);
+    ranks_.wait();
 }
 
 double SkillPicker::changeForTest(const QString& name) const {

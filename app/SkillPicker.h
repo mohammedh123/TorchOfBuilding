@@ -5,13 +5,12 @@
 #include <QDialog>
 #include <QStringList>
 
-#include <atomic>
 #include <functional>
 #include <limits>
 #include <map>
-#include <memory>
-#include <thread>
 #include <vector>
+
+#include "DpsRank.h"
 
 class QGridLayout;
 class QHBoxLayout;
@@ -65,7 +64,7 @@ public:
     // DPS changes for the picker's tiles, worked out away from the window: a job made on the GUI thread (it copies
     // what it needs), run on another, stopping early when `cancel` is set. Each name's change as a fraction (its DPS
     // after showDps).
-    using RankJob = std::function<std::map<QString, double>(const std::atomic<bool>& cancel)>;
+    using RankJob = DpsRanker::Job;
     // The job for supports going in `slot` with `pending` already in place, all at base gem level `level`; a picked
     // one's change is what it adds.
     using Ranker = std::function<RankJob(int slot, const std::vector<Placement>& pending, const QStringList& names, int level)>;
@@ -121,7 +120,6 @@ private:
     std::vector<std::string> alongside(int slot) const;   // the other slots' supports, the picked ones in place
     void checkFits();   // which tiles fit the slot the next pick goes in; takes out picks that no longer do
     void rerank();
-    void stopRanking(bool waitAll = false);   // cancels the run; waitAll joins every run (for closing)
 
     const nlohmann::json& skillData_;
     std::vector<Option> options_;
@@ -148,12 +146,7 @@ private:
 
     // Live DPS changes.
     Ranker ranker_;
-    QString rankKey_;
-    std::map<QString, std::map<QString, double>> rankCache_;
-    std::thread rankThread_;
-    std::shared_ptr<std::atomic<bool>> rankCancel_;
-    std::shared_ptr<std::atomic<bool>> rankDone_;
-    std::vector<std::pair<std::thread, std::shared_ptr<std::atomic<bool>>>> rankCancelled_;   // with their done flags
+    DpsRanker ranks_;
 
     QStringList picked_;
     bool remove_ = false;

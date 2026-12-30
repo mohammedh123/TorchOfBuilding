@@ -1782,6 +1782,7 @@ void MainWindow::applyBuild(nlohmann::json build, bool step) {
     if (talentEditor_ && reloads(kTalentsIgnore)) talentEditor_->setBuild(&build_);
     if (slateEditor_ && reloads(kSlatesIgnore)) slateEditor_->setBuild(&build_, step);
     if (pactEditor_ && reloads(kPactsIgnore)) pactEditor_->setBuild(&build_);
+    else if (pactEditor_) pactEditor_->buildChanged();
     if (followerEditor_ && reloads(kFollowerIgnores)) followerEditor_->setBuild(&build_, step);
     if (skillsEditor_ && reloads(kSkillsIgnore)) skillsEditor_->setBuild(&build_, step);
     if (gearEditor_ && reloads(kGearIgnores)) gearEditor_->setBuild(&build_, step);
@@ -1881,6 +1882,7 @@ void MainWindow::buildEdited() {
     if (updating_) return;
     setDirty(true);
     if (upgrades_) upgrades_->buildChanged();
+    if (pactEditor_) pactEditor_->buildChanged();
     startRecalcTimer(lastInputClicked_ && lastInputClicked_());
     if (undoAction_) undoAction_->setEnabled(true);
 }

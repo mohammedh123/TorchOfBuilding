@@ -1220,9 +1220,15 @@ void checkPacts(MainWindow& w, const nlohmann::json& build, const Check& check, 
     // Every battle Pactspirit, three to a page, by a click in the inventory; then every place on some.
     auto* list = page.findChild<QListWidget*>("pactInventory");
     int put = 0;
-    for (int i = 0; list && i < list->count(); ++i) {
+    const auto tilesOf = [](const QListWidget* l) {   // as they are now: the inventories sort themselves by DPS meanwhile
+        std::vector<QListWidgetItem*> out;
+        for (int i = 0; l && i < l->count(); ++i) out.push_back(l->item(i));
+        return out;
+    };
+    const std::vector<QListWidgetItem*> pactTiles = tilesOf(list);
+    for (int i = 0; i < static_cast<int>(pactTiles.size()); ++i) {
         page.select({i % 3, Part::Portrait, 0});
-        emit list->itemClicked(list->item(i));
+        emit list->itemClicked(pactTiles[i]);
         look(page.boardTexts(), "board");
         if (i % 12 == 0) everyPlace("place");
         ++put;
@@ -1242,16 +1248,18 @@ void checkPacts(MainWindow& w, const nlohmann::json& build, const Check& check, 
         look(page.boardTexts(), "Undetermined Fate");
         if (v + 1 == variants->count()) save(page, "pacts_undetermined");
     }
-    for (const int node : {0, 6})
-        for (int i = 0; fateList; ++i) {
+    for (const int node : {0, 6}) {
+        page.select({0, Part::Node, node});
+        const std::vector<QListWidgetItem*> tiles = tilesOf(fateList);
+        for (int i = 0; i < static_cast<int>(tiles.size()); ++i) {
             page.select({0, Part::Node, node});
-            if (i >= fateList->count()) break;
-            emit fateList->itemClicked(fateList->item(i));
+            emit fateList->itemClicked(tiles[i]);
             look(textsIn(page, true), "Fate");
             look(page.boardTexts(), "Fate");
             ++filled;
             if (i == 3) save(page, node == 0 ? "pacts_micro" : "pacts_medium");
         }
+    }
     page.select({0, Part::Extra, 0});
     if (fateList && fateList->count() > 0) emit fateList->itemClicked(fateList->item(0));
     everyPlace("filled");
