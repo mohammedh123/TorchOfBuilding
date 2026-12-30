@@ -123,6 +123,24 @@ bool addOnDefeatStacks(BuildState& b, const std::string& text, const std::string
     return true;
 }
 
+// Cards that list one bonus on two lines, "+35% additional Projectile Damage" and "+35% additional Ailment Damage dealt by
+// Projectiles" (Precise Projectiles, Aim, Steamroll, Fearless and Raging Warcry): a skill's ailments take only the second (owner,
+// 2026-12-30), as with Area Damage (ModParser.cpp). For the mods one card added, from `first` on.
+void ailmentsTakeTheirOwnLine(BuildState& b, std::size_t first) {
+    std::vector<Mod>& mods = b.mods.mutableMods();
+    std::vector<double> ailment;
+    for (std::size_t i = first; i < mods.size(); ++i)
+        if (mods[i].stat == "AilmentDamage" && mods[i].type == ModType::Additional) ailment.push_back(mods[i].value);
+    if (ailment.empty()) return;
+    for (std::size_t i = first; i < mods.size(); ++i) {
+        Mod& m = mods[i];
+        if (m.stat != "Damage" || m.type != ModType::Additional || std::ranges::find(ailment, m.value) == ailment.end() ||
+            std::ranges::any_of(m.conditions, [](const auto& c) { return c.flag == "ailment damage"; }))
+            continue;
+        m.conditions.push_back({"ailment damage", true});
+    }
+}
+
 void addLines(BuildState& b, const nlohmann::json& lines, const std::string& source, const LineOptions& o) {
     if (!lines.is_array()) return;
     // Rat King's Megagon Dice: "Randomly triggers one of the following effects every 5 s for 5 s", then the effects,
@@ -230,10 +248,13 @@ nlohmann::json levelText(const nlohmann::json& card, int level) {
     nlohmann::json text = nlohmann::json::array();
     for (const auto& l : levels[idx]["text"]) text.push_back(l);
     // Corrosive Shot's "effect after splitting -50% additional damage" is only in its card's last block (2026-12-10); the other
-    // Parabolic skills have theirs in the level's text.
+    // Parabolic skills have theirs in the level's text. So is Hound's Fangs' "+8% additional Damage for every +1 Projectile
+    // Quantity of this skill" (2026-12-30).
     if (const auto description = card.find("description"); description != card.end() && description->is_array() && !description->empty())
         for (const auto& l : description->back())
-            if (l.is_string() && l.get_ref<const std::string&>().find("effect after splitting") != std::string::npos &&
+            if (l.is_string() &&
+                (l.get_ref<const std::string&>().find("effect after splitting") != std::string::npos ||
+                 l.get_ref<const std::string&>().find("for every +1 Projectile Quantity of this skill") != std::string::npos) &&
                 std::find(text.begin(), text.end(), l) == text.end())
                 text.push_back(l);
     // Electric Overload's buff on two lines ("The supported skill gains a buff on Critical Strike. The buff lasts 2 s." and

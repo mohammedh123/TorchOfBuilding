@@ -197,6 +197,10 @@ void CalcContext::varResolver() {
         // Split Shot: Collaboration's "for every +1 Projectile Quantity": every Projectile Quantity line, the skill's own too, as Blazing
         // Meteor: Detonation reads them (ASSUMED).
         if (name == "projectile quantity") return std::floor(std::max(0.0, db.sum(ModType::Base, {"ProjectileQuantity"}, ctx)) + 1e-9);
+        // Hound's Fangs' "for every +1 Projectile Quantity of this skill": the bonuses, not the 3 it fires (ASSUMED). The skills with
+        // blades of their own set theirs (projectileCount).
+        if (name == "own projectile quantity" && s.biteThreshold > 0.0)
+            return cfg.varOr(name, std::floor(std::max(0.0, db.sum(ModType::Base, {"ProjectileQuantity"}, ctx)) + 1e-9));
         if (name == "projectile speed") return db.sum(ModType::Increased, {"ProjectileSpeed"}, ctx);
         // "for every +1% Movement Speed" (Wild Lightning): the sheet's Movement Speed, the "+X% Movement Speed" lines added
         // up without the additional ones (owner, 2026-11-10). Config "movement speed" sets it.

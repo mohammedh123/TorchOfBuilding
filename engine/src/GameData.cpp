@@ -98,6 +98,28 @@ nlohmann::json newGodTalents(const nlohmann::json& slates) {
     return out;
 }
 
+// Charging Warcry has no level table on tlidb, and its details leave out the damage its summary gives: "Shadow Strike Skills
+// gain +4.95% additional damage and Ailment Damage for every enemy affected by this skill" at level 20. ASSUMED: Raging Warcry's
+// table, which has the same 4.95% at level 20, and the other Warcries' limit of 8 enemies.
+void chargingWarcryLevels(nlohmann::json& skills) {
+    const auto card = skills.find("Charging Warcry"), like = skills.find("Raging Warcry");
+    if (card == skills.end() || like == skills.end() || !like->contains("levels") || !(*like)["levels"].is_array()) return;
+    if (card->contains("levels") && !(*card)["levels"].empty()) return;   // tlidb has it now
+    nlohmann::json levels = nlohmann::json::array();
+    for (const auto& row : (*like)["levels"])
+        for (const auto& l : row["text"]) {
+            const std::string line = l.get<std::string>();
+            const std::size_t at = line.find("% additional damage dealt by Demolisher skills");
+            if (at == std::string::npos) continue;
+            levels.push_back({{"level", row["level"]},
+                              {"text",
+                               {"Casts the skill and lets out a Warcry:", "Taunts Nearby enemies.",
+                                line.substr(0, at) + "% additional Shadow Strike Skill Damage for each enemy affected, stacking up to 8 times",
+                                "+20% Tracking Area for Shadow Strike Skills while the skill lasts", "Lasts for 3s"}}});
+        }
+    (*card)["levels"] = std::move(levels);
+}
+
 } // namespace
 
 // ASCII letters and digits, as std::isalnum / std::tolower give them in the "C" locale, without their locale lookups
@@ -169,6 +191,7 @@ GameData GameData::load(const std::filesystem::path& dataDir) {
                 }
             }
         }
+    if (d.skills.is_object()) chargingWarcryLevels(d.skills);
     addSupportRules(d.skills, supportRules);
     if (d.skills.is_object()) markUntanglable(d.skills);
     markMinionSkills(d.skills, d.minions);
