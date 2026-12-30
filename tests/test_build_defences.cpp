@@ -2145,6 +2145,11 @@ TEST_CASE("Costs at a full pool, Bull's Rage's Life and Trouble Maker's explosio
     Defences sealed = cold;
     sealed.unsealedLife = 0.9 * sealed.maxLife;
     CHECK(sealed.lostAtFull(Loss::Pool::Life) == 0.0);
+    // Its Affliction comes with each cost: full again after 2 s of its other line.
+    const auto affliction = parseModLine(snow).mods;
+    REQUIRE(affliction.size() == 2);
+    CHECK(affliction[1].stat == "AfflictionPerSecond");
+    CHECK(affliction[1].value == Approx(25.0));
     // Regenerating back to Full Life costs it again: a hit that 85% survives meets 80% or more, never 95%.
     const Defences regen = defencesWith({snow, "Regenerates 5000 Life per second"});
     CHECK(timeOfDeath(regen, 0.97 * bare.maxLife, 3.0, 60.0).has_value());

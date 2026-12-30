@@ -479,6 +479,7 @@ std::string canonicalVar(std::string v) {
     // owner's dummy runs, 2026-11-08 (asdasd: x1.09 with Frostbite alone and with Frostbite + Freeze; Dirty Tricks
     // counts Freeze, x1.246 for two types).
     if (v == "type of ailment on enemy") return "ailment types without freeze";
+    if (contains(v, "ailment") && contains(v, "crowd control")) return "ailment or crowd control types";   // EnemyDebuffs.cpp
     if (contains(v, "ailment") && contains(v, "type")) return "ailment types";
     if (contains(v, "unfired frost bolt")) return "unfired bolts";
     if (contains(v, "tangle") && (contains(v, "activ"))) return "activated tangles";
@@ -523,6 +524,7 @@ std::string canonicalFlag(std::string f) {
     if (f == "blur" || f == "blur is active" || f == "having blur") return "blur";
     if (f == "having profane" || f == "profane" || f == "you have profane") return "profane";
     if (f == "having hasten") return "hasten";   // Windbolt
+    if (f == "within area of divine realm") return "inside divine realm";   // Thea
     if (contains(f, "attack aggression or spell aggression")) return "attack or spell aggression";   // Reckless Aggression (Buffs.cpp)
     if (contains(f, "spell aggression")) return "spell aggression";
     if (contains(f, "night feather")) return "night feather";
@@ -624,7 +626,11 @@ ParseResult parseModLine(std::string_view line, const std::string& source) {
     std::shared_mutex& mutex = parseCache().mutex;
     std::unordered_map<std::string, ParseResult>& cache = parseCache().results;
     ParseResult result;
-    const std::string key(line);
+    // A slate's "(Max Active Divinity: 1)" only says how many copies count (load/Slates.cpp): the line reads as it does
+    // without it (2026-12-30: rules for a whole line missed it, and the Minion conversions did nothing on a slate).
+    std::string key(line);
+    if (const auto cap = key.find("(Max Active Divinity"); cap != std::string::npos)
+        if (const auto end = key.find(')', cap); end != std::string::npos) key.erase(cap, end + 1 - cap);
     bool cached = false;
     {
         std::shared_lock lock(mutex);
@@ -634,7 +640,7 @@ ParseResult parseModLine(std::string_view line, const std::string& source) {
         }
     }
     if (!cached) {   // parsed outside the lock, so threads ranking builds do not wait on each other's lines
-        result = parseUncached(line, {});
+        result = parseUncached(key, {});
         // A minion line's mods need the Minion tag, which only the minions' skills carry (SkillDps).
         if (const std::optional<std::string> own = minionLine(normalizeText(key))) {
             // Illusory Chimera's "Converts ... and adds ... for Minions" is two lines in one.
@@ -734,6 +740,7 @@ ParseResult parseModLine(std::string_view line, const std::string& source) {
         std::lock_guard lock(mutex);
         cache.emplace(key, result);
     }
+    if (key.size() != line.size()) result.line = std::string(line);
     for (Mod& mod : result.mods) mod.source = source;
     return result;
 }

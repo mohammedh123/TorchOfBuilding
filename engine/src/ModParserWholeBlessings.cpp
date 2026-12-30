@@ -1075,6 +1075,14 @@ TOB_NOINLINE void addTheaShotgunAndRealmRules(std::vector<Rule>& r) {
                                             ModType::Flag, 1.0));
                          return true;
                      }});
+    // Thea's Artificial Moon: "+1% additional damage for every stack of Tenacity Blessing or Agility Blessing. Stacks up to 15%
+    // time(s)": both together, up to 15% (tlidb /cn/).
+    r.push_back(Rule{re(R"(^\+?([\d.]+)% additional damage for every stack of tenacity blessing or agility blessing\. stacks up to ([\d.]+)% times?(?:\(s\))?$)"), [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("Damage", ModType::Additional, std::stod(m[1].str()));
+                         mod.per = PerStat{.var = "tenacity and agility blessing", .per = 1.0, .limit = std::stod(m[2].str())};
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
     // "1.7% additional damage for every stack of any Blessing owned when outside the Divine Realm, up to an additional
     // +34%", and the same for Attack and Cast Speed.
     r.push_back(Rule{re(std::string("^") + kNum +

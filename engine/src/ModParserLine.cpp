@@ -1131,7 +1131,8 @@ TOB_NOINLINE bool readTrailingClauses(std::string& s, ParseResult& result, Claus
         limit = std::stod(m[2].str());
         s = m[1].str();
     }
-    static const Re kLimit = re(R"(^(.*?),? \(?up to \+?(\d+(?:\.\d+)?)%?\)?$)");
+    // "-2% additional damage for every 1 remaining Energy, up to -50%": a cap on a loss (effectiveValue takes the value's sign).
+    static const Re kLimit = re(R"(^(.*?),? \(?up to [+-]?(\d+(?:\.\d+)?)%?\)?$)");
     // "..., up to +50% additional damage": the cap restates the stat (Indifference).
     static const Re kLimitRestated = re(R"(^(.*?),? up to \+?(\d+(?:\.\d+)?)% additional damage$)");
     if (rxMatch(s, m, kLimit) || rxMatch(s, m, kLimitRestated)) {

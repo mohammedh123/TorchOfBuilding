@@ -1032,8 +1032,12 @@ TOB_NOINLINE void rewriteWordings(std::string& s, ParseResult& result) {
     // Starcatcher: "+6% additional Cast Speed per second when an Elite is Nearby, up to +18%". It reaches the cap
     // within seconds of an Elite (the dummy counts as one, owner), so the cap applies while one is nearby.
     static const Re kPerSecondNearElite =
-        re(R"(^[+-]?[\d.]+% (.+?) per second when an elite is nearby, up to (\+?[\d.]+%)$)");
+        re(R"(^[+-]?[\d.]+% (.+?)(?: per second)? when an elite is nearby, up to (\+?[\d.]+%)$)");
     s = rxReplace(s, kPerSecondNearElite, "$2 $1 while an elite is nearby");
+    // Luluri: "+3% Movement Speed per second when an Elite is nearby, up to +3 stack(s)": the stacks, the same way.
+    static const Re kStacksNearElite =
+        re(R"(^(\+?[\d.]+% .+?) per second when an elite is nearby, up to \+?(\d+) stacks?(?:\(s\))?$)");
+    s = rxReplace(s, kStacksNearElite, "$1 while an elite is nearby. stacks up to $2 times");
     // Thrive in Adversity: "when there is an Elite within 20 m" / "when there are no Elites within 20 m" (the dummy is
     // an Elite in reach).
     static const Re kEliteWithin = re(R"( when there is an elite within [\d.]+ ?m$)");

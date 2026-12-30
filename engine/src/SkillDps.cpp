@@ -279,6 +279,7 @@ SkillDpsResult calc::CalcContext::runSteps() {
     ailmentsOnEnemy();   // Ailments.cpp
     if (ailments.contains("Numbed")) numbed();   // Ailments.cpp
     ailmentTypeCounts();   // Ailments.cpp
+    ailmentOrControlTypes();   // EnemyDebuffs.cpp
     followerDebuffs();   // EnemyDebuffs.cpp
     synergyShift();   // EnemyDebuffs.cpp
     thrillBarrier();   // DefenceUses.cpp
