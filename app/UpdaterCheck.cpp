@@ -28,6 +28,7 @@ namespace {
 struct Files : QTcpServer {
     std::map<QString, QByteArray> files;
     QString stalled;
+    bool stalling = false;
     Files() {
         connect(this, &QTcpServer::newConnection, this, [this] {
             while (QTcpSocket* socket = nextPendingConnection()) {
@@ -39,7 +40,7 @@ struct Files : QTcpServer {
                     socket->write((it == files.end() ? "HTTP/1.1 404 Not Found" : "HTTP/1.1 200 OK") +
                                   QByteArray("\r\nConnection: close\r\nContent-Length: ") + QByteArray::number(body.size()) +
                                   "\r\n\r\n" + (path == stalled ? body.left(body.size() / 2) : body));
-                    if (path == stalled) return;
+                    if (path == stalled) return void(stalling = true);
                     socket->disconnectFromHost();
                 });
                 connect(socket, &QTcpSocket::disconnected, socket, &QObject::deleteLater);
@@ -165,14 +166,12 @@ void checkDownload(QWidget& w, const std::function<void(bool, const QString&)>& 
     // Cancel deletes the progress window the download belongs to.
     server.stalled = "/zip";
     auto* window = new QObject;
-    bool started = false;
     done = false;
-    updater::prepare(window, *found, install, [&](bool, const QString&, const QString&) { done = true; },
-                     [&](qint64, qint64) {
-                         if (!started) window->deleteLater();
-                         started = true;
-                     });
-    waitUntil([&] { return started && !folder.exists(); }, 10000);
+    updater::prepare(window, *found, install, [&](bool, const QString&, const QString&) { done = true; });
+    const QString partial = folder.filePath("package.zip");
+    const bool started = waitUntil([&] { return server.stalling && QFile::exists(partial); }, 10000);
+    delete window;
+    waitUntil([&] { return !folder.exists(); }, 10000);
     check(started && !done && !folder.exists(), "a cancelled download stops and leaves nothing behind");
     qunsetenv("TOB_UPDATE_URL");
 }
