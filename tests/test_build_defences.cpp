@@ -1661,6 +1661,49 @@ TEST_CASE("What a cast gives for some seconds counts for its share of the time")
     CHECK(with("Bull's Rage", {"Resurgence"}).lifeRegain > 0.0);
 }
 
+// Owner, 2026-12-30: "do defensive buffs from gear not work currently?" "Yes, add them".
+TEST_CASE("Gear-triggered Defensive Skills count in Defence, with Defensive Skill Level and Effect") {
+    const auto load = [](const std::vector<std::string>& lines, const std::vector<std::string>& skills = {}, bool moves = true) {
+        nlohmann::json build = {{"skills", {{"main", "Frost Spike"}, {"active", {{{"name", "Frost Spike"}}}}}},
+                                {"items", {{{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}}}}};
+        for (const std::string& s : skills) build["skills"]["active"].push_back({{"name", s}, {"level", 20}});
+        if (!moves) build["config"]["flags_off"] = {"moved recently"};
+        return loadBuild(gameData(), build);
+    };
+    const auto with = [&](const std::vector<std::string>& lines, const std::vector<std::string>& skills = {}, bool moves = true) {
+        return calculateMainSkillDps(load(lines, skills, moves)).defences;
+    };
+    const Defences none = with({});
+    // Lv. 20 Frost Shield: 29% less Physical damage taken for 5 s of its 6 s cooldown, which the 4 s interval does not beat.
+    const std::string both = "+80% chance to trigger Lv. 20 Frost Shield and Delayed Pain on hit. Cooldown: 4s";
+    CHECK(with({both}).physicalEhp.taken == Approx(none.physicalEhp.taken * (1.0 - 0.29 * 5.0 / 6.0)));
+    CHECK(with({both}).injuryBuffer == Approx(with({}, {"Delayed Pain"}).injuryBuffer));
+    CHECK(with({both}).injuryBuffer > none.injuryBuffer);
+    CHECK(with({"Triggers Lv. 20 Frost Shield every 10 s"}).physicalEhp.taken == Approx(none.physicalEhp.taken * (1.0 - 0.29 * 0.5)));
+    // The strongest copy alone; Skill Level lines do not raise a gear line's level.
+    const std::string low = "Triggers Lv. 12 Frost Shield every 4 s";
+    const double slotted = with({}, {"Frost Shield"}).physicalEhp.taken;
+    CHECK(with({low}, {"Frost Shield"}).physicalEhp.taken == Approx(slotted));
+    CHECK(with({low, "+10 Defensive Skill Level"}).physicalEhp.taken == Approx(with({low}).physicalEhp.taken));
+    CHECK(with({"+10 Defensive Skill Level"}, {"Frost Shield"}).physicalEhp.taken < slotted - 0.01);
+    CHECK(with({"+20% Defensive Skill Effect"}, {"Frost Shield"}).physicalEhp.taken == Approx(none.physicalEhp.taken * (1.0 - 0.29 * 1.2 * 5.0 / 6.0)));
+    CHECK(with({both, "+20% Defensive Skill Effect"}).physicalEhp.taken == Approx(none.physicalEhp.taken * (1.0 - 0.29 * 1.2 * 5.0 / 6.0)));
+    // While you move: on unless the Config says not.
+    const std::string skin = "Triggers Lv. 20 Stoneskin when moving. Interval: 1 s", wind = "Triggers Lv. 20 Brisk Wind upon starting to move. Interval: 1 s";
+    CHECK(with({skin}).stoneskin == Approx(1500));
+    CHECK(with({skin}).stoneskinEvery == Approx(6));
+    CHECK(with({skin}, {}, false).stoneskin == 0.0);
+    CHECK(with({skin, "+20% Defensive Skill Effect"}).stoneskin == Approx(1800));
+    CHECK(with({skin, "+20% Defensive Skill Effect"}).stoneskinAbsorption == Approx(0.7));
+    CHECK(with({wind}).evasion == Approx(with({}, {"Brisk Wind"}).evasion));
+    CHECK(with({wind}).evasion > none.evasion + 2000.0);
+    CHECK(with({wind}, {}, false).evasion == Approx(none.evasion));
+    // Its Defensive Skill Effect is active, as a slotted one's.
+    const std::string evade = "+10000 Evasion while a Defensive Skill Effect is active";
+    CHECK(with({both, evade}).evasion > with({both}).evasion + 1000.0);
+    for (const LineReport& l : load({both, low, skin, wind, evade, "Triggers Lv. 20 Reform every 4 s"}).lines) CHECK(l.ok);
+}
+
 TEST_CASE("Stoneskin absorbs 70% of each hit up to its amount, before a Barrier, renewed by each cast") {
     const auto with = [](bool skin, const std::vector<std::string>& lines = {}, int level = 20) {
         nlohmann::json build = {{"skills", {{"main", "Frost Spike"}, {"active", {{{"name", "Frost Spike"}}}}}},

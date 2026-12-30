@@ -168,11 +168,11 @@ void LoadContext::strongestCopies() {
     for (LineReport& l : b.lines) unmark(l.source);
 }
 
-// Of an Empower Skill's or Warcry's buff from several places, the strongest (before empowerUptime averages them).
+// Of an Empower Skill's, Warcry's or Defensive Skill's buff from several places, the strongest (before empowerUptime averages them).
 void LoadContext::strongestBuffs() {
     std::map<std::string, std::vector<std::size_t>> groups;
     for (std::size_t i = 0; i < empowerBuffs.size(); ++i)
-        if (!empowerBuffs[i].defensive) groups[std::string(baseSkillName(empowerBuffs[i].name))].push_back(i);
+        groups[std::string(baseSkillName(empowerBuffs[i].name))].push_back(i);
     std::vector<std::size_t> dropped;
     for (const auto& [name, group] : groups) {
         if (group.size() < 2) continue;
@@ -183,13 +183,11 @@ void LoadContext::strongestBuffs() {
             const EmpowerBuff& buff = empowerBuffs[i];
             const ModDB& db = buff.triggered ? noSupports : b.mods;
             const EvalContext ctx{0, 0, &b.config, "", nullptr};
-            const bool off = !buff.condition.empty() &&
-                             (!b.config.flag(buff.condition) ||
-                              std::ranges::any_of(arr(cfg, "flags_off"), [&](const nlohmann::json& f) { return f == buff.condition; }));
             BuildState lines;
             lines.config = b.config;
-            addLines(lines, buff.lines, "", {.effectStat = buff.warcry ? "WarcryEffect" : "EmpowerEffect", .effectScope = buff.name});
-            const double up = off ? 0.0 : buffTimes(buff, db).uptime;
+            if (buff.defensive) defensiveLines(lines, buff, 1.0);
+            else addLines(lines, buff.lines, "", {.effectStat = buff.warcry ? "WarcryEffect" : "EmpowerEffect", .effectScope = buff.name});
+            const double up = switchedOff(buff.condition) ? 0.0 : buffTimes(buff, db).uptime;
             Effects effects;
             for (const Mod& m : lines.mods.mods()) addEffect(effects, m, m.value * db.effectScale(m, ctx) * up);
             const double by = strongerBy(effects, best);
@@ -203,7 +201,7 @@ void LoadContext::strongestBuffs() {
             if (i == winner) continue;
             dropped.push_back(i);
             const EmpowerBuff& buff = empowerBuffs[i];
-            const std::string source = (buff.warcry ? "Warcry: " : "Empower: ") + buff.name;
+            const std::string source = (buff.warcry ? "Warcry: " : buff.defensive ? "Defensive: " : "Empower: ") + buff.name;
             if (buff.triggered) {
                 b.lines.push_back({source, buff.name, true, true, kCounted});
                 continue;

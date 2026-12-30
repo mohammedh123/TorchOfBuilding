@@ -112,6 +112,7 @@ struct LoadContext {
         RestorationTrigger restoresOn;
         double costsLife = 0.0;   // Bull's Rage: "Mana Cost 15%", "This skill costs Life instead of Mana"
         bool defensive = false;   // a Defensive skill's defensive effect and its supports' lines (readDefensive)
+        std::size_t ownLines = 0;   // a Defensive skill's: how many of `lines` are its card's, the rest its supports'
     };
 
     // StrongestCopy.cpp: one place a skill's effect comes from.
@@ -138,6 +139,8 @@ struct LoadContext {
     void strongestDews();
     void strongestCopies();
     void strongestBuffs();
+    bool switchedOff(const std::string& condition) const;   // Skills.cpp: a gear trigger's condition does not hold
+    static void defensiveLines(BuildState& to, const EmpowerBuff& buff, double share);
 
     struct FocusPassive {
         nlohmann::json slot;

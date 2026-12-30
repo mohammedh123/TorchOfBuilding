@@ -18,7 +18,7 @@ constexpr std::array<std::string_view, static_cast<std::size_t>(SkillTag::Count)
     "Curse", "Aura", "Empower", "Ultimate", "Support", "Combo", "Beam",
     "Focus", "Barrage", "Elixir", "Chain", "Parabolic", "Vertical", "Terra", "Restoration", "Slash-Strike", "Shadow Strike",
     "Synthetic Troop", "Spirit Magus", "Enhanced Skill",
-    "Tangle", "ClockworkCore", "Active", "Minion", "Main", "Passive",
+    "Tangle", "ClockworkCore", "Active", "Minion", "Main", "Passive", "Defensive",
 };
 
 bool iequals(std::string_view a, std::string_view b) {

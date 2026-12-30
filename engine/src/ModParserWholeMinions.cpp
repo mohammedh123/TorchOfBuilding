@@ -155,7 +155,7 @@ TOB_NOINLINE void addTriggerAndTroopRules(std::vector<Rule>& r) {
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
                          return triggered(m[2].str(), std::stod(m[1].str()), m[3].str(), out, "used mobility skill recently");
                      }});
-    r.push_back(Rule{re(R"(^triggers lv\. (?:\(?)?(\d+)(?:[-–]\d+\))? (.+?) when moving(?:\. cooldown: ?([\d.]+) ?s)?$)"),
+    r.push_back(Rule{re(R"(^triggers lv\. (?:\(?)?(\d+)(?:[-–]\d+\))? (.+?) (?:when moving|upon starting to move)(?:\. cooldown: ?([\d.]+) ?s)?$)"),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
                          return triggered(m[2].str(), std::stod(m[1].str()), m[3].str(), out, "moved recently");
                      }});

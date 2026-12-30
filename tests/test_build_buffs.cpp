@@ -522,9 +522,9 @@ TEST_CASE("Gear-triggered skills: a Warcry's or Empower skill's buff comes back 
     CHECK(fast.buffUptimes[0].uptime == Approx(3.0 / 8.0));
     // "Triggers ... every 12s": 3 s of every 12 s.
     CHECK(run({"Triggers Lv. 20 Fearless Warcry every 12s"}).buffUptimes.at(0).uptime == Approx(3.0 / 12.0));
-    // A Defensive skill: recognised, no effect.
+    // A Defensive skill: no damage (its defences: test_build_defences.cpp).
     const BuildState reform = run({"Triggers Lv. 20 Reform every 3 s"});
-    CHECK(std::ranges::any_of(reform.lines, [](const LineReport& l) { return l.source == "Triggered: Reform" && l.inert; }));
+    CHECK(std::ranges::any_of(reform.lines, [](const LineReport& l) { return l.source == "Defensive: Reform" && l.ok; }));
     CHECK(calculateMainSkillDps(reform).hitDps == Approx(plain));
 }
 

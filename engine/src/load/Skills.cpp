@@ -1048,9 +1048,9 @@ auto LoadContext::readEmpower(const nlohmann::json& card, int level, const std::
 // Lv. 20 Aim while standing still. Interval: 1 s"): the skill's own cooldown still holds the buff back, shortened by
 // Cooldown Recovery Speed and lengthened by Skill Effect Duration like a slotted one (owner, 2026-10-29), and only
 // while the trigger's condition holds. Other triggered skills are not modelled yet.
-// Other gear-triggered skills (owner, 2026-11-01): a Warcry's buff like a slotted Warcry's; Defensive skills (no damage;
-// their defensive effect counts only when slotted, readDefensive, owner 2026-12-07) and skills that only deal damage add nothing (their own damage is not counted). A trigger's cooldown or interval holds
-// the buff back no sooner than that.
+// Other gear-triggered skills (owner, 2026-11-01): a Warcry's buff like a slotted Warcry's, and a Defensive skill's defensive
+// effect like a slotted one's (owner, 2026-12-30); skills that only deal damage add nothing (their own damage is not counted). A
+// trigger's cooldown or interval holds the buff back no sooner than that. ASSUMED: a "+80% chance ... on hit" fires as soon as it can.
 // "when Minions deal damage" triggers (a curse from gear): the build has Minions while it has a Summon skill.
 // "The nearest Synthetic Troop Minion" lines need a Synthetic Troop skill (its card's "Synthetic Troop" tag).
 void LoadContext::gearCurses() {
@@ -1137,8 +1137,8 @@ void LoadContext::auraAllies() {
 }
 
 // Dual Kismet: Twin Cities: "Every 4s, alternate between gaining Lv. 12 Delayed Pain and Frost Shield for 5s" (owner, 2026-12-26:
-// it counts), so each is up 5 s of every 8. ASSUMED: with the skill in a slot too the slotted one counts alone, and your Skill
-// Effect Duration and Cooldown Recovery Speed change neither time.
+// it counts), so each is up 5 s of every 8. With the skill from another place too the strongest copy counts alone (strongestBuffs).
+// ASSUMED: your Skill Effect Duration and Cooldown Recovery Speed change neither time.
 void LoadContext::gainedDefensive() {
     for (const Mod& m : std::vector<Mod>(b.mods.mods())) {
         if (m.stat != "GainsDefensive") continue;
@@ -1146,20 +1146,20 @@ void LoadContext::gainedDefensive() {
         const nlohmann::json* card = data.skill(m.group.substr(0, first));
         if (!card) continue;
         const std::string name = card->value("name", "");
-        const bool slotted = std::ranges::any_of(arr(skills, "active"), [&](const nlohmann::json& s) {
-            return s.is_object() && s.value("enabled", true) && baseSkillName(s.value("name", "")) == name;
-        });
-        if (slotted) {
-            b.lines.push_back({m.source, name, true, true, "inactive: the slotted " + name + " counts"});
-            continue;
-        }
         EmpowerBuff buff = readDefensive(*card, static_cast<int>(m.value), name, cardTags(*card), nlohmann::json::array());
         buff.duration = std::stod(m.group.substr(first + 1));
         buff.cooldown = 0.0;
         buff.minInterval = std::stod(m.group.substr(last + 1));
         buff.fixedTimes = true;
+        buff.triggered = true;
         if (!buff.lines.empty()) empowerBuffs.push_back(std::move(buff));
     }
+}
+
+// The Config's switched-off flags are applied at the end of a load, so they are checked here too.
+bool LoadContext::switchedOff(const std::string& condition) const {
+    return !condition.empty() && (!b.config.flag(condition) ||
+                                  std::ranges::any_of(arr(cfg, "flags_off"), [&](const nlohmann::json& f) { return f == condition; }));
 }
 
 void LoadContext::triggeredSkills() {
@@ -1191,6 +1191,14 @@ void LoadContext::triggeredSkills() {
             if (!buff.lines.empty()) empowerBuffs.push_back(std::move(buff));
             continue;
         }
+        if (card && defensiveCard(*card)) {
+            EmpowerBuff buff = readDefensive(*card, level, name, tags, nlohmann::json::array());
+            buff.triggered = true;
+            buff.condition = condition;
+            buff.minInterval = interval;
+            if (!buff.lines.empty()) empowerBuffs.push_back(std::move(buff));
+            continue;
+        }
         if (card && !(tags & bit(SkillTag::Curse))) {
             b.lines.push_back({"Triggered: " + name, "Triggers " + name, true, true, ""});   // its own damage is not counted
             continue;
@@ -1200,9 +1208,7 @@ void LoadContext::triggeredSkills() {
             continue;
         }
         // Only while its condition holds (Onslaughter's Dirge: "while you are wielding a Two-Handed weapon").
-        // The Config's switched-off flags are applied at the end, so they are checked here too.
-        const bool switchedOff = std::ranges::any_of(arr(cfg, "flags_off"), [&](const nlohmann::json& f) { return f == condition; });
-        if (!condition.empty() && (!b.config.flag(condition) || switchedOff)) {
+        if (switchedOff(condition)) {
             b.lines.push_back({"Triggered curse: " + name, "Curses enemies with " + name, true, true, "inactive: needs " + condition});
             continue;
         }
@@ -1614,6 +1620,7 @@ LoadContext::EmpowerBuff LoadContext::readDefensive(const nlohmann::json& card, 
     }
     const nlohmann::json& stats = obj(card, "stats");
     if (stats.contains("Cooldown") && stats["Cooldown"].is_string()) buff.cooldown = std::atof(stats["Cooldown"].get<std::string>().c_str());
+    buff.ownLines = buff.lines.size();
     for (const auto& sup : supports) {
         const nlohmann::json* supCard = sup.is_object() ? data.skill(sup.value("name", "")) : nullptr;
         if (!supCard) continue;
@@ -2173,6 +2180,15 @@ LoadContext::BuffTimes LoadContext::buffTimes(const EmpowerBuff& buff, const Mod
     return {duration, cycle, uptime};
 }
 
+// A Defensive skill's lines at `share` of their value. ASSUMED: Defensive Skill Effect scales every number of its own lines (not
+// the share of each hit Stoneskin takes) and none of its supports'.
+void LoadContext::defensiveLines(BuildState& to, const EmpowerBuff& buff, double share) {
+    nlohmann::json own = nlohmann::json::array(), supports = nlohmann::json::array();
+    for (std::size_t i = 0; i < buff.lines.size(); ++i) (i < buff.ownLines ? own : supports).push_back(buff.lines[i]);
+    addLines(to, own, "Defensive: " + buff.name, {.multiplier = share, .effectStat = "DefensiveEffect", .effectScope = buff.name});
+    addLines(to, supports, "Defensive: " + buff.name, {.multiplier = share});
+}
+
 // Empower buffs are up for duration / (cooldown / recovery) of the time, with the character's own Cooldown
 // Recovery Speed and Skill Effect Duration (owner), as the Follower tab works out follower skills. Each line
 // counts at that share of its value (the time-averaged effect). Config var "<skill> uptime" overrides it.
@@ -2193,6 +2209,10 @@ void LoadContext::empowerUptime() {
             b.lines.push_back({"Empower: " + buff.name, buff.name, true, true, "inactive: unable to use Empower Skills"});
             continue;
         }
+        if (buff.defensive && switchedOff(buff.condition)) {
+            b.lines.push_back({"Defensive: " + buff.name, buff.name, true, true, "inactive: needs " + buff.condition});
+            continue;
+        }
         if (buff.effectPerStack > 0.0) {
             const double stacks = 5.0 + b.mods.sum(ModType::Base, {"MaxChanneledStacks"}, ctx);
             addLines(b, nlohmann::json::array({std::format("+{:g}% additional Empower Effect", buff.effectPerStack * stacks)}),
@@ -2204,7 +2224,7 @@ void LoadContext::empowerUptime() {
         // A Defensive skill's lines: averaged over its cycle, also in the Dummy (they change no damage, so timing them
         // would only slow it down); no cast time and no Empower Effect.
         if (buff.defensive) {
-            addLines(b, buff.lines, "Defensive: " + buff.name, {.multiplier = uptime});
+            defensiveLines(b, buff, uptime);
             for (Mod& m : b.mods.mutableMods())   // Obscure: its Blur Rating at each cast, as Rating a second
                 if (m.stat == "BlurRatingOnCast" && m.source == "Defensive: " + buff.name) {
                     m.stat = "BlurRatingPerSecond";

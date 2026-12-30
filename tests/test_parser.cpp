@@ -179,8 +179,13 @@ TEST_CASE("Card tags Focus, Barrage, Elixir and Terra scope lines to those skill
     CHECK(parseModLine("+1% additional Terra Skill Damage").mods.at(0).requiredTags == bit(SkillTag::Terra));
     // Focus Speed (tlidb manual: Focus Pts gained) is parsed; it times a Focus skill's own strike, not the main skill.
     CHECK(parseModLine("+40% Focus Speed").mods.at(0).stat == "FocusSpeed");
-    // A Defensive skill's level stays a line with no DPS effect.
-    CHECK(parseModLine("+15 Defensive Skill Level").inert);
+    // A Defensive skill's level (owner, 2026-12-30: it counts in Defence).
+    for (const char* line : {"+15 Defensive Skill Level", "-3 to Defensive Skill Level", "+3 Defensive Skill Level(Max Active Divinity: 1)"}) {
+        const ParseResult r = parseModLine(line);
+        REQUIRE(r.mods.size() == 1);
+        CHECK(r.mods[0].stat == "SkillLevel");
+        CHECK(r.mods[0].requiredTags == bit(SkillTag::Defensive));
+    }
     // Hero Trait Level is already in the trait levels the build has (the game shows them raised, owner).
     CHECK(parseModLine("+2 to Hero Trait Level").inert);
     // Kismet: Deeproot gives a Life Regeneration Aura.
@@ -241,9 +246,8 @@ TEST_CASE("Infiltration on damage in either word order; farming lines have no DP
         CHECK(taunt.mods.at(0).stat == "InflictTaunt");
         CHECK(taunt.mods.at(0).requiredTags == bit(SkillTag::Attack));
     }
-    // Defensive skills triggered by moving, kills and self damage do nothing on the dummy.
-    for (const char* line : {"Triggers Lv. 21 Brisk Wind upon starting to move. Interval: 1 s",
-                             "Triggers Lv. 20 Stoneskin when moving. Interval: 1 s", "1500 damaged absorbed damage.",
+    // Kills and self damage do nothing on the dummy. (Defensive skills triggered by moving count in Defence.)
+    for (const char* line : {"1500 damaged absorbed damage.",
                              "Gains a stack of buff for each Evasion while the skill lasts",
                              "75% chance to eliminate Non-Elite enemies within 10m when defeating Elite enemies",
                              "When defeating a Frostbitten enemy, - 25% current cooldown of potion and Mobility skills",
@@ -830,7 +834,6 @@ TEST_CASE("Skill-card and legendary wordings of Frostbite, Numbed and Paralysis"
 
 TEST_CASE("Defence and utility lines have no DPS effect, unless they mention damage") {
     for (const char* line : {"Taunts Nearby enemies.",
-                             "+15 Defensive Skill Level",
                              "Fortify affects Followers as well",
                              "Reverse Knocks Back enemies every 0.3s",
                              "+10% Bond gaining speed",
@@ -1540,7 +1543,16 @@ TEST_CASE("Speeds and Double Damage for a kind of skill, Frail Effect, Defensive
     REQUIRE(frail.ok);
     CHECK(frail.mods.at(0).stat == "FrailEffect");
     CHECK(frail.mods[0].type == ModType::Increased);
-    CHECK(parseModLine("+20% Defensive Skill Effect").inert);
+    const ParseResult defensive = parseModLine("+20% Defensive Skill Effect");
+    REQUIRE(defensive.mods.size() == 1);
+    CHECK(defensive.mods[0].stat == "DefensiveEffect");
+    CHECK(defensive.mods[0].type == ModType::Increased);
+    // A slate's line names both: it takes the Empower Skills' effect too.
+    const ParseResult both = parseModLine("-99% additional Empower Skill and Defensive Skill Effect");
+    REQUIRE(both.mods.size() == 2);
+    CHECK(both.mods[0].stat == "EmpowerEffect");
+    CHECK(both.mods[1].stat == "DefensiveEffect");
+    CHECK(both.mods[1].type == ModType::Additional);
 }
 
 TEST_CASE("Attack Focus's crit line and additional Aura Effect") {

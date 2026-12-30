@@ -57,6 +57,8 @@ enum class SkillTag : std::uint8_t {
     Minion,         // minion-only mods; player skills never have it, so those mods stay inert
     Main,           // the build's main skill ("+4 Main Skill Level")
     Passive,        // a passive skill slot's skill ("+2 Passive Skill Level")
+    // Card tags added later go here: the pinned parse results hold the tags by number.
+    Defensive,
     Count
 };
 

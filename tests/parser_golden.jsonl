@@ -529,7 +529,7 @@
 {"in":"+144 Life Regeneration per second","mods":[{"stat":"LifeRegenFlat","type":"Base","value":144.0}],"ok":true}
 {"in":"+144% Critical Strike Rating","mods":[{"stat":"CritRating","type":"Increased","value":144.0}],"ok":true}
 {"in":"+146 gear Energy Shield","mods":[{"stat":"GearEnergyShield","type":"Base","value":146.0}],"ok":true}
-{"in":"+15 Defensive Skill Level","inert":true,"ok":true}
+{"in":"+15 Defensive Skill Level","mods":[{"requiredTags":281474976710656,"stat":"SkillLevel","type":"Base","value":15.0}],"ok":true}
 {"in":"+15 Intelligence","mods":[{"stat":"Intelligence","type":"Base","value":15.0}],"ok":true}
 {"in":"+15 Strength","mods":[{"stat":"Strength","type":"Base","value":15.0}],"ok":true}
 {"in":"+15 gear Energy Shield","mods":[{"stat":"GearEnergyShield","type":"Base","value":15.0}],"ok":true}
@@ -806,7 +806,7 @@
 {"in":"+20% Critical Strike Damage Mitigation","mods":[{"stat":"CritDamageMitigation","type":"Base","value":20.0}],"ok":true}
 {"in":"+20% Critical Strike Rating","mods":[{"stat":"CritRating","type":"Increased","value":20.0}],"ok":true}
 {"in":"+20% Damage","mods":[{"stat":"Damage","type":"Increased","value":20.0}],"ok":true}
-{"in":"+20% Defensive Skill Effect","inert":true,"ok":true}
+{"in":"+20% Defensive Skill Effect","mods":[{"stat":"DefensiveEffect","type":"Increased","value":20.0}],"ok":true}
 {"in":"+20% Effect for the supported skill when there is an Elite within 20 m","mods":[{"conditions":[{"atLeast":0.0,"flag":"not fighting an elite","negate":true,"var":""},{"atLeast":0.0,"flag":"not nearby the enemy","negate":true,"var":""}],"stat":"EmpowerEffect","type":"Increased","value":20.0}],"ok":true,"supportScoped":true}
 {"in":"+20% Elemental Penetration","mods":[{"damageTypes":14,"stat":"Penetration","type":"Base","value":20.0}],"ok":true}
 {"in":"+20% Elemental Resistance Penetration","mods":[{"damageTypes":14,"stat":"Penetration","type":"Base","value":20.0}],"ok":true}
@@ -3869,12 +3869,12 @@
 {"in":"Triggers Lv. 20 Fearless Warcry when hitting an enemy. Interval: 8s","mods":[{"group":"fearless warcry","stat":"TriggeredSkill","type":"Base","value":20.0},{"group":"fearless warcry","stat":"TriggeredSkillInterval","type":"Base","value":8.0}],"ok":true}
 {"in":"Triggers Lv. 20 Fire Burst when using a Mobility Skill. Interval: 1 s","mods":[{"conditions":[{"atLeast":0.0,"flag":"used mobility skill recently","negate":false,"var":""}],"group":"fire burst","stat":"TriggeredSkill","type":"Base","value":20.0},{"group":"fire burst","stat":"TriggeredSkillInterval","type":"Base","value":1.0}],"ok":true}
 {"in":"Triggers Lv. 20 Reform every 3 s","mods":[{"group":"reform","stat":"TriggeredSkill","type":"Base","value":20.0},{"group":"reform","stat":"TriggeredSkillInterval","type":"Base","value":3.0}],"ok":true}
-{"in":"Triggers Lv. 20 Stoneskin when moving. Interval: 1 s","inert":true,"ok":true}
+{"in":"Triggers Lv. 20 Stoneskin when moving. Interval: 1 s","mods":[{"conditions":[{"atLeast":0.0,"flag":"moved recently","negate":false,"var":""}],"group":"stoneskin","stat":"TriggeredSkill","type":"Base","value":20.0},{"group":"stoneskin","stat":"TriggeredSkillInterval","type":"Base","value":1.0}],"ok":true}
 {"in":"Triggers Lv. 20 Test Aim while standing still. Interval: 1 s","mods":[{"conditions":[{"atLeast":0.0,"flag":"stands still to trigger gear skills","negate":false,"var":""}],"group":"test aim","stat":"TriggeredSkill","type":"Base","value":20.0}],"ok":true}
 {"in":"Triggers Lv. 20 Timid Curse upon dealing damage to enemies. Cooldown: 0.2 s","mods":[{"group":"timid","stat":"TriggeredSkill","type":"Base","value":20.0},{"group":"timid","stat":"TriggeredSkillInterval","type":"Base","value":0.2}],"ok":true}
 {"in":"Triggers Lv. 20 Timid Curse when Minions deal damage to enemies. Cooldown: 0.2 s","mods":[{"conditions":[{"atLeast":0.0,"flag":"has minions","negate":false,"var":""}],"group":"timid","stat":"TriggeredSkill","type":"Base","value":20.0}],"ok":true}
 {"in":"Triggers Lv. 20 Timid when moving. Cooldown: 5 s","mods":[{"conditions":[{"atLeast":0.0,"flag":"moved recently","negate":false,"var":""}],"group":"timid","stat":"TriggeredSkill","type":"Base","value":20.0},{"group":"timid","stat":"TriggeredSkillInterval","type":"Base","value":5.0}],"ok":true}
-{"in":"Triggers Lv. 21 Brisk Wind upon starting to move. Interval: 1 s","inert":true,"ok":true}
+{"in":"Triggers Lv. 21 Brisk Wind upon starting to move. Interval: 1 s","mods":[{"conditions":[{"atLeast":0.0,"flag":"moved recently","negate":false,"var":""}],"group":"brisk wind","stat":"TriggeredSkill","type":"Base","value":21.0},{"group":"brisk wind","stat":"TriggeredSkillInterval","type":"Base","value":1.0}],"ok":true}
 {"in":"Triggers Lv. 30 Black Hole when moving. Interval: 1.5 s","mods":[{"conditions":[{"atLeast":0.0,"flag":"moved recently","negate":false,"var":""}],"group":"black hole","stat":"TriggeredSkill","type":"Base","value":30.0},{"group":"black hole","stat":"TriggeredSkillInterval","type":"Base","value":1.5}],"ok":true}
 {"in":"Triggers Lv. 30 Groundshaker when inflicting Paralysis. Interval: 1.5s.","mods":[{"group":"groundshaker","stat":"TriggeredSkill","type":"Base","value":30.0},{"group":"groundshaker","stat":"TriggeredSkillInterval","type":"Base","value":1.5}],"ok":true}
 {"in":"Triggers Lv. 30 Ice Shot if you have inflicted Frostbite recently. Interval: 0.3s.","mods":[{"group":"ice shot","stat":"TriggeredSkill","type":"Base","value":30.0},{"group":"ice shot","stat":"TriggeredSkillInterval","type":"Base","value":0.3}],"ok":true}
