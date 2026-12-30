@@ -766,6 +766,13 @@ TOB_NOINLINE std::optional<ParseResult> rawLegendaryLines(const std::string& who
         result.ok = true;
         return result;
     }
+    // Ghost Slaughter: lost only on dropping to Low Life ("when entering Low Life", tlidb /cn/ and /ru/), and a Fervor
+    // source gives it back: a build that stays there keeps it (owner, 2026-12-30; before, it lost it).
+    if (whole == "loses fervor at low life") {
+        result.ok = true;
+        result.inert = true;
+        return result;
+    }
     // Frozen Will: like the other gear triggers, Shattering's own damage is not counted (owner, 2026-11-03).
     static const Re kShattering = re(R"(^hitting a frostbitten enemy triggers shattering\. interval: ?[\d.]+ ?s$)");
     if (rxMatch(whole, nm, kShattering)) {

@@ -3392,7 +3392,7 @@
 {"in":"Link:","inert":true,"ok":true}
 {"in":"Loses 1 point(s) of Order on defeat","inert":true,"ok":true}
 {"in":"Loses 2 stack(s) of Agility Blessing and gains Banquet when Agility Blessing reaches max stacks","mods":[{"stat":"BanquetLoss","type":"Base","value":2.0}],"ok":true}
-{"in":"Loses Fervor at Low Life","mods":[{"conditions":[{"atLeast":0.0,"flag":"low life","negate":false,"var":""}],"stat":"LosesFervor","type":"Flag","value":1.0}],"ok":true}
+{"in":"Loses Fervor at Low Life","inert":true,"ok":true}
 {"in":"Loses Fervor when there are no enemies in Proximity","inert":true,"ok":true}
 {"in":"Lucky Critical Strike","mods":[{"stat":"LuckyCrit","type":"Flag","value":1.0}],"ok":true}
 {"in":"Lucky Damage","mods":[{"stat":"LuckyDamage","type":"Flag","value":1.0}],"ok":true}

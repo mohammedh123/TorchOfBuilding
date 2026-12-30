@@ -242,6 +242,7 @@ TEST_CASE("Pantheon's Elegy: a Dirge stands for its lines, and a Corroded one ad
     REQUIRE(ranger.mods.size() == 4);
     for (const Mod& mod : ranger.mods) CHECK((mod.conditions.size() == 1 && mod.conditions[0].flag == "fervor"));
     CHECK(parseModLine("Loses Fervor when there are no enemies in Proximity").inert);
+    CHECK(parseModLine("Loses Fervor at Low Life").inert);
     // Prophet's Dirge.
     const ParseResult frost = parseModLine("Upon inflicting damage, inflicts Frostbite");
     REQUIRE(frost.ok);

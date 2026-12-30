@@ -690,10 +690,8 @@ std::vector<ConfigPage::Option> ConfigPage::options(const BuildState& state, con
 std::vector<ConfigPage::Option> ConfigPage::shownOptions(std::vector<Option> all) const {
     std::erase_if(all, [](const Option& o) { return o.name == kPositionVar || o.name == kDistantFlag; });
     if (showAll_) return all;
-    const bool lost = fervorLost();
-    std::erase_if(all, [this, lost](const Option& o) {
+    std::erase_if(all, [this](const Option& o) {
         if (o.entry.advanced) return true;
-        if (lost && (o.name == "fervor" || o.name == "low life")) return false;   // the note and the switch it names
         if (o.overridden || o.entry.max || enemySetting(o.name)) return false;
         const auto tested = matters_.find(o.name);
         return tested != matters_.end() && !tested->second;
@@ -701,21 +699,10 @@ std::vector<ConfigPage::Option> ConfigPage::shownOptions(std::vector<Option> all
     return all;
 }
 
-bool ConfigPage::fervorLost() const {
-    if (!state_) return false;
-    const tob::EvalContext character{0, 0, &state_->config, "", nullptr};
-    return state_->mods.flag("LosesFervor", character) &&
-           std::ranges::none_of(state_->mods.mods(), [&](const Mod& m) {
-               return m.stat == "FixedFervorRating" && state_->mods.applies(m, character);
-           });
-}
-
 void ConfigPage::showNotes() {
-    const bool lost = fervorLost();
     for (ConfigRow* row : rows_)
         if (row->entry().max) row->setNote(tr("Up to %1").arg(number(*row->entry().max)));
         else if (!reads_.contains(row->name()) && !enemySetting(row->name())) row->setNote(tr("Not used by this build"));
-        else if (row->name() == "fervor") row->setNote(lost ? tr("Lost: this build \"%1\"").arg(lang::line("Loses Fervor at Low Life")) : QString());
 }
 
 void ConfigPage::showPosition() {

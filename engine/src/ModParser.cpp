@@ -234,7 +234,6 @@ const std::unordered_map<std::string, std::string>& flagLines() {
         {"deems the enemy at low life", "DeemEnemyLowLife"},
         {"has dormant entanglement", "DormantEntanglement"},
         {"tangle attaches to minions instead of enemies", "TangleOnMinions"},
-        {"loses fervor", "LosesFervor"},
         {"non-full life state will be considered as low life", "NonFullLifeIsLow"},
         // On Critical Strike: up while the skill can crit (as Mark on crit).
         {"inflicts lightning infiltration on critical strike", "InflictLightningInfiltrationOnCrit"},
