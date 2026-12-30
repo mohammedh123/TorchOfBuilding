@@ -270,6 +270,18 @@ void LoadContext::supportSlotEnergy() {
         for (int i = 0; i <= last; ++i) spent += cost[i];
         return spent;
     };
+    // Lich's Dirge's "for each non-Exclusive Support Skill equipped": every support but the Magnificent and Noble ones (tlidb's
+    // "Exclusive Support Skill Tag"), on every skill. ASSUMED: Activation Mediums count, they are Support Skills too.
+    double nonExclusive = 0.0;
+    for (const char* kind : {"active", "passive"})
+        for (const auto& s : arr(skills, kind)) {
+            if (!s.is_object() || s.value("name", "").empty()) continue;
+            for (const auto& sup : arr(s, "supports")) {
+                const std::string name = sup.is_object() ? sup.value("name", "") : "";
+                if (!name.empty() && !name.ends_with("(Magnificent)") && !name.ends_with("(Noble)")) ++nonExclusive;
+            }
+        }
+    b.config.vars.try_emplace("non-exclusive support skill equipped", nonExclusive);
     double spent = 0.0;
     for (const auto& s : arr(skills, "active")) spent += slotEnergy(s, kActiveSupportSlotEnergy);
     for (const auto& s : arr(skills, "passive")) spent += slotEnergy(s, kPassiveSupportSlotEnergy);

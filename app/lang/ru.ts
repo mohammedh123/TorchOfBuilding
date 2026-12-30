@@ -2766,6 +2766,14 @@
         <source>Not used by this build</source>
         <translation type="unfinished">Не используется в этой сборке</translation>
     </message>
+    <message>
+        <source>Combo Finishers cast recently</source>
+        <translation type="unfinished">Финалов комбо применено недавно</translation>
+    </message>
+    <message>
+        <source>Spirit Magi you have</source>
+        <translation type="unfinished">Ваших магов духов</translation>
+    </message>
 </context>
 <context>
     <name>CraftDialog</name>

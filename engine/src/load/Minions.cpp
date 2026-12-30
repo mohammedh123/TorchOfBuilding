@@ -818,6 +818,7 @@ void LoadContext::magiOnTheMap() {
             used += n;
             b.magi.inMap.emplace_back(name, n);
         }
+    if (!b.magi.inMap.empty()) b.config.vars.try_emplace("spirit magi", used);
 }
 
 // "Origin of Thunder gains an additional effect: ... for you and your Minions" names both already: not a basic Origin effect.

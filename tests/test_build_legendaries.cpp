@@ -870,6 +870,12 @@ TEST_CASE("Legendary rulings of 2026-11-05: Arena and Laceration") {
     const SkillDpsResult three = run({"+2000 Critical Strike Rating", "+100% Critical Strike Damage", "+20% Attack and Cast Speed",
                                       "+60 Attack Critical Strike Rating", "+72% Critical Strike Damage", "+21% additional damage"}, true);
     CHECK(run({arena, renown, armor}, true, {{"renown stacks", 3}}).hitDps == Approx(three.hitDps));
+    // The corroded line's Armor Penetration at 4 stacks, not under.
+    const char* corroded = "+50% Armor DMG Mitigation Penetration when you have at least 4 stack(s) of Renown";
+    const char* penetration = "+50% Armor DMG Mitigation Penetration";
+    CHECK(run({arena, renown, corroded}, true).hitDps == Approx(run({arena, renown, penetration}, true).hitDps));
+    CHECK(run({arena, renown, corroded}, true).hitDps > run({arena, renown}, true).hitDps * 1.2);
+    CHECK(run({arena, renown, corroded}, true, {{"renown stacks", 3}}).hitDps == Approx(run({arena, renown}, true, {{"renown stacks", 3}}).hitDps));
     // Aura Statuses: Aura Effect raises them.
     CHECK(run({arena, "+50% Aura Effect"}, true).castsPerSecond == Approx(run({"+30% Attack and Cast Speed"}, true).castsPerSecond));
     CHECK(parseModLine("Enemies with Notoriety have Giantism").inert);

@@ -820,6 +820,7 @@ SkillDpsResult CalcContext::comboAttack() {
     double finishers = 0.0;
     for (std::size_t i = 0; i < stageCount; ++i)
         if (!stages[i].name.starts_with("combo starter")) finishers += stageAttacks[i];
+    r.comboFinishersPerSecond = chainTime > 0 ? finishers / chainTime * r.tangles : 0.0;
     finisherRegain(chainAttacks > 0 ? finishers / chainAttacks : 0.0);   // DefenceUses.cpp
     r.averageHit = chainAttacks > 0 ? chainDamage / chainAttacks / (r.hitsPerCast * r.tangles) : 0.0;
     r.hitDps = r.dps;

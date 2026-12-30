@@ -151,6 +151,7 @@ inline constexpr auto burstsFor = [](double recharge, double casts) {
 
 // Counts.cpp: the next pass's "recently" counts from this one's rates.
 void primeCounts(BuildState& again, const SkillDpsResult& prev);
+inline constexpr const char* kCombosRecently = "combo finisher cast recently";   // Tiger's Chain
 bool readsPrimedCount(const Mod& m);   // a line that reads one of them
 
 } // namespace tob::calc

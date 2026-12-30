@@ -2486,6 +2486,7 @@ TOB_NOINLINE static SkillDpsResult spellCombo(const BuildState& build) {
     auto share = [&](std::size_t i) { return (i == finisherAt ? charges : 1) * times[i] / bursts.cycle; };
     for (std::size_t i = 0; i < results.size(); ++i) parts.push_back({share(i), factors[i], &results[i]});
     SkillDpsResult out = mixResults(parts);
+    out.comboFinishersPerSecond = bursts.finishers / bursts.cycle * results[finisherAt].tangles;
     out.spellBurstsPerSecond = 0.0;
     out.castsPerBurst = 0.0;
     out.spellBurstScale = 1.0;
@@ -2539,7 +2540,15 @@ static SkillDpsResult mainSkillDpsOnce(const BuildState& build) {
 }
 
 static SkillDpsResult mainSkillDpsRolled(const BuildState& build) {
-    if (isSpellCombo(build) && !build.config.flag("combo starter") && !build.config.flag("combo finisher")) return spellCombo(build);
+    if (isSpellCombo(build) && !build.config.flag("combo starter") && !build.config.flag("combo finisher")) {
+        SkillDpsResult r = spellCombo(build);
+        // Tiger's Chain: "for each Combo Finisher cast recently", known only once the whole combo is timed.
+        const std::string recent = calc::kCombosRecently;
+        if (build.config.var(recent) || std::ranges::none_of(build.mods.mods(), [&](const Mod& m) { return m.per && m.per->var == recent; })) return r;
+        BuildState at = build;
+        at.config.vars[recent] = r.comboFinishersPerSecond * constants::kRecentlySeconds;
+        return spellCombo(at);
+    }
     SkillDpsResult r = mainSkillDpsAt(build);
     if (r.numbedCycle.steps.empty()) return r;
     const std::vector<std::pair<double, double>> shares = calc::numbedShares(r.numbedCycle);

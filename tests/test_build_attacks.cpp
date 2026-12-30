@@ -699,6 +699,22 @@ TEST_CASE("Combo: Mercury Baptism records a Combo skill's Elemental hits too (ow
     CHECK(r.baptismDps < 0.2 * r.hitDps);   // the weapon's Physical part is not recorded
 }
 
+TEST_CASE("Tiger's Chain: Knockback Distance for each Combo Finisher cast in the last 4 s, up to 5") {
+    const char* damage = "120% of the increase/decrease on Knockback distance is also applied to damage bonuses, up to +100% damage";
+    const char* chain = "+8% Knockback Distance for each Combo Finisher cast recently. Stacks up to 5 time(s)";
+    for (const char* skill : {"Test Combo", "Test Strike"}) {
+        INFO(skill);
+        const SkillDpsResult plain = skillWith(skill, {damage}), with = skillWith(skill, {damage, chain});
+        const double finishers = std::min(5.0, std::floor(plain.comboFinishersPerSecond * 4.0 + 1e-9));
+        CHECK((finishers >= 1.0) == (std::string(skill) == "Test Combo"));
+        const std::string same = std::format("+{:g}% Knockback Distance", 8.0 * finishers);
+        CHECK(with.dps == Approx(finishers > 0.0 ? skillWith(skill, {damage, same.c_str()}).dps : plain.dps));
+    }
+    // One Finisher every three attacks.
+    const SkillDpsResult combo = skillWith("Test Combo", {});
+    CHECK(combo.comboFinishersPerSecond == Approx(combo.castsPerSecond / 3.0));
+}
+
 TEST_CASE("Combo: a Combo skill has a Sheet as other attacks do") {
     const SkillDpsResult r = skillWith("Test Combo", {});
     REQUIRE_FALSE(r.sheet.empty());

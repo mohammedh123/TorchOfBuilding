@@ -94,7 +94,7 @@ void CalcContext::summonerCounts() {
 bool readsPrimedCount(const Mod& m) {
     static constexpr std::string_view kCounts[] = {"main spell skill casts recently", "main attack skill casts recently", "minion critical strikes recently",
                                                    "numbed inflicted recently", "non-critical strikes recently", "wilt inflicted recently",
-                                                   "ignite inflicted recently", "spell bursts triggered recently"};
+                                                   "ignite inflicted recently", "spell bursts triggered recently", kCombosRecently};
     auto primed = [](const std::string& var) { return std::ranges::find(kCounts, var) != std::end(kCounts); };
     return (m.per && primed(m.per->var)) ||
            std::ranges::any_of(m.conditions, [&](const Condition& c) { return primed(c.var) || c.flag == "inflicted numbed recently" || c.flag == "caused reaping recently"; });
@@ -108,6 +108,7 @@ void primeCounts(BuildState& again, const SkillDpsResult& prev) {
         again.config.vars.try_emplace((tags & bit(SkillTag::Attack)) ? "main attack skill casts recently" : "main spell skill casts recently",
                                       casts * constants::kRecentlySeconds);
     again.config.vars.try_emplace("spell bursts triggered recently", prev.spellBurstsPerSecond * constants::kRecentlySeconds);
+    again.config.vars.try_emplace(kCombosRecently, prev.comboFinishersPerSecond * constants::kRecentlySeconds);
     const double hits = prev.castsPerSecond * prev.hitsPerCast * constants::kRecentlySeconds;
     again.config.vars.try_emplace("non-critical strikes recently", hits * (1.0 - std::clamp(prev.critChance, 0.0, 1.0)));
     again.config.vars.try_emplace("wilt inflicted recently", hits * prev.wiltPerHit);

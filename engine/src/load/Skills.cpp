@@ -183,6 +183,10 @@ void loadMainSkillCard(BuildState& b, const nlohmann::json& card, ReadLines& rea
         static const Re kWord(R"([A-Za-z]+)");
         for (auto it = std::sregex_iterator(ms.begin(), ms.end(), kWord.regex()); it != std::sregex_iterator(); ++it)
             s.mainStats.push_back(it->str());
+        // Main Stats are tags of the skill in game: Onslaughter's "when the Main Skill has the Strength tag, but lacks ..." (tlidb
+        // lists them apart; tli-dps-calc's skill tags 6000001, 6000002 and 6000003 are on exactly the skills with each of the three).
+        for (const std::string& stat : s.mainStats)
+            if (const auto tag = skillTagFromString(stat)) s.tags |= bit(*tag);
     }
 
     // Facts read from the skill's own row up to level 20; damaging skills repeat the level-20 row above 20 and

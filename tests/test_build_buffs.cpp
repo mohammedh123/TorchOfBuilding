@@ -2248,6 +2248,19 @@ TEST_CASE("Prophecy of Revelation's Blessing talents: max stacks, thresholds, sp
     CHECK(run("Test Strike", {onslaught}, {}, {}, strength).hitDps == Approx(run("Test Strike", {}, {}, {}, strength).hitDps * 1.4));
     strength.skills["Test Strike"]["tags"].push_back("Dexterity");
     CHECK(run("Test Strike", {onslaught}, {}, {}, strength).hitDps == Approx(run("Test Strike", {}, {}, {}, strength).hitDps));
+    // A real card has its Main Stat for the tag: Groundshaker's is Strength alone, Frost Terra's is not.
+    auto tagged = [&](const char* skill) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = skill;
+        build["skills"]["active"][0]["name"] = skill;
+        const auto dps = [&](nlohmann::json at, bool with) {
+            if (with) at["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", {onslaught}}});
+            return calculateMainSkillDps(loadBuild(gameData(), at)).dps;
+        };
+        return dps(build, true) / dps(build, false);
+    };
+    CHECK(tagged("Groundshaker") == Approx(1.4));
+    CHECK(tagged("Chain Lightning") == Approx(1.0));
     // Warlord: Tenacity on an Ignited enemy only; held at max then.
     const char* ignited = "Gains 1 stack of Tenacity Blessing when dealing damage to Ignited enemies. Interval: 0.1s";
     const char* tenacityDamage = "+10% additional damage while Tenacity Blessing is active";

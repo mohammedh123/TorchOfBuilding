@@ -5159,3 +5159,30 @@ TEST_CASE("Shield Block to speed, Life consumed, Ignite and Reaping recently, Af
     with.push_back(magma);
     CHECK(full > trauma(with) * 1.2);
 }
+
+// Lines that counted nothing until 2026-12-30.
+TEST_CASE("Lich's Dirge counts the non-Exclusive supports; Thunderclap's and Waiting Attack's Agility counts as consumed recently") {
+    auto run = [](const char* main, std::initializer_list<const char*> lines, std::initializer_list<const char*> supports = {}, bool aura = false) {
+        nlohmann::json slots = nlohmann::json::array(), ring = nlohmann::json::array();
+        for (const char* s : supports) slots.push_back({{"name", s}, {"level", 20}});
+        for (const char* l : lines) ring.push_back(l);
+        nlohmann::json build = {{"items", {{{"slot", "Main Hand"}, {"name", "Test Blade"}, {"lines", {"178 - 178 Physical Damage", "1.5 Attack Speed"}}},
+                                           {{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", ring}}}},
+                                {"skills", {{"main", main}, {"active", {{{"name", main}, {"level", 20}, {"supports", slots}}}}}}};
+        if (aura) build["skills"]["passive"] = {{{"name", "Cruelty"}, {"level", 20}}};
+        return calculateMainSkillDps(loadBuild(gameData(), build)).dps;
+    };
+    const char* dirge = "+2% Aura Effect for each non-Exclusive Support Skill equipped, up to 50%";
+    const auto supports = {"Steamroll", "Willpower", "Berserking Blade: Rampage (Noble)"};   // two and an Exclusive one
+    CHECK(run("Berserking Blade", {dirge}, supports, true) == Approx(run("Berserking Blade", {"+4% Aura Effect"}, supports, true)));
+    CHECK(run("Berserking Blade", {dirge}, supports, true) > run("Berserking Blade", {}, supports, true));
+
+    const char* gain = "Gains 1 stack of Agility Blessing on hit";
+    const char* speed = "+3% Cast Speed for each time Agility Blessing was consumed recently. Stacks up to 12 time(s)";
+    const char* clap = "If you have Agility Blessing stacks when casting the Main Skill, consumes 1 stack(s) of Agility Blessing to make that cast deal +35% additional Lightning Damage";
+    const char* waiting = "Consumes all Agility Blessing every 8s. For each stack consumed, +5% additional damage in the next 8s";
+    CHECK(run("Chain Lightning", {gain, clap, speed}) > run("Chain Lightning", {gain, clap}) * 1.05);
+    CHECK(run("Chain Lightning", {gain, speed}) == Approx(run("Chain Lightning", {gain})));   // nothing consumed
+    // 4 stacks every 8 s: 2 in the last 4 s on average.
+    CHECK(run("Chain Lightning", {gain, waiting, speed}) == Approx(run("Chain Lightning", {gain, waiting, "+6% Cast Speed"})).epsilon(0.002));
+}

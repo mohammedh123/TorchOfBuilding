@@ -357,6 +357,7 @@ struct SkillDpsResult : OwnDefences {
     // sits on, and whether one of those came further apart than its cooldown (Full DPS then pools every part's events).
     std::map<std::string, double> mediumEventRates;
     bool mediumEventsShort = false;
+    double comboFinishersPerSecond = 0.0;   // a Combo skill's Finishers cast a second, every Tangle's
     double spellBurstsPerSecond = 0.0;   // activations; each casts the spell Max Spell Burst + 1 times
     double spellBurstCasts = 0.0;        // casts per activation
     double spellBurstRecharge = 0.0;     // s from one activation to the next full charge (Burst Activation: between triggers)

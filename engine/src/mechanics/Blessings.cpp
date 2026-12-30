@@ -261,6 +261,7 @@ TOB_NOINLINE double CalcContext::blessingStacks(const std::string& t, double max
         return db.applies(m, typed);
     };
     double perCast = 0.0;
+    double bonusSpends = 0.0;   // stacks a second Thunderclap's casts spend
     for (const Mod& m : db.mods())
         if (castBonus(m))
             perCast += std::stod(m.group.substr(t.size() + 1));
@@ -268,6 +269,7 @@ TOB_NOINLINE double CalcContext::blessingStacks(const std::string& t, double max
         const double demand = perCast * castsPerSecond.value_or(0.0);
         const double share = regular <= 0.0 ? 0.0 : (demand <= 0.0 || rate >= demand) ? 1.0 : rate / demand;
         if (!configured && share < 1.0) regular = 0.0;
+        bonusSpends = demand * share;
         std::vector<Mod> added;   // db.add may move the mods the loop reads
         for (const Mod& m : db.mods()) {
             if (!castBonus(m)) continue;
@@ -285,7 +287,7 @@ TOB_NOINLINE double CalcContext::blessingStacks(const std::string& t, double max
     double spentPerCast = 0.0;
     for (const Mod& m : db.mods())
         if (m.stat == "BlessingConsumePerCast" && m.group == t && db.applies(m, ctx)) spentPerCast += m.value;
-    blessingSpends = 0.0;
+    blessingSpends = bonusSpends;
     spendBonuses(t, rate, spentPerCast, regular, configured.has_value());
     if (spentPerCast > 0.0 && !configured) {
         const double demand = spentPerCast * castsPerSecond.value_or(0.0);
@@ -304,12 +306,6 @@ TOB_NOINLINE double CalcContext::blessingStacks(const std::string& t, double max
                                              t, rate, lost, regular));
     }
     veryLuckySpend(t, rate, regular, configured.has_value());
-    // "for each time <Type> Blessing was consumed recently" (owner, 2026-11-10): the stacks spent in the last 4 s.
-    {
-        std::string spentVar = t + " blessing consumed recently times";
-        spentVar[0] = static_cast<char>(std::tolower(static_cast<unsigned char>(spentVar[0])));
-        cfg.vars.try_emplace(spentVar, blessingSpends * kRecentlySeconds);
-    }
     bool consumes = spentPerCast > 0.0 || perCast > 0.0 || blessingSpends > 0.0 || (t == "Focus" && base("GodsBoon") > 0.0);
     for (const Mod& m : db.mods())
         consumes = consumes || (m.stat == "BlessingPeriodicConsume" && m.group.starts_with(t + "|") && db.applies(m, ctx));
@@ -323,11 +319,19 @@ TOB_NOINLINE double CalcContext::blessingStacks(const std::string& t, double max
         if (m.stat != "BlessingPeriodicConsume" || !m.group.starts_with(t + "|") || !db.applies(m, ctx)) continue;
         const double period = std::stod(m.group.substr(t.size() + 1));
         const double taken = takeEvery(period, rate, configured.has_value(), regular);   // NewGod.cpp
+        blessingSpends += taken / period;
         added.push_back(builtin("Damage", ModType::Additional, m.value * taken, m.source));
         r.breakdown.add("Buffs", std::format("{} Blessing taken every {:g} s: {:.2f} stacks ({:.2f}/s gained), "
                                              "{:.2f} held on average", t, period, taken, rate, regular));
     }
     db.add(added);
+    // "for each time <Type> Blessing was consumed recently" (owner, 2026-11-10): the stacks spent in the last 4 s. Waiting
+    // Attack's go all at once every 8 s: on average over the time (ASSUMED).
+    {
+        std::string spentVar = t + " blessing consumed recently times";
+        spentVar[0] = static_cast<char>(std::tolower(static_cast<unsigned char>(spentVar[0])));
+        cfg.vars.try_emplace(spentVar, blessingSpends * kRecentlySeconds);
+    }
     if (t == "Focus" && base("GodsBoon") > 0.0 && regular > 0.0) {
         const double cooldown = base("GodsBoon") / std::max(0.01, db.more({"GodsBoonRecovery"}, ctx) * characterRecovery);
         const double refill = regular / rate;   // 0 when the rate is unbounded

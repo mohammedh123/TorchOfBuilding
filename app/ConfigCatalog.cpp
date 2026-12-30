@@ -96,10 +96,12 @@ const Row kRows[] = {
     {"spell bursts triggered recently", QT_TRANSLATE_NOOP("ConfigPage", "Spell Bursts triggered recently"), G::Combat, K::Count, true},
     {"numbed inflicted recently", QT_TRANSLATE_NOOP("ConfigPage", "Numbed inflicted recently"), G::Combat, K::Count, true},
     {"ignite inflicted recently", QT_TRANSLATE_NOOP("ConfigPage", "Ignite inflicted recently"), G::Combat, K::Count, true},
+    {"combo finisher cast recently", QT_TRANSLATE_NOOP("ConfigPage", "Combo Finishers cast recently"), G::Combat, K::Count, true},
     {"channeled skill uses recently", QT_TRANSLATE_NOOP("ConfigPage", "Channeled Skill uses recently"), G::Combat, K::Count},
     {"this effect is ready or triggered", QT_TRANSLATE_NOOP("ConfigPage", "Indomitable ready or triggered"), G::Combat, K::Flag},
     {"non-critical strikes recently", QT_TRANSLATE_NOOP("ConfigPage", "Non-Critical Strikes recently"), G::Combat, K::Count, true},
     {"wilt inflicted recently", QT_TRANSLATE_NOOP("ConfigPage", "Wilt stacks inflicted recently"), G::Combat, K::Count, true},
+    {"spirit magi", QT_TRANSLATE_NOOP("ConfigPage", "Spirit Magi you have"), G::Skills, K::Count},
     {"minions you have", QT_TRANSLATE_NOOP("ConfigPage", "Minions you have"), G::Skills, K::Count},
     {"minion critical strikes recently", QT_TRANSLATE_NOOP("ConfigPage", "Minion Critical Strikes recently"), G::Combat, K::Count, true},
     {"skill casts recently", QT_TRANSLATE_NOOP("ConfigPage", "Skills cast recently"), G::Combat, K::Count, true},
@@ -355,6 +357,7 @@ const std::set<std::string, std::less<>> kInternalVars = {
     "frostfire rampage up", "frostfire radiance", "affliction on the enemy", "incisive uptime", "mechanical part recently uptime",
     "dark gate recently uptime", "ultimates used recently", "own ultimates in the last 6 s", "synthetic troops in map", "movement speed of base",
     "links under the maximum", "legendary medium talents allocated", "minion skill area", "spell skill level bonus",
+    "non-exclusive support skill equipped",
     "closeness to the enemy", "enemies defeated a focus strike",
 };
 

@@ -2766,6 +2766,14 @@
         <source>Not used by this build</source>
         <translation type="unfinished">此构筑未使用</translation>
     </message>
+    <message>
+        <source>Combo Finishers cast recently</source>
+        <translation type="unfinished">最近释放连携终结技的次数</translation>
+    </message>
+    <message>
+        <source>Spirit Magi you have</source>
+        <translation type="unfinished">你拥有的魔灵数</translation>
+    </message>
 </context>
 <context>
     <name>CraftDialog</name>

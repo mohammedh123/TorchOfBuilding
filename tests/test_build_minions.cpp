@@ -2098,6 +2098,12 @@ TEST_CASE("Minion lines once passed over as having no effect: flat damage, one t
     CHECK(run(thunder, {gate}, {"Dark Gate"}) == Approx(run(thunder, {}, {"Dark Gate"}) * 1.24));
     // Mechanical Tree: 4 tanks beside the Magus.
     CHECK(run(thunder, {"+8% additional Spirit Magi Damage for every Synthetic Troop"}, {tank}) == Approx(run(thunder, {}, {tank}) * 1.32));
+    // The other way round, and the prism's: 1 Thunder Magus beside 4 tanks (2026-12-30: these two counted nothing before).
+    CHECK(run(tank, {"+10% additional Synthetic Troop Minion Damage for every Spirit Magus"}) == Approx(plain));
+    CHECK(run(tank, {"+10% additional Synthetic Troop Minion Damage for every Spirit Magus"}, {thunder}) == Approx(run(tank, {}, {thunder}) * 1.1));
+    CHECK(run(tank, {"2.5% additional Minion Damage per Synthetic Troop Minion you own"}) == Approx(plain * 1.1));
+    CHECK(run(thunder, {"2.5% additional Minion Damage per Synthetic Troop Minion you own"}) == Approx(bolt));
+    CHECK(run(thunder, {"2.5% additional Minion Damage per Synthetic Troop Minion you own"}, {tank}) == Approx(run(thunder, {}, {tank}) * 1.1));
     // Ichi Storm: your Projectile Speed is its minions', and 45% of theirs is additional Projectile Damage.
     const double ichi = run(storm, {});
     CHECK(run(storm, {"+100% Projectile Speed"}) == Approx(ichi * 1.45));
