@@ -1004,6 +1004,15 @@ void checkCopyingSlates(const Selftest& self) {
         editor.setBuild(&alone);
         check(alone["slates"][1].value("effective_lines", nlohmann::json()) == nlohmann::json{"+15.2% damage"},
               "Judgment: +52% on a slate on its line");
+        // A spare in the inventory, first in the list, leaves the placed one its board (a player's build, 2026-12-30).
+        nlohmann::json spare = alone["slates"][0];
+        spare.erase("cell");
+        alone["slates"].insert(alone["slates"].begin(), spare);
+        editor.setBuild(&alone);
+        check(alone["slates"][2].value("effective_lines", nlohmann::json()) == nlohmann::json{"+15.2% damage"} &&
+                  alone["slates"][1].value("status", "").starts_with("Judgment active") &&
+                  !alone["slates"][0].value("status", "").starts_with("Only one"),
+              "a spare Nether King's Divinity in the inventory does not switch the placed one off");
     }
     check(js[1].value("effective_lines", nlohmann::json()) == nlohmann::json{"+15.9% damage"},
           "Prairie copying the +10% Effect Increase Multiplier adds 7% more: +59% (owner's test)");

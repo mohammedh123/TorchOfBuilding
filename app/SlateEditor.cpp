@@ -1038,6 +1038,18 @@ void applyNetherKingTalent(const std::string& text, const std::string& divinity,
     }
 }
 
+// The Nether King that acts: the first one counted on the board; one kept in the inventory never takes its place (a
+// player's build, 2026-12-30: a spare Judgment earlier in the list switched the placed one off). None placed: the first.
+int actingNetherKing(const nlohmann::json& list) {
+    int first = -1;
+    for (std::size_t k = 0; k < list.size(); ++k) {
+        if (!isNetherKing(list[k])) continue;
+        if (!cellsOf(list[k]).empty()) return static_cast<int>(k);
+        if (first < 0) first = static_cast<int>(k);
+    }
+    return first;
+}
+
 // A Nether King as it acts on the board: its divinity, what it counts, whether it acts (only the first on the board
 // does: `first`) and the effect of its own Brands (Judgment: -30% while it acts).
 struct NetherKingState {
@@ -1068,9 +1080,7 @@ NetherKingState netherKingState(const nlohmann::json& list, std::size_t k, bool 
 // (owner's sheet, 2026-12-23: +6% Cast Speed from the Prairie's copy, 4.2% from Judgment's own Brand), except a copied
 // Effect Increase Multiplier, which counts at Judgment's -30% though its card reads the full value (updateNetherKing).
 void applyCopies(const nlohmann::json& list, nlohmann::json& entries, nlohmann::json& lines, nlohmann::json& inactive) {
-    int first = -1;
-    for (std::size_t k = 0; k < list.size() && first < 0; ++k)
-        if (isNetherKing(list[k])) first = static_cast<int>(k);
+    const int first = actingNetherKing(list);
     for (auto& entry : entries) {
         const std::string text = entry.value("text", "");
         nlohmann::json given = nlohmann::json::array();
@@ -1093,10 +1103,7 @@ void applyCopies(const nlohmann::json& list, nlohmann::json& entries, nlohmann::
 // A Nether King's talents (fixed, then branded) as its card shows them: each as the board applies it, a per-slate
 // gain with its own value and the count in brackets (applyNetherKingTalent's `shown`); one that is off as written.
 std::vector<QStringList> netherKingShown(const nlohmann::json& list, std::size_t k) {
-    std::size_t first = k;
-    for (std::size_t j = 0; j < k; ++j)
-        if (isNetherKing(list[j])) first = std::min(first, j);
-    const NetherKingState st = netherKingState(list, k, first == k);
+    const NetherKingState st = netherKingState(list, k, actingNetherKing(list) == static_cast<int>(k));
     std::vector<QStringList> out;
     for (const char* key : {"fixed", "branded"})
         for (const auto& t : list[k].value(key, nlohmann::json::array())) {
@@ -1674,10 +1681,9 @@ void SlateEditor::updateNetherKing() {
     for (auto& s : list)
         for (const char* key : {"effective_lines", "core_talent_effect", "inactive_lines", "status"}) s.erase(key);
     writeCopies(list);   // before the Nether King's effects, which read the copiers' lines
-    int nk = -1;   // the board holds one (the cap); only the first acts on the board
+    const int nk = actingNetherKing(list);   // the board holds one (the cap)
     for (std::size_t k = 0; k < list.size(); ++k) {
         if (!isNetherKing(list[k])) continue;
-        if (nk < 0) nk = static_cast<int>(k);
         nlohmann::json& s = list[k];
         const bool first = nk == static_cast<int>(k);
         const NetherKingState state = netherKingState(list, k, first);
@@ -1710,7 +1716,7 @@ void SlateEditor::updateNetherKing() {
             return out;
         };
         QString status;
-        if (!first) {
+        if (!first && s.contains("cell")) {
             status = "Only one Nether King's Divinity acts on the board.";
         } else if (!board.inscribed) {
             status = QString("Nether King's Authority: inactive until all three Brands are inscribed (%1 of 3).")
