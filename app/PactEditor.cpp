@@ -2149,15 +2149,18 @@ void PactEditor::addDps(Card& card, const QString& key, const std::function<DpsA
         hoverKey_ = key;
         const DpsRanker::Changes* changes = listed ? ranks_.known(rankKey()) : nullptr;
         if (const auto it = changes ? changes->find(listed->second) : DpsRanker::Changes::const_iterator{};
-            changes && it != changes->end() && !std::isnan(it->second))
-            hoverLines_ = DpsLines{{listed->first, it->second}};
-        else hoverLines_ = dpsAsker_->ask(*build_, key, make);
+            changes && it != changes->end() && !std::isnan(it->second) && std::abs(it->second) > 1e-9) {
+            hoverLines_ = DpsLines{};
+            hoverLines_->push_back({listed->first, it->second, {}});
+        } else   // also one listed at no change: it may be short of a Cast Speed breakpoint, which only the asker tells
+            hoverLines_ = dpsAsker_->ask(*build_, key, make);
     }
     if (!hoverLines_) return;
     for (const DpsLine& l : *hoverLines_) {
         const QString colour = dpsColourName(l.change);
         card.dps.push_back({l.text(), colour.isEmpty() ? QColor(200, 204, 214) : QColor(colour)});
     }
+    if (!hoverLines_->foot.isEmpty()) card.dps.push_back({hoverLines_->foot, QColor(200, 204, 214)});
 }
 
 void PactEditor::rehover() {
