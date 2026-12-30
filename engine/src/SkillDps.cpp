@@ -226,6 +226,7 @@ SkillDpsResult calc::CalcContext::runSteps() {
     blessingSources();   // Blessings.cpp
     characterTiming();   // Context.cpp
     blessingCounts();   // Blessings.cpp
+    holdTemporaryMana();   // DefenceStates.cpp
     blessingEffects();   // Blessings.cpp
     minionBlessings();   // Blessings.cpp
     defenceStates();   // DefenceStates.cpp
@@ -1083,6 +1084,7 @@ static SkillDpsResult firingPasses(const BuildState& build) {
         again.config.vars["casts per second"] = prev.castsPerSecond;
         again.config.vars.try_emplace("spell bursts per second", prev.spellBurstsPerSecond);
         again.config.vars.try_emplace("mana consumed per second", prev.manaConsumedPerSecond);
+        again.config.vars["first pass temporary mana"] = prev.defences.temporaryMana;
         for (const std::string& a : prev.enemyAilments) {   // Blessing sources on an Ignited / Numbed / Frostbitten enemy
             const std::string flag = a == "Ignite" ? "ignited" : a == "Numbed" ? "numbed" : a == "Frostbite" ? "frostbitten" : "";
             if (!flag.empty()) again.config.flags["first pass " + flag] = true;

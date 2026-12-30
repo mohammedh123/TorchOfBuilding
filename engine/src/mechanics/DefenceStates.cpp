@@ -110,7 +110,9 @@ void CalcContext::defenceStates() {
 
 // Elixir of Immortality: 2 Temporary Mana for every 3 Mana restored too much in 4 s, up to its share of Max Mana. ASSUMED: Mana
 // stays full while more comes back than your skills spend (the first pass's), and what is over is the excess; Regeneration counts
-// as restored, as for its Temporary Life. Restores that your casts or hits bring are left out here.
+// as restored, as for its Temporary Life. Restores that your casts or hits bring are left out here. Temporary Mana is part of
+// current and Max Mana (owner, 2026-12-30; tlidb Life says so of Temporary Life), so what comes back or is spent as a share of
+// either follows it, and it is worked out with itself.
 double CalcContext::temporaryMana() {
     double held = 0.0;
     for (const Mod& m : db.mods()) {
@@ -120,19 +122,35 @@ double CalcContext::temporaryMana() {
         Defences d = r.defences;
         setFightRates(d, [](std::string_view) { return 0.0; });   // only what comes by itself
         const ManaRates back = manaRates(d, 0.0, 0.0);
-        const double excess = back.regenFlat + back.restoreFlat + (back.regenPct + back.restorePct) / 100.0 * d.maxMana - *spent - d.manaLoss();
-        held += std::clamp(kRecentlySeconds * excess * m.value / 100.0, 0.0, d.maxMana * std::stod(m.group) / 100.0);
+        const double baseMana = d.maxMana, baseUnsealed = d.unsealedMana;
+        const double share = build.config.var("mana consumed recently") ? 0.0 : currentManaSpentPerSecond(cfg.varOr("casts per second", 0.0));
+        auto excess = [&](double temporary) {
+            d.maxMana = baseMana + temporary;
+            d.unsealedMana = baseUnsealed + temporary;
+            return back.regenFlat + back.restoreFlat + (back.regenPct + back.restorePct) / 100.0 * d.maxMana - *spent -
+                   share * (temporary - cfg.varOr("first pass temporary mana", 0.0)) - d.manaLoss();
+        };
+        // Straight in the Mana held: held = gain x (alone + slope x held), at the most once each point brings more than itself.
+        const double gain = kRecentlySeconds * m.value / 100.0, most = baseMana * std::stod(m.group) / 100.0;
+        const double alone = excess(0.0), slope = gain * (excess(1.0) - alone);
+        if (alone > 0.0) held += slope < 1.0 ? std::min(most, gain * alone / (1.0 - slope)) : most;
     }
     return held;
+}
+
+// Before the steps that read Max Mana (Mind Focus, "for every 75 Max Mana"); the Config's own Max Mana wins.
+void CalcContext::holdTemporaryMana() {
+    const double held = temporaryMana();
+    if (held <= 0.0) return;
+    defenceMods.push_back(builtin("TemporaryMana", ModType::Base, held, "Elixir of Immortality"));
+    laterDefences();   // Context.cpp
+    for (const auto& [var, value] : {std::pair{"max mana", r.defences.maxMana}, {"max energy shield", r.defences.maxEnergyShield}})
+        if (!build.config.var(var)) cfg.vars[var] = value;
 }
 
 // Damage from the defences (owner, 2026-12-25): Witch's Cauldron's for its share of the time, and Elixir of Immortality's for the
 // Temporary Life and Mana held. "Per X%" steps count fractions (owner, 2026-10-31).
 void CalcContext::defenceDamage() {
-    if (const double held = temporaryMana(); held > 0.0) {
-        defenceMods.push_back(builtin("TemporaryMana", ModType::Base, held, "Elixir of Immortality"));
-        laterDefences();   // Context.cpp
-    }
     const Defences& d = r.defences;
     std::vector<Mod> added;   // db.add may move the mods the loop reads
     for (const Mod& m : db.mods()) {
@@ -145,7 +163,7 @@ void CalcContext::defenceDamage() {
         }
         if (m.stat == "DamagePerTemporaryLife" && d.temporaryLife + d.temporaryMana > 0.0 && d.maxLife > 0.0 && d.maxMana > 0.0) {
             const auto bar = m.group.find('|');
-            const double steps = (d.temporaryLife / d.maxLife + d.temporaryMana / d.maxMana) * 100.0 / std::stod(m.group.substr(0, bar));
+            const double steps = (d.temporaryLife / d.maxLife + d.temporaryMana / (d.maxMana - d.temporaryMana)) * 100.0 / std::stod(m.group.substr(0, bar));
             added.push_back(builtin("Damage", ModType::Additional, std::min(std::stod(m.group.substr(bar + 1)), m.value * steps), m.source));
         }
     }

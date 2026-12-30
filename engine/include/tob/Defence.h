@@ -199,7 +199,7 @@ struct Defences {
     std::vector<RestorationSkill> restorationSkills;
     double leaveLowLess = 0.0, leaveLowSeconds = 0.0;   // The Brave's Dirge: % less damage taken for a while after Low Life
     // Temporary Life (tlidb Life: extra Life, taken first), in the pool below; whole again every so many seconds (0: once).
-    double temporaryMana = 0.0;    // Elixir of Immortality's: more Mana for the damage taken from Mana first
+    double temporaryMana = 0.0;    // Elixir of Immortality's, counted in maxMana and unsealedMana
     double troopOverload = 0.0;    // the share of the time (0-1) your Synthetic Troops have Overload
     double temporaryLife = 0.0, temporaryLifeEvery = 0.0;
     // "X% of damage taken is transferred to a random Minion": of hits, not of damage over time (tlidb Damage Transfer: "Hit

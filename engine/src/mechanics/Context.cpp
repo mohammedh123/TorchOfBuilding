@@ -496,14 +496,23 @@ double CalcContext::lifeCostShare() {
 // Mana stays near Unsealed Max Mana. Rosa's Mana cycle (Rosa.cpp) counts everything itself: Mystic Mercury's Mana, and
 // the costs and these only with Utmost Devotion (Unsullied Blade: only Mystic Mercury consumes Mana otherwise).
 double CalcContext::manaSpentPerSecond(double useRate) {
+    return skillCostPerCast() * useRate + currentManaSpentPerSecond(useRate) * unsealedMana();
+}
+
+// Temporary Mana is part of Max Mana and never sealed.
+double CalcContext::unsealedMana() const {
+    const double held = r.defences.temporaryMana;
+    return (cfg.varOr("max mana", r.defences.maxMana) - held) * std::max(0.0, 100.0 - r.defences.sealedManaPercent) / 100.0 + held;
+}
+
+double CalcContext::currentManaSpentPerSecond(double useRate) {
     double pctMana = 0.0;
     for (const Mod& m : db.mods())
         if (m.stat == "ManaConsumedPerCast" && db.applies(m, ctx)) {
             const double every = m.group.empty() ? 0.0 : std::stod(m.group);
             pctMana += m.value / 100.0 * (every > 0.0 && useRate > 0.0 ? std::min(1.0, 1.0 / (every * useRate)) : 1.0);
         }
-    const double unsealedMana = cfg.varOr("max mana", r.defences.maxMana) * std::max(0.0, 100.0 - r.defences.sealedManaPercent) / 100.0;
-    return (skillCostPerCast() + pctMana * unsealedMana) * useRate;
+    return pctMana * useRate;
 }
 
 void CalcContext::skillCosts() {

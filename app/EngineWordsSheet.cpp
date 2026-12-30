@@ -145,6 +145,7 @@ const char* const kTheSheetRows[] = {   // the sheet's rows
     QT_TRANSLATE_NOOP("EngineWords", "Bulwark"),
     QT_TRANSLATE_NOOP("EngineWords", "Stoneskin"),
     QT_TRANSLATE_NOOP("EngineWords", "Temporary Life"),
+    QT_TRANSLATE_NOOP("EngineWords", "Temporary Mana"),
     QT_TRANSLATE_NOOP("EngineWords", "Barrier Shield"),
     QT_TRANSLATE_NOOP("EngineWords", "Barrier Absorption Rate"),
     QT_TRANSLATE_NOOP("EngineWords", "Effective HP from the Barrier"),

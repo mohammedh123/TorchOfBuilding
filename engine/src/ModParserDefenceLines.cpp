@@ -693,7 +693,7 @@ void addDefenceDamageLines(std::vector<Rule>& r) {
                          out.push_back(std::move(mod));
                          return true;
                      }});
-    // Elixir of Immortality. ASSUMED: "Temporary Mana equal to Base Max Mana" misses the 5% its Life half has.
+    // Elixir of Immortality. tlidb's Chinese page has one 5% for both halves of the damage line.
     r.push_back(Rule{re(kStart + "every " + kValue + " recent excess mana restoration is converted to " + kValue + " temporary mana, up to " + kValue + "% of base max mana" + kEnd),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
                          out.push_back(make("ExcessToTemporaryMana", ModType::Base, 100.0 * std::stod(m[2].str()) / std::stod(m[1].str())));

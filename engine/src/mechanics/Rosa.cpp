@@ -127,7 +127,7 @@ DamageType CalcContext::baptismInfiltrationType() {
 CalcContext::MercuryCycle CalcContext::mercuryCycle(double maxPts, double aps) {
     MercuryCycle c;
     if (aps <= 0.0 || maxPts <= 0.0) return c;
-    const double unsealed = cfg.varOr("max mana", r.defences.maxMana) * std::max(0.0, 100.0 - r.defences.sealedManaPercent) / 100.0;
+    const double unsealed = unsealedMana();
     const Mod* fromMana = nullptr;
     for (const Mod& m : db.mods())
         if (m.stat == "MercuryPtsFromMana" && db.applies(m, ctx)) fromMana = &m;
@@ -295,7 +295,7 @@ void CalcContext::mysticMercury() {
             if (m.stat != "MaxMercuryPtsPerMana" || !db.applies(m, ctx)) continue;
             const double step = std::stod(m.group.substr(0, m.group.find('|')));
             const double cap = std::stod(m.group.substr(m.group.find('|') + 1));
-            const double unsealed = cfg.varOr("max mana", r.defences.maxMana) * std::max(0.0, 100.0 - r.defences.sealedManaPercent) / 100.0;
+            const double unsealed = unsealedMana();
             maxPts *= 1.0 + std::min(cap, m.value * std::floor(unsealed / step + 1e-9)) / 100.0;
         }
     const MercuryCycle cycle = mercuryCycle(maxPts, aps);

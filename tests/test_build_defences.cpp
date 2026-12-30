@@ -2291,13 +2291,27 @@ TEST_CASE("Elixir of Immortality: Temporary Mana from the Mana restored past ful
                       restore = "Restores 10% Max Mana per second";
     const SkillDpsResult plain = spellWith({}), some = spellWith({mana, damage, restore}), most = spellWith({mana, damage, "Restores 90% Max Mana per second"});
     const Defences& d = some.defences;
-    // 4 s of what comes back past what the skill spends, 2 for every 3.
+    const double baseMana = plain.defences.maxMana;
+    // Counted in Max Mana (owner, 2026-12-30). 4 s of what comes back past what the skill spends, 2 for every 3.
+    CHECK(d.maxMana == Approx(baseMana + d.temporaryMana));
     CHECK(d.temporaryMana == Approx(4.0 * (d.manaRecovery - d.manaSpent) * 2 / 3).epsilon(0.01));
-    CHECK(some.uncappedDps == Approx(plain.uncappedDps * (1 + 0.03 * d.temporaryMana / d.maxMana / 0.05)).epsilon(0.001));
-    CHECK(most.defences.temporaryMana == Approx(0.5 * d.maxMana));
+    CHECK(some.uncappedDps == Approx(plain.uncappedDps * (1 + 0.03 * d.temporaryMana / baseMana / 0.05)).epsilon(0.001));
+    CHECK(most.defences.temporaryMana == Approx(0.5 * baseMana));
     CHECK(most.uncappedDps == Approx(plain.uncappedDps * 1.25));
     CHECK(spellWith({mana, damage, restore, "+500 Skill Cost"}).defences.temporaryMana == 0.0);   // all of it spent
-    // More Mana only where damage is taken from it.
+    // What reads Max Mana sees it: "for every 100 Max Mana" and Mind Focus.
+    const std::string perMana = "+1% additional damage for every 1 Max Mana, up to 10000%";
+    CHECK(spellWith({mana, restore, perMana}).uncappedDps ==
+          Approx(spellWith({perMana}).uncappedDps * (1 + 0.01 * std::floor(d.maxMana)) / (1 + 0.01 * std::floor(baseMana))).epsilon(0.005));
+    const std::string focus = "Changes the base effect of Focus Blessing to: Adds Physical Damage equal to 1% of Max Mana to Attacks and Spells";
+    const std::map<std::string, double> stacks = {{"focus blessing", 4}};
+    CHECK(spellWith({mana, restore, focus}, stacks).uncappedDps > spellWith({restore, focus}, stacks).uncappedDps * 1.001);
+    // What takes a share of current Mana takes it of this too.
+    const std::string share = "Consumes 4% of current Mana when casting a Main Skill";
+    const SkillDpsResult spends = spellWith({mana, "Restores 90% Max Mana per second", share}), without = spellWith({"Restores 90% Max Mana per second", share});
+    CHECK(spends.manaConsumedPerSecond - without.manaConsumedPerSecond ==
+          Approx(0.04 * spends.castsPerSecond * spends.defences.temporaryMana).epsilon(0.01));
+    // More Mana helps only where damage is taken from it.
     CHECK(some.defences.ehpPool == Approx(plain.defences.ehpPool));
     const std::vector<std::string> taken = {"90% of damage is taken from Mana before Life", restore};
     CHECK(spellWith({taken[0], restore, mana}).defences.ehpPool > spellWith(taken).defences.ehpPool + 1);

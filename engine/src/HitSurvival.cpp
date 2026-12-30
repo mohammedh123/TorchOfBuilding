@@ -102,7 +102,7 @@ class Fight {
 public:
     Fight(const Defences& d, bool saves)
         : d_(d), saves_(saves), topLife_(std::max(0.0, d.unsealedLife)), topShield_(std::max(0.0, d.maxEnergyShield)), life_(std::max(0.0, topLife_ - d.lostAtFull(Defences::Loss::Pool::Life) * d.maxLife)),
-          shield_(topShield_ * (1.0 - d.lostAtFull(Defences::Loss::Pool::Shield))), mana_(std::max(0.0, d.unsealedMana) + d.temporaryMana),
+          shield_(topShield_ * (1.0 - d.lostAtFull(Defences::Loss::Pool::Shield))), mana_(std::max(0.0, d.unsealedMana)),
           chargeDelay_(static_cast<int>(std::lround(kChargeDelaySeconds * d.energyShieldChargeIntervalMultiplier * kStepsPerSecond))),
           chargeStarts_(d.shieldCharge.startEvery > 0.0 ? toSteps(d.shieldCharge.startEvery) : 0),
           maxLife_(std::max(0.0, d.maxLife)), blocks_(blockChance(d)), barrier_(d.barrierShield), stoneskin_(d.stoneskin), bulwark_(d.bulwark), ready_(d.restores.size(), 0), saveReady_(d.fatalSaves.size(), 0),
@@ -204,7 +204,7 @@ private:
             life_ = std::min(topLife_, s.restores > 0.0 ? s.restores / 100.0 * maxLife_ : 1.0);
             if (s.everything) {
                 shield_ = topShield_;
-                mana_ = std::max(0.0, d_.unsealedMana);
+                mana_ = std::max(0.0, d_.unsealedMana - d_.temporaryMana);
                 held_.clear();
             }
             if (s.takenLess > 0.0) takeLess(s.takenLess, s.seconds, step);

@@ -503,6 +503,13 @@ static void setTemporaryLife(Defences& d, const ModDB& db, const EvalContext& ct
     d.ehpPool += d.temporaryLife;
 }
 
+// Temporary Mana is part of current and Max Mana (owner, 2026-12-30). ASSUMED: seals take their share of the rest only.
+static void addTemporaryMana(Defences& d, const ModDB& db, const EvalContext& ctx) {
+    d.temporaryMana = db.sum(ModType::Base, {"TemporaryMana"}, ctx);   // DefenceStates.cpp
+    d.maxMana += d.temporaryMana;
+    d.unsealedMana += d.temporaryMana;
+}
+
 // Hits transferred to a Minion (Defences::transfers), the lines adding up. ASSUMED: after your mitigation, and there is always a
 // Minion alive to take it. One naming a Magus (Nature's Party's Rock Magus) needs it out; ASSUMED always with Nourishment, and
 // 20% with two of them out too.
@@ -677,6 +684,7 @@ Defences calculateDefences(const BuildState& build) {
     d.sealedMana = d.maxMana * d.sealedManaPercent / 100.0;
     d.sealedLife = d.maxLife * d.sealedLifePercent / 100.0;
     d.unsealedMana = d.maxMana - d.sealedMana;
+    addTemporaryMana(d, db, ctx);
     d.unsealedLife = d.maxLife - d.sealedLife;
 
     // "Adds 20% of Max Life to Energy Shield" and Ward's "Adds 13% of Sealed Mana/Life as Energy Shield": shares of
@@ -869,8 +877,7 @@ Defences calculateDefences(const BuildState& build) {
     setFatalSaves(d, db, ectx);
     setRestorationSkills(d, db, ectx);
     setTransfers(d, build, ectx);
-    d.temporaryMana = db.sum(ModType::Base, {"TemporaryMana"}, ectx);   // DefenceStates.cpp
-    const double mana = std::max(0.0, d.unsealedMana) + d.temporaryMana;
+    const double mana = std::max(0.0, d.unsealedMana);
     d.ehpPool = manaFirst >= 1.0 ? beforeMana + mana
                                  : std::min(beforeMana / (1.0 - manaFirst), beforeMana + mana);
 

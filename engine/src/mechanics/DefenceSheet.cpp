@@ -82,7 +82,13 @@ TOB_NOINLINE void CalcContext::defenseRows(SheetRows& w, const Defences& d, cons
     for (const auto& x : lines.contributions(ModType::Base, {"ManaToEnergyShield"}, dc))
         shield.sources.push_back({x.mod->source, std::format("{:+.0f} ({:g}% of Max Mana)", shieldFromMana(d.maxMana, *x.mod, x.value), x.value)});
     configured(shield, "max energy shield", d.maxEnergyShield);
-    configured(scaledRow(w, "Total Mana", "MaxMana", d.maxMana, "Character level", lines, dc), "max mana", d.maxMana);
+    SheetStat& mana = scaledRow(w, "Total Mana", "MaxMana", d.maxMana - d.temporaryMana, "Character level", lines, dc);
+    if (d.temporaryMana > 0.0) {   // counted in Max Mana (owner, 2026-12-30)
+        mana.value = num(d.maxMana);
+        mana.sources.push_back({"Temporary Mana", std::format("{:+.0f}", d.temporaryMana)});
+    }
+    configured(mana, "max mana", d.maxMana);
+    w.add(kDefense, "Temporary Mana", num(d.temporaryMana));
     w.add(kDefense, "Sealed Mana", num(d.sealedMana));
     w.add(kDefense, "Effective HP before mitigation", num(d.ehpPool));
 }

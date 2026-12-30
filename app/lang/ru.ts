@@ -8054,6 +8054,10 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <source>Heat Up from your shots: %1 stacks, %2 of the time Blank Firing</source>
         <translation type="unfinished">Разогрев от ваших выстрелов: слоёв %1, %2 времени — холостая стрельба</translation>
     </message>
+    <message>
+        <source>Temporary Mana</source>
+        <translation type="unfinished">Временная мана</translation>
+    </message>
 </context>
 <context>
     <name>Feedback</name>

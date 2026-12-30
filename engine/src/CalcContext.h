@@ -104,6 +104,7 @@ struct CalcContext {
     void defenceStates();
     void overShield();
     void defenceDamage();
+    void holdTemporaryMana();
     double shieldChargeStartsEvery();
     void fortitude();
     void fortify();
@@ -719,6 +720,8 @@ struct CalcContext {
     double lifeCostShare();
     double skillCost();          // Context.cpp: the main skill's cost a cast (Mana, or Life with ManaCostToLife)
     double manaSpentPerSecond(double useRate);
+    double currentManaSpentPerSecond(double useRate);   // the shares of current Mana (0-1) its uses take a second
+    double unsealedMana() const;
     double skillCostPerCast();   // Context.cpp: the main skill's Mana Cost a cast (0 when it costs Life)
     struct MercuryCycle {
         double mysticSeconds = 0.0, realmSeconds = 0.0, averagePts = 0.0;
