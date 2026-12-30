@@ -214,6 +214,9 @@ void windowcheck::builds(Run& run) {
     QFile::copy("data/builds/Mia_Sage_2.json", root + "/Alpha.json");
     checkShown(run.check);
     checkFiles(root, QString::fromUtf8(textOf(root + "/Alpha.json")), run.check);
+#ifdef Q_OS_LINUX
+    checkBin(root, run.check);
+#endif
     const QString before = prefs::buildsFolder();
     prefs::setBuildsFolder(root);
     checkWindow(run.w, root, run.check);

@@ -53,6 +53,7 @@ bool waitUntil(const std::function<bool()>& done, int ms) {
     return done();
 }
 
+#ifdef Q_OS_WIN
 void writeFile(const QString& path, const QByteArray& bytes) {
     QDir().mkpath(QFileInfo(path).absolutePath());
     QFile f(path);
@@ -72,6 +73,7 @@ int runCmd(const QString& program, const QStringList& args, int ms = 60000) {
 }
 
 QString tarExe() { return QDir(qEnvironmentVariable("SystemRoot", "C:\\Windows")).filePath("System32/tar.exe"); }
+#endif
 
 void checkVersions(const std::function<void(bool, const QString&)>& check) {
     using updater::compareVersions;
