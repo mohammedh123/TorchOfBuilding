@@ -169,6 +169,8 @@ void CalcContext::ailmentsOnEnemy() {
                                  (flagSet("InflictNumbedOnCrit") && cfg.varOr("crit chance", 1.0) > 0.0))) {
         bool lightning = s.damageType == DamageType::Lightning;
         for (const Conversion& c : conversions) lightning = lightning || c.to == DamageType::Lightning;
+        // Minions' hits are their own skills', of their summon's type (Thunder Magus: "Converts 100% ... to Lightning Damage").
+        lightning = lightning || ((s.tags & bit(SkillTag::Summon)) && (s.tags & bit(SkillTag::Lightning)));
         if (lightning) ailments.insert("Numbed");
         ownHitNumbs = lightning;
     }

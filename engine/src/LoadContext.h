@@ -200,6 +200,7 @@ struct LoadContext {
     void gainedDefensive();
     void triggeredCurseTiming(const std::string& name, const nlohmann::json& card, int level, double cooldown);
     void activeSkillCards();
+    void leavesOnEnemy(const nlohmann::json& card, const std::string& name, int level, TagMask tags);
     // Another copy of the active skill `name` gives its effects (its buff, curse, Origin, the debuff on its card): they
     // apply once (owner, 2026-12-22). A buff or curse skill's stronger copy counts (withCopiesNamed's "effects_from"). For the
     // rest the main skill's own copy counts in its pass, else the one with the plain name.

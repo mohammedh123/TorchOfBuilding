@@ -1311,6 +1311,44 @@ static void ownEuphoria(BuildState& b, nlohmann::json& text, const std::string& 
     }
 }
 
+// Another active skill's ailments stay on the dummy for the skill being worked out (owner, 2026-10-31: Thunder
+// Spike's Numbed and its Glacial Freeze's Frostbite count for Berserking Blade), from its card and its supports.
+// As for a main skill, Numbed needs Lightning hits (a Lightning card) and Frostbite is taken as inflicted. Its
+// other debuffs count too (owner, 2026-11-01: every source of an enemy debuff, not only the main skill's), and its
+// Ignite, Wilt and Trauma when it has the chance and base damage for them (its own, or the build's).
+// A Spirit Magus' the same, in a passive slot too, where most are (a player's High Voltage on a Thunder Magus, 2026-12-30);
+// base damage without "Minion" in its line is yours, not its.
+void LoadContext::leavesOnEnemy(const nlohmann::json& card, const std::string& name, int level, TagMask tags) {
+    const std::string source = "Skill: " + name;
+    const bool passiveMagus = (tags & bit(SkillTag::SpiritMagus)) && (tags & bit(SkillTag::Passive));
+    bool numbs = false, frosts = false, noElemental = false;
+    std::set<std::string> chance, baseDamage;
+    auto note = [&](const Mod& m) {
+        numbs = numbs || m.stat == "InflictNumbedOnLightningHit";
+        frosts = frosts || m.stat == "InflictFrostbite";
+        noElemental = noElemental || m.stat == "CannotInflictElementalAilments" || m.stat == "CannotInflictFrostbite";
+        if (m.stat.starts_with("Inflict") && m.value > 0.0 && m.stat != "InflictFrostbite" &&
+            !m.stat.starts_with("InflictNumbed"))
+            b.externalDebuffs.insert(m.stat);
+        if (m.stat == "AilmentChance" && m.value > 0.0) chance.insert(m.group);
+        if ((m.stat == "AilmentBaseMin" || m.stat == "AilmentFromFlatMin") && m.value > 0.0) baseDamage.insert(m.group);
+    };
+    for (const auto& l : levelText(card, level))
+        for (const Mod& m : parseModLine(l.get<std::string>(), source).mods) note(m);
+    for (const Mod& m : b.mods.mods()) {
+        if (m.skillScope == name) note(m);
+        else if (!passiveMagus && m.skillScope.empty() && (m.stat == "AilmentBaseMin" || m.stat == "AilmentFromFlatMin") && m.value > 0.0)
+            baseDamage.insert(m.group);
+    }
+    // Two Blizzards' "+10% additional Cold Damage taken" applies once (owner, 2026-12-22: "Two blizzards apply once").
+    if (!effectsElsewhere(name)) inflictedDebuffs(b, card, levelText(card, level), name, source);
+    if (!noElemental && numbs && (tags & bit(SkillTag::Lightning))) b.externalAilments.push_back("Numbed");
+    if (!noElemental && frosts) b.externalAilments.push_back("Frostbite");
+    for (const auto& [ailment, label] : {std::pair{"ignite", "Ignite"}, {"wilt", "Wilt"}, {"trauma", "Trauma"}})
+        if (chance.contains(ailment) && baseDamage.contains(ailment) && !(noElemental && label == std::string("Ignite")))
+            b.externalAilments.push_back(label);
+}
+
 void LoadContext::activeSkillCards() {
     for (const auto& s : arr(skills, "active")) {
         if (!s.is_object() || s.value("name", "").empty()) continue;   // empty skill slot
@@ -1446,39 +1484,8 @@ void LoadContext::activeSkillCards() {
 
         if (!card) continue;
         const std::string source = "Skill: " + name;
-        // Another active skill's ailments stay on the dummy for the skill being worked out (owner, 2026-10-31: Thunder
-        // Spike's Numbed and its Glacial Freeze's Frostbite count for Berserking Blade), from its card and its supports.
-        // As for a main skill, Numbed needs Lightning hits (a Lightning card) and Frostbite is taken as inflicted. Its
-        // other debuffs count too (owner, 2026-11-01: every source of an enemy debuff, not only the main skill's), and its
-        // Ignite, Wilt and Trauma when it has the chance and base damage for them (its own, or the build's).
-        if (name != b.main.name && !(tags & bit(SkillTag::Curse)) && (byHand || otherwiseCast)) {
-            bool numbs = false, frosts = false, noElemental = false;
-            std::set<std::string> chance, baseDamage;
-            auto note = [&](const Mod& m) {
-                numbs = numbs || m.stat == "InflictNumbedOnLightningHit";
-                frosts = frosts || m.stat == "InflictFrostbite";
-                noElemental = noElemental || m.stat == "CannotInflictElementalAilments" || m.stat == "CannotInflictFrostbite";
-                if (m.stat.starts_with("Inflict") && m.value > 0.0 && m.stat != "InflictFrostbite" &&
-                    !m.stat.starts_with("InflictNumbed"))
-                    b.externalDebuffs.insert(m.stat);
-                if (m.stat == "AilmentChance" && m.value > 0.0) chance.insert(m.group);
-                if ((m.stat == "AilmentBaseMin" || m.stat == "AilmentFromFlatMin") && m.value > 0.0) baseDamage.insert(m.group);
-            };
-            for (const auto& l : levelText(*card, level))
-                for (const Mod& m : parseModLine(l.get<std::string>(), source).mods) note(m);
-            for (const Mod& m : b.mods.mods()) {
-                if (m.skillScope == name) note(m);
-                else if (m.skillScope.empty() && (m.stat == "AilmentBaseMin" || m.stat == "AilmentFromFlatMin") && m.value > 0.0)
-                    baseDamage.insert(m.group);
-            }
-            // Two Blizzards' "+10% additional Cold Damage taken" applies once (owner, 2026-12-22: "Two blizzards apply once").
-            if (!effectsElsewhere(name)) inflictedDebuffs(b, *card, levelText(*card, level), name, source);
-            if (!noElemental && numbs && (tags & bit(SkillTag::Lightning))) b.externalAilments.push_back("Numbed");
-            if (!noElemental && frosts) b.externalAilments.push_back("Frostbite");
-            for (const auto& [ailment, label] : {std::pair{"ignite", "Ignite"}, {"wilt", "Wilt"}, {"trauma", "Trauma"}})
-                if (chance.contains(ailment) && baseDamage.contains(ailment) && !(noElemental && label == std::string("Ignite")))
-                    b.externalAilments.push_back(label);
-        }
+        if (name != b.main.name && !(tags & bit(SkillTag::Curse)) && (byHand || otherwiseCast))
+            leavesOnEnemy(*card, name, level, tags);
         if (name == b.main.name) {
             // "Gains a buff when casting this skill:" heads the next line (the buff): read them as one. Wilting Beam's
             // "Cooldown: 1.25s." belongs to its "Reaps ..." line above it.
@@ -1974,6 +1981,7 @@ void LoadContext::passiveSkills() {
             if (card->value("name", name) == b.main.name) continue;
         }
         loadSupports(b, data, arr(p, "supports"), card ? card->value("name", name) : name);
+        if (card && (tags & bit(SkillTag::SpiritMagus)) && (tags & bit(SkillTag::Summon))) leavesOnEnemy(*card, card->value("name", name), level, tags);
     }
     // Granted Focus buffs and Spirit Magus Origins (owner, 2026-11-03): the card's buff (no strikes) or Origin lines at
     // the line's level, which stays fixed like a granted skill's.

@@ -35,6 +35,36 @@ TEST_CASE("Ailments the main skill inflicts count for every type of Ailment the 
     CHECK(withLines({dirty, "+100% Wilt chance"}).hitDps == Approx(plain));
 }
 
+TEST_CASE("High Voltage on a Thunder Magus puts Numbed on the dummy") {
+    // A player's report, 2026-12-30: "Inflicts Numbed when the supported skill deals Hit Lightning Damage", with the Magus in
+    // a passive slot and another main skill, and with the Magus' own damage worked out.
+    auto run = [](const char* magus, const char* slots, bool main, bool support, bool enabled = true) {
+        nlohmann::json build = attackBuild(false, false);
+        nlohmann::json supports = nlohmann::json::array();
+        if (support) supports.push_back({{"name", "High Voltage"}, {"level", 20}});
+        const nlohmann::json slot = {{"name", magus}, {"level", 20}, {"enabled", enabled}, {"supports", supports}};
+        build["skills"]["active"] = {{{"name", main ? magus : "Berserking Blade"}}};
+        if (main) build["skills"]["active"][0] = slot;
+        else build["skills"][slots].push_back(slot);
+        build["skills"]["main"] = main ? magus : "Berserking Blade";
+        const SkillDpsResult r = calculateMainSkillDps(loadBuild(gameData(), build));
+        return std::pair{std::ranges::find(r.enemyAilments, "Numbed") != r.enemyAilments.end(), r.dps};
+    };
+    const char* thunder = "Summon Thunder Magus";
+    for (const char* slots : {"passive", "active"}) {
+        INFO(slots);
+        CHECK(run(thunder, slots, false, true).first);
+        CHECK_FALSE(run(thunder, slots, false, false).first);
+    }
+    CHECK_FALSE(run(thunder, "passive", false, true, false).first);
+    CHECK_FALSE(run("Summon Frost Magus", "passive", false, true).first);   // no Lightning hits
+    // The Magus itself: +16% additional Lightning Damage and one stack's +5%.
+    const auto plain = run(thunder, "active", true, false), numbs = run(thunder, "active", true, true);
+    CHECK(numbs.first);
+    REQUIRE(plain.second > 0.0);
+    CHECK(numbs.second == Approx(plain.second * 1.16 * 1.05).epsilon(1e-4));
+}
+
 TEST_CASE("Ailment Termination counts every ailment type but Freeze; Dirty Tricks counts Freeze") {
     // Owner's dummy runs, 2026-11-08 (asdasd): Ailment Termination x1.09 with Frostbite alone and x1.094 with
     // Frostbite + Freeze; Dirty Tricks x1.246 with both (two of its 12.72% steps).
