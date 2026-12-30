@@ -1,6 +1,53 @@
 TorchOfBuilding - patch notes
 =============================
 
+0.14.1-alpha
+------------
+Linux
+- The app updates itself: "Update now" downloads the new version, installs it and starts it again, as on Windows.
+- If you have 0.14.0 on Linux, download this version by hand once more. Later ones update from inside the app. The Linux file
+  is added about 20 minutes after the release.
+
+Updates and crash reports
+- Cancel stops an update's download. It only closed the window, and the update could still install itself.
+- After a crash, the report the next start offers can include where in the app it failed, and the build you had open before the
+  crash. You see the crash record before you send it, and each has its own tick box. Sending it helps us find the cause.
+
+Gear
+- The hover card shows at once. Its DPS line shows "..." until it is worked out.
+
+Calcs and Sheet
+- Long lines go on to the next row. They were cut off with "...".
+
+Upgrades
+- Empty support slots get suggestions, if you have the slot and the Energy for them.
+- Legendaries above your character's level are no longer suggested.
+
+Focus skills
+- With a main skill that cannot trigger Focus skills, such as an Elixir, a skill ticked for Full DPS does.
+- Savage Charge moves you all the time, so it feeds Thunder Focus at your Movement Speed. Measured on the dummy.
+- Thunder Focus: Tremor's Numbed counts for all your Full DPS skills.
+- A Focus skill no longer takes its own bonuses twice.
+- Precise Focus skills can take the plain skill's Magnificent and Noble supports.
+- Slates' "Sealed Mana Compensation for Focus Skills" counts.
+
+Skills
+- Spiral Strike hits 2 to 4 times a dash, more with increased Attack Speed, and has its own Attack Speed falloff. Measured on
+  the dummy.
+- Shadow Shot: Eradicate: Spell Burst no longer casts it, because of its cooldown. Tested in game.
+- Frost Spike: Returning Projectiles bring back only the Icy Blades. They doubled the thrust too.
+- Life Tonic and Resurrection Warcry heal in builds whose damage follows their Life, such as Seething Silhouette, and on the
+  Dummy tab. They are cast when your Life is low, or by their trigger.
+- Barriers from moving and Tumbleweed Seed count Movement Speed from Dexterity and other attributes. Tumbleweed Seed also
+  counts it from buffs.
+- Damage penalties past -100% leave no damage. They gave negative damage.
+
+Follower
+- Ishtar's Mystic Spread stacks follow how often Arcane Circle is cast and how often your follower's other skills use Spell
+  Burst. The Sheet shows the average.
+
+Builds that use any of these can read higher or lower than before.
+
 0.14.0-alpha
 ------------
 Linux
