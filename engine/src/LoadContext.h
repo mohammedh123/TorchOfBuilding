@@ -58,6 +58,7 @@ struct CommandBurst {
 // Build.cpp: the helpers the steps share.
 void addLine(BuildState& b, const std::string& text, const std::string& source, const LineOptions& o = {});
 void addLines(BuildState& b, const nlohmann::json& lines, const std::string& source, const LineOptions& o = {});
+void ailmentsTakeTheirOwnLine(BuildState& b, std::size_t first);
 // j[key] read in place (an empty array when missing); j must outlive the reference, so pass a named json, never a
 // temporary (a range-for over arr(tmp(), ...) would read a destroyed object).
 const nlohmann::json& arr(const nlohmann::json& j, const char* key);

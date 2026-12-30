@@ -2692,6 +2692,8 @@ TEST_CASE("Area map: known radii at Skill Area, the others named, never guessed"
     const SkillDpsResult wide = fangs({"+50% Skill Area", "+20% additional Skill Area"});
     CHECK(wide.areas.at(0).radius == Approx(8.0 * std::sqrt(1.5 * 1.2)));
     CHECK(fangs({}, "Hound's Fangs: Volley (Noble)").areas.empty());   // no Massive Fang
+    // "+8% additional Damage for every +1 Projectile Quantity of this skill", both Fangs; the dummy still takes one Small Fang.
+    CHECK(fangs({"+3 Projectile Quantity"}).dps == Approx(fangs({}).dps * 1.24));
 
     // A card with a Radius stat of its own, one with an area and no radius, one with Shadows, one without an area.
     GameData data = attackData();

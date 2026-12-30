@@ -410,6 +410,72 @@ TEST_CASE("A slotted Warcry's buff: its stacks count the dummy's 5 plus the mini
           Approx(plain * (1.0 + 0.059 * 8 * 3.0 * 1.08 / 8.0)));
 }
 
+TEST_CASE("Cards with a line for damage and one for Ailment Damage: a skill's ailments take the bonus once") {
+    // Owner, 2026-12-30: the ailments take the second only.
+    auto run = [](const char* skill, const char* warcry) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = skill;
+        build["skills"]["active"] = {{{"name", skill}}};
+        if (warcry) build["skills"]["active"].push_back({{"name", warcry}});
+        for (const char* l : {"+100% Trauma Chance", "Adds 500 - 500 Base Trauma Damage"}) build["items"][0]["lines"].push_back(l);
+        return calculateMainSkillDps(loadBuild(gameData(), build));
+    };
+    for (const auto& [skill, warcry, each, lasts] : {std::tuple{"Focused Slash", "Fearless Warcry", 0.059, 3.0}, {"Groundshaker", "Raging Warcry", 0.0495, 3.5}}) {
+        INFO(warcry);
+        const auto plain = run(skill, nullptr), with = run(skill, warcry);
+        const double bonus = 1.0 + each * 5 * lasts / 8.0;
+        CHECK(plain.dps - plain.hitDps > 1.0);
+        if (each > 0.05) CHECK(with.hitDps == Approx(plain.hitDps * bonus));   // Raging Warcry also speeds up Demolisher Charges
+        CHECK(with.dps - with.hitDps == Approx((plain.dps - plain.hitDps) * bonus));
+    }
+    // Aim (6 s of its 10 s), Precise Projectiles (Precise too) and Steamroll.
+    auto trauma = [](const char* skill, const char* aim, const char* aura, const char* support) {
+        nlohmann::json build = attackBuild(false, false);
+        nlohmann::json supports = {nullptr, nullptr, nullptr, nullptr, nullptr};
+        if (support) supports[0] = {{"name", support}, {"level", 20}};
+        build["skills"]["main"] = skill;
+        build["skills"]["active"] = {{{"name", skill}, {"supports", supports}}};
+        if (aim) build["skills"]["active"].push_back({{"name", aim}, {"level", 20}});
+        if (aura) build["skills"]["passive"] = {{{"name", aura}, {"level", 20}}};
+        for (const char* l : {"+100% Trauma Chance", "Adds 500 - 500 Base Trauma Damage"}) build["items"][0]["lines"].push_back(l);
+        const auto r = calculateMainSkillDps(loadBuild(gameData(), build));
+        return r.dps - r.hitDps;
+    };
+    const double shot = trauma("Ice Shot", nullptr, nullptr, nullptr), blade = trauma("Berserking Blade", nullptr, nullptr, nullptr);
+    CHECK(shot > 1.0);
+    CHECK(trauma("Ice Shot", "Aim", nullptr, nullptr) == Approx(shot * (1.0 + 0.35 * 0.6)));
+    CHECK(trauma("Ice Shot", nullptr, "Precise Projectiles", nullptr) == Approx(shot * 1.35));
+    CHECK(trauma("Ice Shot", nullptr, "Precise: Precise Projectiles", nullptr) == Approx(shot * 1.40));
+    CHECK(trauma("Berserking Blade", nullptr, nullptr, "Steamroll") == Approx(blade * 1.38));
+}
+
+TEST_CASE("Charging Warcry: additional damage for Shadow Strike Skills, with Raging Warcry's level table") {
+    // tlidb's summary only: +4.95% additional damage and Ailment Damage per enemy affected at level 20, lasts 3 s, cooldown 8 s.
+    auto run = [](const char* skill, int level, std::initializer_list<const char*> lines = {}) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = skill;
+        build["skills"]["active"] = {{{"name", skill}}};
+        if (level > 0) build["skills"]["active"].push_back({{"name", "Charging Warcry"}, {"level", level}});
+        for (const char* l : lines) build["items"][0]["lines"].push_back(l);
+        const BuildState b = loadBuild(gameData(), build);
+        for (const LineReport& l : b.lines)
+            if (l.source.find("Charging Warcry") != std::string::npos) {
+                INFO(l.line << " -> " << l.error);
+                CHECK(l.ok);
+            }
+        return calculateMainSkillDps(b);
+    };
+    const double plain = run("Thunder Spike", 0).hitDps;
+    CHECK(run("Thunder Spike", 20).hitDps == Approx(plain * (1.0 + 0.0495 * 5 * 3.0 / 8.0)));
+    CHECK(run("Thunder Spike", 1).hitDps == Approx(plain * (1.0 + 0.04 * 5 * 3.0 / 8.0)));
+    CHECK(run("Thunder Spike", 20, {"+3 to the minimum number of enemies affected by Warcry"}).hitDps ==
+          Approx(plain * (1.0 + 0.0495 * 8 * 3.0 / 8.0)));
+    // Its ailments take it once; other skills nothing.
+    const char* wilt = "+100% chance to Wilt";
+    CHECK(run("Wilt Spike", 20, {wilt}).dps == Approx(run("Wilt Spike", 0, {wilt}).dps * (1.0 + 0.0495 * 5 * 3.0 / 8.0)));
+    CHECK(run("Focused Slash", 20).hitDps == Approx(run("Focused Slash", 0).hitDps));
+}
+
 TEST_CASE("Gear-triggered skills: a Warcry's or Empower skill's buff comes back no sooner than the trigger allows") {
     // Owner, 2026-11-01: buff skills a gear line triggers are up duration / cooldown of the time; the trigger's own
     // cooldown or interval holds them back further. Defensive skills and their own damage add nothing.

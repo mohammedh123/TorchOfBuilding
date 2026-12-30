@@ -728,6 +728,7 @@ void loadSupports(BuildState& b, const GameData& data, const nlohmann::json& sup
             }
             if (every > 0.0 && lasts > 0.0) stackUptime = std::min(1.0, lasts / every);
         }
+        const std::size_t before = b.mods.mods().size();
         for (const auto& l : levelText(*card, supportLevel)) {
             std::string line = l.get<std::string>();
             if (stackUptime < 1.0 && rxSearch(line, kStackEvery)) {
@@ -750,6 +751,7 @@ void loadSupports(BuildState& b, const GameData& data, const nlohmann::json& sup
             }
             addLine(b, line, source, {.scope = skill, .minions = minions});
         }
+        ailmentsTakeTheirOwnLine(b, before);
     }
 }
 
@@ -820,7 +822,9 @@ bool loadAura(BuildState& b, const GameData& data, const std::string& name, int 
         else shared.push_back(l);
     }
     for (auto [it, end] = b.auraExtras.equal_range(looseKey(auraName)); it != end; ++it) shared.push_back(it->second);
+    const std::size_t before = b.mods.mods().size();
     addLines(b, shared, source, {.effectStat = "AuraEffect", .effectScope = auraName});
+    ailmentsTakeTheirOwnLine(b, before);
     return (cardTags(*card) & bit(SkillTag::Aura)) != 0;
 }
 
@@ -2246,12 +2250,14 @@ void LoadContext::empowerUptime() {
             addLines(b, nlohmann::json::array({std::format("+{:g}% Warcry Effect", per * stacks)}), "Warcry: " + buff.name,
                      {.scope = buff.name});
         }
+        const std::size_t before = b.mods.mods().size();
         if (buff.warcry)
             addLines(b, buff.lines, "Warcry: " + buff.name,
                      {.multiplier = uptime, .effectStat = "WarcryEffect", .effectScope = buff.name, .condition = buff.condition});
         else
             addLines(b, buff.lines, "Empower: " + buff.name,
                      {.multiplier = uptime, .effectStat = "EmpowerEffect", .effectScope = buff.name, .condition = buff.condition});
+        ailmentsTakeTheirOwnLine(b, before);
         // Empowered Element's "while the supported skill lasts" (supportLines above): its share of the time.
         if (!buff.warcry) countAtShare(normalizeText(std::string(baseSkillName(buff.name))) + " is active", uptime);
         if (!buff.warcry && uptime > 0.0) empowersUp[std::string(baseSkillName(buff.name))] = uptime;
