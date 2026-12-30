@@ -751,7 +751,6 @@ TEST_CASE("Empower, Spirit Magus and follower debuff wordings") {
     CHECK(parseModLine("Gains 1 stack(s) of Focus Blessing when using a Non-Main Skill").mods.at(0).stat == "FocusBlessingSource");
     for (const char* line : {"Summons 1 Thunder Magus.", "Spirit Magi become undefeatable",
                              "Converts 100% of Spirit Magi's Physical Damage to Lightning Damage.", "Base Skill: Lightning Star.",
-                             "+40% additional Beam Length(Max Active Divinity: 1)",
                              "Activates Resonance when you use the supported skill",
                              "When using a Mobility Skill, you can use 1 stack(s) of Agility Blessing to reset the Mobility Skill's cooldown. Interval: 0.6 s"}) {
         ParseResult r = parseModLine(line);
@@ -2624,4 +2623,38 @@ TEST_CASE("Defence lines read whole keep their conditions, ranges and a core tal
     CHECK(parseModLine("Immune to Trauma while Fervor is active").mods.at(0).conditions.at(0).flag == "fervor");
     CHECK(parseModLine("Potent Resistance : +5% Max Elemental and Erosion Resistances to affected allies while this skill lasts").mods.at(0).stat ==
           "MaxFireResistance");
+}
+
+TEST_CASE("A slate's Max Active Divinity count, caps on a loss and lines that lost a part (2026-12-30)") {
+    // The count in brackets changes nothing about what a line does.
+    const ParseResult beam = parseModLine("+40% additional Beam Length(Max Active Divinity: 1)");
+    REQUIRE((beam.ok && !beam.inert && beam.mods.size() == 1));
+    CHECK(beam.mods[0].stat == "BeamLength");
+    CHECK(beam.line == "+40% additional Beam Length(Max Active Divinity: 1)");
+    const ParseResult fire = parseModLine("Converts 100% of Minion Physical Damage to Fire Damage(Max Active Divinity: 1)");
+    REQUIRE((fire.ok && !fire.inert && !fire.mods.empty()));
+    CHECK(fire.mods[0].requiredTags == bit(SkillTag::Minion));
+    // Lich's Dirge.
+    const Mod energy = parseModLine("-2% additional damage for every 1 remaining Energy, up to -50%").mods.at(0);
+    CHECK(energy.per->var == "remaining energy");
+    CHECK(energy.per->limit == 50.0);
+    const Mod realm = parseModLine("-1% additional damage taken for every stack of any blessing owned while within area of Divine Realm, up to -20%").mods.at(0);
+    CHECK(realm.per->limit == 20.0);
+    CHECK(realm.conditions.at(0).flag == "inside divine realm");
+    // Horn Ring: both stats, for Minions only.
+    const auto horn = parseModLine("+200% Critical Strike Rating and 100% Critical Strike Damage for Minions when casting an Empower Skill. Lasts for 6 s").mods;
+    REQUIRE(horn.size() == 2);
+    CHECK(horn[0].group == "CritRating|6|holds|empower");
+    CHECK(horn[1].group == "CritDamage|6|holds|empower");
+    for (const Mod& m : horn) CHECK(m.requiredTags == bit(SkillTag::Minion));
+    const auto ring = parseModLine("+18% Max Mana. +138 Skill Cost").mods;
+    REQUIRE(ring.size() == 2);
+    CHECK(ring[1].stat == "SkillCost");
+    CHECK(ring[1].value == 138.0);
+    // An Elite is there all the time: the bonus is at its cap.
+    CHECK(parseModLine("+3% Movement Speed when an Elite is Nearby, up to +9%").mods.at(0).value == 9.0);
+    const Mod luluri = parseModLine("1.5% Movement Speed per second when an Elite is nearby, up to +3 stack(s)").mods.at(0);
+    CHECK(luluri.per->maxStacks == 3.0);
+    CHECK(parseModLine("+20% Erosion Resistance Penetration and +15% Life Regain and Energy Shield Regain if you have used a Erosion Skill recently").mods.size() == 3);
+    CHECK(parseModLine("+20% Attack and Spell Block Chance and +20% Block Ratio Upper Limit after stopping movement, Lasts 8s").mods.size() == 3);
 }

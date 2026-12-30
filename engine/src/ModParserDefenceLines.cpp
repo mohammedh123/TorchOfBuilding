@@ -599,6 +599,25 @@ void addCastEffects(std::vector<Rule>& r) {
                          for (const char* stat : {"LifeRegain", "ShieldRegain"}) out.push_back(effect(stat, ModType::Base, std::stod(m[1].str()), "0|holds|own"));
                          return true;
                      }});
+    // "+20% Erosion Resistance Penetration and +15% Life Regain and Energy Shield Regain if you have used a Erosion Skill recently".
+    r.push_back(Rule{re(kStart + R"(\+?)" + kValue + R"(% erosion resistance penetration and \+?)" + kValue +
+                        "% life regain and energy shield regain if you have used an? erosion skill recently" + kEnd),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("Penetration", ModType::Base, std::stod(m[1].str())));
+                         out.back().damageTypes = bit(DamageType::Erosion);
+                         for (const char* stat : {"LifeRegain", "ShieldRegain"}) out.push_back(make(stat, ModType::Base, std::stod(m[2].str())));
+                         for (Mod& mod : out) mod.conditions.push_back({"used a erosion skill recently"});
+                         return true;
+                     }});
+    // Horn Ring: "+200% Critical Strike Rating and 100% Critical Strike Damage for Minions when casting an Empower Skill. Lasts for 6 s".
+    r.push_back(Rule{re(kStart + R"(\+?)" + kValue + R"(% critical strike rating and \+?)" + kValue +
+                        R"(% critical strike damage for minions when casting an empower skill\. lasts (?:for )?([\d.]+) ?s)" + kEnd),
+                     [=](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(effect("CritRating", ModType::Increased, std::stod(m[1].str()), m[3].str() + "|holds|empower"));
+                         out.push_back(effect("CritDamage", ModType::Base, std::stod(m[2].str()), m[3].str() + "|holds|empower"));
+                         for (Mod& mod : out) mod.requiredTags = bit(SkillTag::Minion);
+                         return true;
+                     }});
     r.push_back(Rule{re(kStart + "when casting an empower skill, regenerates " + kValue + R"(% life and mana per second\. the effect gradually falls off to 0 within ([\d.]+) ?s)" + kEnd),
                      [=](const std::smatch& m, std::vector<Mod>& out, std::string&) {
                          for (const char* stat : {"LifeRegenPct", "ManaRegenPct"}) out.push_back(effect(stat, ModType::Base, std::stod(m[1].str()), m[2].str() + "|fades|empower"));

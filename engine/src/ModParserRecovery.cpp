@@ -113,9 +113,14 @@ void addLossRules(std::vector<Rule>& r) {
                          out.push_back(poolLoss("shield", "max", "Full", "0", m[1].str()));   // Magister's Dirge
                          return true;
                      }});
-    r.push_back(Rule{re("^consumes " + kValue + "% of max life and inflicts [\\d.]+ affliction to nearby enemies when at full life\\. interval: ?([\\d.]+) ?s" + kEnd),
+    r.push_back(Rule{re("^consumes " + kValue + "% of max life and inflicts " + kValue + " affliction to nearby enemies when at full life\\. interval: ?([\\d.]+) ?s" + kEnd),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {   // Strange Snow
-                         out.push_back(poolLoss("life", "max", "Full", m[2].str(), m[1].str()));
+                         out.push_back(poolLoss("life", "max", "Full", m[3].str(), m[1].str()));
+                         // Its next line gives 10% (15%) of the Life back every 1 s, so you are at Full Life again after 2 s.
+                         // ASSUMED: every 2 s, and never with over 5% of your Life sealed, as the Life it takes (Defence.cpp).
+                         Mod affliction = make("AfflictionPerSecond", ModType::Base, std::stod(m[2].str()) / 2.0);
+                         affliction.conditions.push_back({"", true, "life sealed", 5.0 + 1e-6});
+                         out.push_back(std::move(affliction));
                          return true;
                      }});
     r.push_back(Rule{re("^loses " + kValue + "% max life and energy shield when whimsy explosion hits yourself" + kEnd),   // Trouble Maker

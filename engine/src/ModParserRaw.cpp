@@ -400,6 +400,13 @@ TOB_NOINLINE std::optional<ParseResult> rawRulingLines(const std::string& whole,
     }
     static const Re kSkillCostFlat = re(R"(^([+-]?[\d.]+) (attack |terra )?skill (?:mana )?cost$)");
     if (rxMatch(whole, nm, kSkillCostFlat)) return single(costOf(ModType::Base, nm[1].str(), nm[2].str()));
+    // A ring's "+18% Max Mana. +138 Skill Cost": both.
+    static const Re kManaAndCost = re(R"(^\+?([\d.]+)% max mana\. \+?([\d.]+) skill cost$)");
+    if (rxMatch(whole, nm, kManaAndCost)) {
+        ParseResult both = single(make("MaxMana", ModType::Increased, std::stod(nm[1].str())));
+        both.mods.push_back(costOf(ModType::Base, nm[2].str(), ""));
+        return both;
+    }
     // Archmage's Hands (owner, 2026-12-09): "The skill cost is fixed at N" sets every skill's cost; Mana consumed some other
     // way ("Consumes X% of current Mana", Rosa's Mystic Mercury) comes on top of it (CalcContext::skillCostPerCast).
     static const Re kSkillCostFixed = re(R"(^the skill cost is fixed at ([\d.]+)$)");
