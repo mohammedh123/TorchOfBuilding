@@ -199,7 +199,23 @@ void CalcContext::miraculousSkills() {
         }
 }
 
+// A Blessing at its max stacks for `up` of the time, at `stacks` (permanent ones in) the rest of it: `stacks` on average.
+void CalcContext::raiseToMax(const std::string& t, double up, double& stacks) {
+    double most = blessingMax(t) + base("Additional" + t + "Blessing");
+    if (fixedMax) most = std::min(most, fixedMax->value);
+    if (up <= 0.0 || stacks >= most) return;
+    stacks += up * (most - stacks);
+    std::string var = t + " blessing";
+    var[0] = static_cast<char>(std::tolower(static_cast<unsigned char>(var[0])));
+    cfg.vars[var] = stacks;
+    cfg.flags[var + " active"] = true;
+    defenceFlag(var + " active");
+}
+
 void CalcContext::blessingCounts() {
+    // Asked before the counts are worked out: those are written to the same vars.
+    const bool setFocus = cfg.var("focus blessing").has_value(), setAgility = cfg.var("agility blessing").has_value(),
+               setTenacity = cfg.var("tenacity blessing").has_value();
     focus = blessingStacks("Focus", maxFocus, true);
     agility = blessingStacks("Agility", maxAgility, !flagSet("CannotGainAgilityBlessing") && !agilityToTenacity,
                              tenacityToAgility ? "Tenacity" : "");
@@ -209,9 +225,9 @@ void CalcContext::blessingCounts() {
     if (const double gains = miraculousGains(); gains > 0.0) {
         miraculousStates(gains);
         const double up = cfg.varOr("miraculous gain blessings up", 1.0 - std::pow(0.75, gains * 6.0));
-        if (!cfg.var("focus blessing")) focus += up * (maxFocus - focus);
-        if (!cfg.var("agility blessing") && !flagSet("CannotGainAgilityBlessing")) agility += up * (maxAgility - agility);
-        if (!cfg.var("tenacity blessing")) tenacity += up * (maxTenacity - tenacity);
+        if (!setFocus) raiseToMax("Focus", up, focus);
+        if (!setAgility && !flagSet("CannotGainAgilityBlessing")) raiseToMax("Agility", up, agility);
+        if (!setTenacity) raiseToMax("Tenacity", up, tenacity);
         r.breakdown.add("Blessings", std::format("Miraculous Gain: {:.3g} a second, max Blessings {:.0f}% of the time", gains, up * 100.0));
         // Its 5 stacks of God of War's Blessing (owner, 2026-12-04): +10% Movement Speed and +10% Skill Area a stack, and
         // +0.5 Projectile Quantity a stack, whole projectiles only (projectileCount). Up as long as the Blessing pick.

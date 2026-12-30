@@ -743,6 +743,18 @@ TEST_CASE("Miraculous Touch: Miraculous Gain on each Elixir cast (owner, 2026-12
     CHECK(gain.castsPerSecond > plain.castsPerSecond);
     const auto& lines = gain.breakdown.sections.at("Blessings");
     CHECK(std::ranges::any_of(lines, [](const std::string& l) { return l.find("max Blessings 82% of the time") != std::string::npos; }));
+    // The stacks themselves, on average (4 max each), on top of none; what the Config sets stays.
+    const double up = 1.0 - std::pow(0.75, 6.0);
+    const char* perStack = "+10% additional damage per stack of Focus Blessing";
+    const auto stacksOf = [&](const nlohmann::json& vars) {
+        const SkillDpsResult r = skillWith("Test Spark", {touch, perStack}, vars);
+        for (const SheetStat& s : r.sheet)
+            if (s.name == "Focus Blessing stacks") return s.value;
+        return std::string();
+    };
+    CHECK(stacksOf({{"elixir skills cast recently", 4}}) == std::format("{:.3f}", 4.0 * up));
+    CHECK(stacksOf({{"elixir skills cast recently", 4}, {"focus blessing", 1}}) == "1");
+    CHECK(stacksOf(nlohmann::json::object()) == "0");
     // God of War's Blessing's 5 stacks, up as long: +50% Skill Area and Movement Speed, +2.5 Projectile Quantity (2 whole).
     CHECK(std::ranges::any_of(lines, [](const std::string& l) { return l.find("5 stacks of God of War's Blessing 82% of the time") != std::string::npos; }));
     const SkillDpsResult volley = skillWith("Test Volley", {touch}, {{"elixir skills cast recently", 4}});

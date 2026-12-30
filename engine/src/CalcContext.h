@@ -642,6 +642,7 @@ struct CalcContext {
     void devourBlessing(const std::string& t, double rate, bool configured, double& regular);   // NewGod.cpp
     double devourFervor(double rating, double perSecond, bool fixed);   // NewGod.cpp
     double miraculousGains();   // Blessings.cpp: Miraculous Gain's triggers a second
+    void raiseToMax(const std::string& t, double up, double& stacks);   // Blessings.cpp: Miraculous Gain's max Blessings
     void miraculousSkills();   // Blessings.cpp: its Empower and Defensive skills' lines, by the Gains a second
     void miraculousStates(double gains);   // Blessings.cpp: its picks, rolled per Gain in the Dummy
     double godOfWarUp = 0.0;   // Miraculous Gain's 5 stacks of God of War's Blessing: share of time up (blessingCounts)
