@@ -9273,6 +9273,14 @@ Ingredients</source>
         <source>The base trait is switched off, so Ingredients do nothing. Click it on the Hero Trait page to switch it back on.</source>
         <translation type="unfinished">Базовая черта отключена, поэтому материалы не действуют. Нажмите на неё на странице «Характеристики героя», чтобы снова включить.</translation>
     </message>
+    <message>
+        <source>Picking this trait: %1 DPS</source>
+        <translation type="unfinished">Если выбрать эту черту: %1 DPS</translation>
+    </message>
+    <message>
+        <source>Picking this instead of %2: %1 DPS</source>
+        <translation type="unfinished">Если выбрать эту черту вместо «%2»: %1 DPS</translation>
+    </message>
 </context>
 <context>
     <name>HexButton</name>

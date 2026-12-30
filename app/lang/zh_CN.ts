@@ -9273,6 +9273,14 @@ Ingredients</source>
         <source>The base trait is switched off, so Ingredients do nothing. Click it on the Hero Trait page to switch it back on.</source>
         <translation type="unfinished">基础特性已关闭，药材不生效。请在英雄特性页点击该特性以重新开启。</translation>
     </message>
+    <message>
+        <source>Picking this trait: %1 DPS</source>
+        <translation type="unfinished">选择此特性：%1 DPS</translation>
+    </message>
+    <message>
+        <source>Picking this instead of %2: %1 DPS</source>
+        <translation type="unfinished">选择此特性替换%2：%1 DPS</translation>
+    </message>
 </context>
 <context>
     <name>HexButton</name>

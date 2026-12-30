@@ -9,6 +9,7 @@
 
 #include "tob/Build.h"
 #include "tob/SkillDps.h"
+#include "tob/Upgrades.h"
 
 #include <QComboBox>
 #include <QDir>
@@ -324,6 +325,41 @@ void checkTraitCards(HeroEditor& page, nlohmann::json& build, const std::functio
     }
     build = before;
     page.setBuild(&build);
+}
+
+// A trait not picked shows the DPS of picking it, the same as picking it on the board (after taking off the one it replaces).
+void checkUnpickedTraits(const Selftest& self) {
+    const auto dpsOf = [&](const nlohmann::json& b) { return tob::buildDps(self.game, b); };
+    for (const char* file : {"youga_myth_test.json", "youga_ultimate_one.json", "Mia_Sage_2.json", "Girth_Rosa.json"}) {
+        nlohmann::json build = readJson(self.dataDir / "builds" / file);
+        HeroEditor page(self.game.traits, self.data.crafting);
+        page.setDpsFunction(dpsOf);
+        page.setBuild(&build);
+        const nlohmann::json before = build;
+        const double now = dpsOf(before);
+        int shown = 0;
+        QStringList wrong;
+        for (const bool empty : {false, true}) {   // over a pick, then into an empty slot
+            build = before;
+            if (empty) build["traits"]["picks"][2] = "";
+            page.setBuild(&build);
+            const nlohmann::json start = build;
+            const double base = dpsOf(start);
+            for (const QString& row : page.boardTraits()) {
+                const QString name = row.section('|', 0, 0), hover = row.contains("|picked") || row.contains("|group") ? QString() : page.traitDpsText(name);
+                if (hover.isEmpty()) continue;
+                ++shown;
+                if (const QString other = hover.section("instead of ", 1).section(": ", 0, -2); !other.isEmpty()) page.clickTrait(other);
+                const bool picked = page.clickTrait(name);
+                if (!picked || !hover.endsWith(": " + dpsPercent(dpsOf(build) / base - 1.0) + " DPS"))
+                    wrong << hover + " (" + name + ", " + dpsPercent(dpsOf(build) / base - 1.0) + ")";
+                build = start;
+                page.setBuild(&build);
+            }
+        }
+        std::printf("    %s: %d traits not picked show their DPS (%.4g now)\n", file, shown, now);
+        check(shown > 0 && wrong.isEmpty(), std::string(file) + ": a trait not picked shows what picking it changes " + wrong.join(" / ").toStdString());
+    }
 }
 
 // Reset All leaves the base trait; a click on the base trait switches it off (its lines stop counting) and back on (the
@@ -874,5 +910,6 @@ void checkHeroPage(const Selftest& self) {
 void selftestHero(const Selftest& self) {
     checkHeroTab(self);
     checkCreativeGenius(self);
+    checkUnpickedTraits(self);
     checkHeroPage(self);
 }

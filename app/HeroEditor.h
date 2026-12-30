@@ -82,9 +82,9 @@ public:
     // Main-skill DPS of a build (Full DPS when ticked); when set, each Memory Enhancing window shows the DPS with its
     // memory as edited against the build as it was when the window opened.
     void setDpsFunction(std::function<double(const nlohmann::json&)> dps);
-    // A trait's hover: the DPS change of the build as if it did not have that trait (what needs it goes too; traitAsk).
+    // A trait's hover: the DPS change of the build as if it did not have that trait (what needs it goes too; traitAsk), or with it picked.
     // Worked out off the UI thread, kept until the build changes.
-    QString traitDpsText(const QString& name) const;   // the same, worked out at once (checks)
+    QString traitDpsText(const QString& name);   // the same, worked out at once (checks)
     void waitForDps();
     DpsStrip* enhancingDps(int slot) const { return enhanceDps_[slot]; }   // self-test
     // Each mod's DPS in the open Enhancing window (owner, 2026-12-10; app/HeroModDps.cpp), and for the self-test: what
@@ -361,7 +361,8 @@ private:
     TraitBoard* board_;
     QPushButton* reset_;
     QWidget* card_;
-    DpsAsk traitAsk(const QString& name) const;
+    DpsAsk traitAsk(const QString& name);
+    nlohmann::json withTrait(const QString& name, QString& instead);
     class DpsAsker* dpsAsker_ = nullptr;
     std::function<double(const nlohmann::json&)> dpsOf_;
     QString cardTrait_;   // the trait whose card is shown, to show again when its DPS comes

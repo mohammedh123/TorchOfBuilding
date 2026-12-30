@@ -2345,9 +2345,9 @@ void HeroEditor::clearCard() {
 
 // The build, then the build as if it did not have this trait (owner, 2026-12-09): what needs it goes with it. The base
 // trait: switched off (every pick and the tree's effects go too). A pick: in a linked tree, the picks no longer reached
-// from the base trait; a pick of the three, the revival's fourth trait (it needs all three). Nothing for a trait not
-// picked, or while the base trait is switched off (no trait counts then).
-DpsAsk HeroEditor::traitAsk(const QString& name) const {
+// from the base trait; a pick of the three, the revival's fourth trait (it needs all three). A trait not picked: the
+// build with it (withTrait). Nothing while the base trait is switched off (no trait counts then).
+DpsAsk HeroEditor::traitAsk(const QString& name) {
     DpsAsk ask;
     const nlohmann::json* t = tree();
     const nlohmann::json* node = t ? nodeNamed(*t, name.toStdString()) : nullptr;
@@ -2363,7 +2363,14 @@ DpsAsk HeroEditor::traitAsk(const QString& name) const {
     const nlohmann::json nodes = traits.value("nodes", nlohmann::json::array());
     std::set<std::string> picked;
     for (const auto& n : nodes) picked.insert(n.value("name", ""));
-    if (!picked.erase(name.toStdString())) return ask;   // not picked
+    if (!picked.erase(name.toStdString())) {
+        QString instead;
+        const nlohmann::json with = withTrait(name, instead);
+        if (with.is_null()) return ask;   // no way to it from the picks made
+        ask.labels << (instead.isEmpty() ? tr("Picking this trait: %1 DPS") : tr("Picking this instead of %2: %1 DPS").replace("%2", lang::name(instead)));
+        ask.builds = {*build_, with};
+        return ask;
+    }
     std::string base;
     std::map<long long, std::string> names;
     for (const auto& n : (*t)["nodes"]) {
@@ -2392,7 +2399,60 @@ DpsAsk HeroEditor::traitAsk(const QString& name) const {
     return ask;
 }
 
-QString HeroEditor::traitDpsText(const QString& name) const {
+// The build with the trait picked, as clickTrait picks it, and the pick it takes the place of. In a linked tree with no pick left it
+// takes the last pick it could be; later picks it no longer leads to go. Null when it cannot be picked.
+nlohmann::json HeroEditor::withTrait(const QString& name, QString& instead) {
+    const nlohmann::json* t = tree();
+    nlohmann::json copy = *build_;
+    nlohmann::json& traits = copy["traits"];
+    const auto put = [&](nlohmann::json& at) {
+        instead = at.is_string() ? qs(at.get<std::string>()) : QString();
+        at = name.toStdString();
+    };
+    const auto& links = t->value("tree_links", nlohmann::json::array());
+    if (fourthOptions_.contains(name)) {
+        put(traits["extra_pick"]);
+    } else {
+        int free = -1, last = -1, second = -1;
+        for (int i = 0; i < 3; ++i) {
+            if (picks_[i]->findData(name) > 0) {
+                last = i;
+                if (free < 0 && traits["picks"][i] == "") free = i;
+            }
+            if (picksB_[i]->findData(name) > 0) second = i;
+        }
+        if (free < 0) free = last;
+        if (free < 0 && second < 0) return nullptr;
+        put(free >= 0 ? traits["picks"][free] : traits["picks_b"][second]);
+        if (!links.empty()) {
+            std::map<long long, std::string> names;
+            std::set<std::string> taken;
+            for (const auto& n : (*t)["nodes"]) {
+                names[n.value("id", 0LL)] = n.value("name", "");
+                if (n.value("required_level", 0) <= 1) taken.insert(n.value("name", ""));
+            }
+            const auto reached = [&](const std::string& pick) {
+                return !taken.contains(pick) && std::ranges::any_of(links, [&](const auto& l) {
+                    return names[l.value("child", 0LL)] == pick && taken.contains(names[l.value("parent", 0LL)]);
+                });
+            };
+            for (auto& pick : traits["picks"]) {
+                const std::string text = pick.is_string() ? pick.get<std::string>() : "";
+                if (reached(text)) taken.insert(text);
+                else pick = "";
+            }
+            const bool full = std::ranges::none_of(traits["picks"], [](const auto& pick) { return pick == ""; });
+            if (traits.contains("extra_pick") && (!full || !reached(traits.value("extra_pick", "")))) traits.erase("extra_pick");
+        }
+    }
+    nlohmann::json* const own = build_;
+    build_ = &copy;
+    writeTraits();
+    build_ = own;
+    return copy;
+}
+
+QString HeroEditor::traitDpsText(const QString& name) {
     const DpsAsk ask = traitAsk(name);
     return dpsOf_ ? dpsLinesText(dpsLines(ask, dpsOfAll(ask, dpsOf_))) : QString();
 }
