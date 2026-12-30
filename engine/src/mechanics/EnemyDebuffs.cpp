@@ -72,34 +72,16 @@ bool CalcContext::dealsInfiltrationType(DamageType type) {
 // Infiltrations on the enemy, by type, as the share of the time each is up (Vajra Handguards); Config sets the count.
 void CalcContext::infiltrationEffects() {
     infiltrationsSet = cfg.var("infiltration effects").has_value();
-    if (enemyGets("InflictFireInfiltration") || dealsInfiltrationType(DamageType::Fire)) {
-        hasInfiltration(DamageType::Fire, 1.0);
-        Mod m = builtin("DamageTaken", ModType::Additional, 13.0, "Fire Infiltration");
-        m.damageTypes = bit(DamageType::Fire);
-        m.effectStat = "FireInfiltrationEffect";
-        db.add(m);
-        debuffRow("Fire Infiltration");
-    }
+    if (enemyGets("InflictFireInfiltration") || dealsInfiltrationType(DamageType::Fire))
+        inflictInfiltration(DamageType::Fire, 1.0, "Fire Infiltration");
     // Lightning Infiltration (in-game tooltip, owner 2026-10-28): +13% additional Lightning Damage taken (its Attack
     // Speed reduction is the enemy's). On-crit sources need the skill to crit.
     if (enemyGets("InflictLightningInfiltration") || dealsInfiltrationType(DamageType::Lightning) ||
         build.externalDebuffs.contains("InflictLightningInfiltrationOnCrit") ||
-        (flagSet("InflictLightningInfiltrationOnCrit") && cfg.varOr("crit chance", 1.0) > 0.0)) {
-        hasInfiltration(DamageType::Lightning, 1.0);
-        Mod m = builtin("DamageTaken", ModType::Additional, 13.0, "Lightning Infiltration");
-        m.damageTypes = bit(DamageType::Lightning);
-        m.effectStat = "LightningInfiltrationEffect";
-        db.add(m);
-        debuffRow("Lightning Infiltration");
-    }
-    if (enemyGets("InflictColdInfiltration") || dealsInfiltrationType(DamageType::Cold)) {
-        hasInfiltration(DamageType::Cold, 1.0);
-        Mod m = builtin("DamageTaken", ModType::Additional, 13.0, "Cold Infiltration");
-        m.damageTypes = bit(DamageType::Cold);
-        m.effectStat = "ColdInfiltrationEffect";
-        db.add(m);
-        debuffRow("Cold Infiltration");
-    }
+        (flagSet("InflictLightningInfiltrationOnCrit") && cfg.varOr("crit chance", 1.0) > 0.0))
+        inflictInfiltration(DamageType::Lightning, 1.0, "Lightning Infiltration");
+    if (enemyGets("InflictColdInfiltration") || dealsInfiltrationType(DamageType::Cold))
+        inflictInfiltration(DamageType::Cold, 1.0, "Cold Infiltration");
     // Intimidated (tlidb, confirmed): +12% additional damage taken, scaled by Intimidating Effect.
     if (enemyGets("InflictIntimidated") || cfg.flag("intimidated")) {
         cfg.flags["intimidated"] = true;
@@ -115,16 +97,24 @@ void CalcContext::infiltrationEffects() {
 void CalcContext::allInfiltrations() {
     const double share = std::clamp(base("InflictAllInfiltrations") / 100.0, 0.0, 1.0);
     if (share <= 0.0) return;
-    for (const auto& [type, name] : {std::pair{DamageType::Fire, "Fire"}, {DamageType::Cold, "Cold"}, {DamageType::Lightning, "Lightning"}}) {
-        const double had = infiltrations.contains(type) ? infiltrations.at(type) : 0.0;
-        if (had >= share) continue;
-        hasInfiltration(type, share);
-        Mod m = builtin("DamageTaken", ModType::Additional, 13.0 * (share - had), std::string(name) + " Infiltration");
-        m.damageTypes = bit(type);
-        m.effectStat = std::string(name) + "InfiltrationEffect";
-        db.add(std::move(m));
-        if (had <= 0.0) debuffRow(std::string(name) + " Infiltration");
-    }
+    inflictInfiltration(DamageType::Fire, share, "Fire Infiltration");
+    inflictInfiltration(DamageType::Cold, share, "Cold Infiltration");
+    inflictInfiltration(DamageType::Lightning, share, "Lightning Infiltration");
+}
+
+// One source's Infiltration, up for `share` of the time: +13% additional damage of its type taken. An enemy has one
+// Infiltration of a type, whatever puts it on (owner, 2026-12-30: copies of a debuff never add up), so only the share no
+// earlier source covers is added.
+void CalcContext::inflictInfiltration(DamageType type, double share, const std::string& source) {
+    const double had = infiltrations.contains(type) ? infiltrations.at(type) : 0.0;
+    if (share <= had) return;
+    hasInfiltration(type, share);
+    const std::string name = std::string(toString(type)) + " Infiltration";
+    Mod m = builtin("DamageTaken", ModType::Additional, 13.0 * (share - had), source);
+    m.damageTypes = bit(type);
+    m.effectStat = std::string(toString(type)) + "InfiltrationEffect";
+    db.add(std::move(m));
+    if (had <= 0.0) debuffRow(name);
 }
 
 void CalcContext::hasInfiltration(DamageType type, double up) {

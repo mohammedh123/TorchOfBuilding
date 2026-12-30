@@ -1772,6 +1772,15 @@ TEST_CASE("Rosa's Realm of Mercury: uptime from the Pts cycle or Config, and Mer
     const double coldWithout = skillWith("Test Strike", {cold, "Gains Mystic Mercury", realm, baptism}, fullRealm).dps;
     const SkillDpsResult coldWith = skillWith("Test Strike", {cold, "Gains Mystic Mercury", realm, baptism, infiltration}, fullRealm);
     CHECK(coldWith.dps == Approx(coldWithout * 1.13));
+    // A talent's Cold Infiltration is the same debuff, so with both it counts once (owner, 2026-12-30; GitHub issue 66), and
+    // it covers the time the trait's own is off.
+    const char* talent = "Inflicts Cold Infiltration when dealing damage";
+    CHECK(skillWith("Test Strike", {cold, "Gains Mystic Mercury", realm, baptism, infiltration, talent}, fullRealm).dps ==
+          Approx(coldWith.dps));
+    const nlohmann::json someRealm = {{"realm of mercury uptime", 10.0}};
+    const double some = skillWith("Test Strike", {cold, "Gains Mystic Mercury", realm, baptism, infiltration, talent}, someRealm).dps;
+    CHECK(some == Approx(skillWith("Test Strike", {cold, "Gains Mystic Mercury", realm, baptism, talent}, someRealm).dps));
+    CHECK(some == Approx(skillWith("Test Strike", {cold, "Gains Mystic Mercury", realm, baptism}, someRealm).dps * 1.13));
     // Unconverted Physical deals no Elemental damage: Lightning Infiltration, which its hits do not take.
     CHECK(skillWith("Test Strike", {"Gains Mystic Mercury", realm, baptism, infiltration}, fullRealm).dps ==
           Approx(skillWith("Test Strike", {"Gains Mystic Mercury", realm, baptism}, fullRealm).dps));

@@ -460,6 +460,7 @@ struct CalcContext {
     double controlInTurn();
     bool dealsInfiltrationType(DamageType type);
     void hasInfiltration(DamageType type, double up);
+    void inflictInfiltration(DamageType type, double share, const std::string& source);
 
     // --- Buffs.cpp ------------------------------------------------------------------------------------------
     double terraCastRate = 0.0;

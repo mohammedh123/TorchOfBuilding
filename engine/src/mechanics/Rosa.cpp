@@ -377,14 +377,8 @@ void CalcContext::mysticMercury() {
         std::vector<DamageType> types;
         if (trinity > 0.0) types = {DamageType::Fire, DamageType::Cold, DamageType::Lightning};
         else types = {baptismInfiltrationType()};
-        for (const DamageType t : types) {
-            const char* name = t == DamageType::Cold ? "Cold" : t == DamageType::Fire ? "Fire" : "Lightning";
-            hasInfiltration(t, up);
-            Mod m = builtin("DamageTaken", ModType::Additional, 13.0 * up, std::format("{} Infiltration (Mercury Baptism)", name));
-            m.damageTypes = bit(t);
-            m.effectStat = std::format("{}InfiltrationEffect", name);
-            db.add(m);
-        }
+        for (const DamageType t : types)
+            inflictInfiltration(t, up, std::format("{} Infiltration (Mercury Baptism)", toString(t)));
     }
 }
 
