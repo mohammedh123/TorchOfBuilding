@@ -1,6 +1,41 @@
 TorchOfBuilding - patch notes
 =============================
 
+0.14.2-alpha
+------------
+Pactspirits
+- The Fate and Pactspirit lists show each entry's DPS change under its name, best first. Click a slot on the board to see the
+  numbers for that slot.
+
+Hero
+- Hovering a trait you have not picked shows the DPS it would give, and which trait it would replace.
+- Hero Memory crafting opens on the fixed affix, which starts at T1: its T0 comes from Memory Revival. You can still pick T0 by
+  hand, and saved memories keep their tiers.
+
+Cast Speed breakpoints
+- Spell Tangles and Immolating World's trigger cast on whole frames, so some Cast Speed gives no DPS until the next step. Hovers
+  that read +0% now say how much Cast Speed is missing and what the next step gives. They also say when a change reaches a
+  step or falls below one.
+- The Sheet has a row for it beside Cast Speed.
+
+Gear
+- Vorax limbs: the Organ Grafts are sorted into a tab for each gear slot, opened on the limb's own.
+- Organ Grafts offer the lines a legendary rolls one of, such as Folklore of Locking Fingers'. They were missing.
+- The hover card in New item closes when you double-click an item. It could stay on the screen, even over other programs.
+
+Elixir of Immortality
+- Temporary Mana and Temporary Life count as part of your current and Max Mana and Life. Mind Focus, lines for every so much
+  Max Mana, and Mana restored or spent as a share of it all see them.
+- They also grow from what your hits and casts restore, and from Tonics on a Sage.
+- Main shows both, with the game's bright layer over the Life and Mana hexagons. The Sheet has a Temporary Mana row.
+
+Talents and gear lines
+- Miraculous Touch: Miraculous Gain's max Focus, Agility and Tenacity Blessings count. They were never added, so builds with it
+  read higher.
+- Lich's Dirge: Activation Mediums are Exclusive, so they no longer add to its Aura Effect. Builds with it and Mediums read
+  lower.
+- Lich's Dirge: supports over your character's Energy no longer turn its damage loss into a bonus.
+
 0.14.1-alpha
 ------------
 Linux
