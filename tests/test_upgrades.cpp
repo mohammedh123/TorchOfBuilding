@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
+#include <set>
 
 using namespace tob;
 using Catch::Approx;
@@ -141,8 +142,8 @@ TEST_CASE("Support fit follows support_rules.json") {
     // The text's reason stays when both say no.
     CHECK(supportFits(skills, "Homing Frost Bolt", "Mass Effect", &why) == SupportFit::DoesNotFit);
     CHECK(why == "it supports Empower Skills");
-    // A summon: the game's "no" leaves it to the text (Blind on a Module, used in Mia's Sage setup), and a passive
-    // summon still takes no Preparation.
+    // A summon: the rule reads its minions' skills too (Blind on a Module, used in Mia's Sage setup), and a passive summon still
+    // takes no Preparation.
     CHECK(supportFits(skills, "Module: Ratlin Stormer Captain", "Blind") != SupportFit::DoesNotFit);
     CHECK(supportFits(skills, "Summon Thunder Magus", "Preparation") == SupportFit::DoesNotFit);
 }
@@ -178,6 +179,48 @@ TEST_CASE("An Activation Medium goes on no Passive Skill") {
     CHECK(supportFits(skills, "Biting Cold", "Activation Medium: Elite") != SupportFit::DoesNotFit);
     // The Magi's own supports, whose cards also say "each Active Skill".
     CHECK(supportFits(skills, "Summon Thunder Magus", "Summon Thunder Magus: Continuation (Magnificent)") == SupportFit::Fits);
+}
+
+// The game's support shop for Summon Thunder Magus, whole (owner's screenshots, 2026-12-30). It does not show the "Precise" versions or
+// the skill's own Noble and Magnificent supports.
+TEST_CASE("Summon Thunder Magus takes exactly the supports the game offers it") {
+    const std::set<std::string> shop = {
+        "Empowered Element", "Thrive in Adversity", "Resurgence", "Weakness Infiltration", "Reckless Aggression", "Seize",
+        "Swiftstep Spell", "Empowered Insight", "Windbolt", "Target Projection", "Sluggish", "Exhaustion", "Vigor Restitution",
+        "Mana Convergence", "Phantom Trace", "Blessed Leap", "Dual Onslaught", "Vigilant Guard", "Honed Edge", "Rising Evil",
+        "Frostbloom", "Elemental Conversion", "Tangle Surge", "Willpower", "Protection Field", "Friend of Spirit Magi",
+        "Added Physical Damage", "Harvest Time", "Savage Growth", "Psychic Burst", "Mass Effect", "Well-Fought Battle",
+        "Elemental Duo", "Servant Life", "Servant Damage", "Cooldown Reduction", "Seal Conversion", "Enhanced Ailment",
+        "Ailment Termination", "Electric Punishment", "Blind", "Pain Amplification", "Wind Projectiles", "Attack Focus",
+        "Restrain", "Fire Explosion", "Elemental Impact", "Hunting Tempo", "Cataclysm", "Projectile Penetration", "Grudge",
+        "Slow Projectile", "Recklessness", "Elemental Fusion", "Control Spell", "Added Lightning Damage", "Added Cold Damage",
+        "Added Fire Damage", "Shortened Duration", "Jump", "Cost Conversion", "Quick Decision", "Passivation",
+        "Electric Overload", "Improved Corrosion", "Deep Wounds", "Lightning to Cold", "Physical to Fire",
+        "Critical Strike Damage Increase", "Critical Strike Rating Increase", "Added Erosion Damage", "Extended Duration",
+        "High Voltage", "Additional Ignite", "Glacial Freeze", "Tendonslicer", "Overload", "Multistrike",
+        "Multiple Projectiles"};
+    const nlohmann::json& skills = gameData().skills;
+    for (const auto& [name, card] : skills.items()) {
+        const auto tags = card.value("tags", nlohmann::json::array());
+        if (std::ranges::find(tags, "Support") == tags.end() || name.starts_with("Precise") || name.ends_with(")")) continue;
+        INFO(name);
+        CHECK(supportFits(skills, "Summon Thunder Magus", name) == (shop.contains(name) ? SupportFit::Fits : SupportFit::DoesNotFit));
+    }
+}
+
+TEST_CASE("A summon's supports go by its own Minions' skills") {
+    const nlohmann::json& skills = gameData().skills;
+    // No Magus or troop curses, and only some use Projectiles, Melee or Area Skills.
+    for (const char* summon : {"Summon Fire Magus", "Summon Frost Magus", "Summon Rock Magus", "Summon Erosion Magus", "Summon Machine Guard",
+                               "Module: Trog Mage"}) {
+        INFO(summon);
+        for (const char* wrong : {"Deepened Curse", "Periodic Burst", "Aura Amplification", "Multiple Projectiles"})
+            CHECK(supportFits(skills, summon, wrong) == SupportFit::DoesNotFit);
+        CHECK(supportFits(skills, summon, "Increased Area") == SupportFit::Fits);
+    }
+    CHECK(supportFits(skills, "Summon Spider Tank", "Multiple Projectiles") == SupportFit::Fits);
+    CHECK(supportFits(skills, "Summon Rock Magus", "Steamroll") == SupportFit::Fits);
+    CHECK(supportFits(skills, "Summon Fire Magus", "Steamroll") == SupportFit::DoesNotFit);
 }
 
 // Every support in the test builds was set up in game, so none may be refused.

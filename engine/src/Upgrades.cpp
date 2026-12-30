@@ -200,6 +200,24 @@ SupportFit fitFromGameRule(const nlohmann::json& skillCard, const nlohmann::json
     return needed && !excluded ? SupportFit::Fits : SupportFit::DoesNotFit;
 }
 
+// Whether a support's rule fits a summon by the tags of the summon together with one of its Minions' skills ("minion_game_tags", put on
+// its card by GameData::load). This gives the game's own list for Summon Thunder Magus, all 79 supports (owner's screenshots,
+// 2026-12-30): Target Projection (Lightning Star is a Projectile Skill) and Control Spell (the summon is a Spell, the arrow hits), not
+// Deepened Curse. nullopt when the tables lack a part.
+std::optional<bool> fitsMinions(const nlohmann::json& summonCard, const nlohmann::json& supportCard) {
+    const auto minionsIt = summonCard.find("minion_game_tags");
+    const auto ownIt = summonCard.find("game_tags");
+    const auto ruleIt = supportCard.find("support_rule");
+    if (minionsIt == summonCard.end() || ownIt == summonCard.end() || ruleIt == supportCard.end()) return std::nullopt;
+    const nlohmann::json needs = ruleIt->value("needs", nlohmann::json::array()), excludes = ruleIt->value("excludes", nlohmann::json::array());
+    const auto own = ownIt->get<std::set<long long>>();
+    return std::any_of(minionsIt->begin(), minionsIt->end(), [&](const nlohmann::json& skill) {
+        auto tags = skill.get<std::set<long long>>();
+        tags.insert(own.begin(), own.end());
+        return anyGroup(needs, tags) && !anyGroup(excludes, tags);
+    });
+}
+
 } // namespace
 
 TagChange supportTagChange(const nlohmann::json& supportCard) {
@@ -293,8 +311,14 @@ SupportFit supportFits(const nlohmann::json& skillData, const std::string& skill
         return text;
     }
     // A summon's supports act on its minions' skills (Target Projection on Summon Thunder Magus, Blind on a Module, both
-    // used in game), whose tags the summon's own card lacks: there the game's "no" leaves it to the card's text.
+    // used in game), whose tags the summon's own card lacks: there the rule is asked of those skills. Without their tags the
+    // card's text decides.
     if (summonsMinions(card)) {
+        if (const auto fits = fitsMinions(original, skillData[support])) {
+            if (*fits) return SupportFit::Fits;
+            if (reason) *reason = !why.empty() ? why : "it supports neither " + skill + " nor its Minions' skills";
+            return SupportFit::DoesNotFit;
+        }
         if (reason) *reason = why;
         return text;
     }

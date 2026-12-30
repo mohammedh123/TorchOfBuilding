@@ -5,6 +5,7 @@
 #include <fstream>
 #include <future>
 #include <regex>
+#include <set>
 #include <stdexcept>
 
 namespace tob {
@@ -55,22 +56,36 @@ void markMinionSkills(nlohmann::json& skills, const nlohmann::json& minions) {
     auto mark = [&](const std::string& name) {
         if (const auto it = skills.find(name); it != skills.end() && it->is_object()) (*it)["minion_skill"] = true;
     };
+    // The summon's card keeps each of its minions' skills' "game_tags", for the supports that act on those (supportFits).
+    auto owns = [&](const std::string& summon, const std::string& name) {
+        const auto card = skills.find(summon), minion = skills.find(name);
+        if (card != skills.end() && card->is_object() && minion != skills.end() && minion->contains("game_tags"))
+            (*card)["minion_game_tags"].push_back((*minion)["game_tags"]);
+    };
     if (const auto it = minions.find("skills"); it != minions.end() && it->is_object())
         for (const auto& [name, card] : it->items()) mark(name);
     if (const auto it = minions.find("troops"); it != minions.end() && it->is_object())
         for (const auto& [troop, entry] : it->items())
             if (entry.is_object())
                 for (const auto& name : entry.value("minion_skills", nlohmann::json::array()))
-                    if (name.is_string()) mark(name.get<std::string>());
+                    if (name.is_string()) {
+                        mark(name.get<std::string>());
+                        owns(troop, name.get<std::string>());
+                    }
     // A Spirit Magus' skills, named on its Summon card ("Base Skill: Blazing Dance"; owner, 2026-12-04: still offered).
     // The Fire Magus card says "Rising Molten", its own card "Molten Rising" (as loadMagus reads it).
     static const std::regex kNamed(R"(^(?:Base Skill|Enhanced Skill|Empower Skill|Ultimate): (.+?)\.?$)");
     for (const auto& [summon, card] : skills.items()) {
         if (!card.is_object() || !summon.starts_with("Summon ") || !summon.ends_with(" Magus")) continue;
+        std::set<std::string> named;
         for (const auto& block : card.value("description", nlohmann::json::array()))
             for (const auto& line : block.is_array() ? block : nlohmann::json::array())
                 if (std::smatch m; line.is_string() && std::regex_match(line.get_ref<const std::string&>(), m, kNamed))
-                    mark(m[1].str() == "Rising Molten" ? "Molten Rising" : m[1].str());
+                    named.insert(m[1].str() == "Rising Molten" ? "Molten Rising" : m[1].str());
+        for (const std::string& name : named) {   // after the loop: this adds to the card it reads
+            mark(name);
+            owns(summon, name);
+        }
     }
     // Cards tlidb lists as active skills that the hero cannot slot (owner, 2026-12-04: Aember Rain; its card's text is the
     // troop skill Aimed Shot's).

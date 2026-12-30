@@ -54,8 +54,8 @@ std::vector<StatWeight> statWeights(const GameData& data, const nlohmann::json& 
 
 // Whether a support can support a skill. The rule in support_rules.json decides first (from tli-dps-calc's
 // CC0 tables: the skill's tags against the support's needs and excludes; owner 2026-12-03: these rules win over the
-// card's text). A summon's supports act on its minions' skills, whose tags the summon lacks, so for a summon the
-// rule's "no", and any skill or support with no rule, fall back on the support card's text: "Supports Spell
+// card's text). A summon's supports act on its minions' skills too, so for a Synthetic Troop or Spirit Magus the rule reads the
+// summon's tags with each of those skills'. Any skill or support with no rule falls back on the support card's text: "Supports Spell
 // Skills.", "Supports Empower, Defensive, ... and Elixir Skills.", "Supports Focused Shot.", "Cannot support
 // Channeled Skills or Attack Skills." Unknown when the card says something the reader does not understand
 // ("Supports skills that hit enemies"), so callers only refuse on DoesNotFit.
