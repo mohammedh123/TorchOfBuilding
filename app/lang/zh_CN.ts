@@ -12736,6 +12736,14 @@ This also shows the Summary&apos;s sections as at first and offers a skipped upd
         <source>Show backups...</source>
         <translation type="unfinished">显示备份...</translation>
     </message>
+    <message>
+        <source>Show hover cards in OBS&apos;s Window Capture</source>
+        <translation type="unfinished">在 OBS 的窗口捕获中显示悬停卡片</translation>
+    </message>
+    <message>
+        <source>For streaming and recording. Window Capture leaves out hover cards, tooltips and dropdown lists, which are windows of their own; with this on they are drawn inside the app&apos;s window.</source>
+        <translation type="unfinished">用于直播和录制。窗口捕获不会包含悬停卡片、提示和下拉列表，因为它们是独立的窗口；开启后，它们会绘制在应用窗口内。</translation>
+    </message>
 </context>
 <context>
     <name>SkillBoard</name>

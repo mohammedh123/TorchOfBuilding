@@ -73,7 +73,7 @@ namespace {
 QString withoutKnown(QString text) {
     static const QRegularExpression known(
         "<[^>]*>|&nbsp;|&middot;|https?://\\S+|torchofbuilding://|Open in TorchOfBuilding|TorchOfBuilding|Torchlight Infinite|TLI Companion|UE_game\\.log|Saved\\\\Logs|"
-        "GitHub|Windows|\\bLv ?\\d*\\b|\\bLv $|\\bOK\\b|\\bI{2,3}\\b|OLED|DPS|Ctrl|Shift|Delete|\\bEsc\\b|\\bAlt\\b|F5|\\b\\d+x\\b|\\b\\d+(\\.\\d+)?\\s?[KMBTs]\\b|\\b[LRMO]\\b|English|"
+        "GitHub|Windows|\\bOBS\\b|\\bLv ?\\d*\\b|\\bLv $|\\bOK\\b|\\bI{2,3}\\b|OLED|DPS|Ctrl|Shift|Delete|\\bEsc\\b|\\bAlt\\b|F5|\\b\\d+x\\b|\\b\\d+(\\.\\d+)?\\s?[KMBTs]\\b|\\b[LRMO]\\b|English|"
         "Language|draft|issue|\\bID\\b|Custom modifiers|Crafter|TOB1:|tlicompanion\\.com|API|XD Inc|Discord|json|Tab\\b|tlidb|\\b[A-Z]{2}\\d\\b|\\bFE\\b|"
         "\\b[A-Z]:\\\\\\S*(?: \\S+)*|\\\\\\S+");   // a path, whole or from Documents on
     return text.remove(known);

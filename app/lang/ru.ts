@@ -12736,6 +12736,14 @@ This also shows the Summary&apos;s sections as at first and offers a skipped upd
         <source>Show backups...</source>
         <translation type="unfinished">Показать резервные копии...</translation>
     </message>
+    <message>
+        <source>Show hover cards in OBS&apos;s Window Capture</source>
+        <translation type="unfinished">Показывать карточки подсказок при захвате окна в OBS</translation>
+    </message>
+    <message>
+        <source>For streaming and recording. Window Capture leaves out hover cards, tooltips and dropdown lists, which are windows of their own; with this on they are drawn inside the app&apos;s window.</source>
+        <translation type="unfinished">Для стримов и записи. Захват окна не видит карточки подсказок, всплывающие подсказки и выпадающие списки: это отдельные окна. С этой настройкой они рисуются внутри окна приложения.</translation>
+    </message>
 </context>
 <context>
     <name>SkillBoard</name>

@@ -1,3 +1,4 @@
+#include "CaptureCopies.h"
 #include "Editors.h"
 #include "Lang.h"
 #include "LinkHandler.h"
@@ -32,6 +33,7 @@ int main(int argc, char* argv[]) {
     prefs::applyScale();
     QApplication app(argc, argv);
     prefs::fitWindowsToScreen();
+    capturecopies::apply();
     lang::start();
     QIcon icon;
     for (int size : {16, 24, 32, 48, 64, 128, 256}) icon.addFile(QString(":/icon/TorchOfBuilding_%1.png").arg(size));

@@ -44,6 +44,9 @@ void setWatchGameLog(bool on);
 bool keywordHint();   // the note under a hover card that Ctrl reaches its keywords; off once the player did it (Keywords.h)
 void setKeywordHint(bool on);
 
+bool captureHovers();   // hover cards also drawn inside the window, for OBS's Window Capture (CaptureCopies.h); off by default
+void setCaptureHovers(bool on);
+
 // How much of the processor Find upgrades takes (owner, 2026-12-26): light, the default, a quarter of its threads (1 to 8);
 // else three quarters (2 to 16).
 bool lightUpgrades();

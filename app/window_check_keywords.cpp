@@ -2,6 +2,7 @@
 // (Keywords.h). Dev: TOB_KEYWORD_SHOT=<folder> saves the window with the cards as they lie on it.
 #include "window_check.h"
 
+#include "CaptureCopies.h"
 #include "Editors.h"
 #include "GearView.h"
 #include "Keywords.h"
@@ -191,12 +192,48 @@ void checkGear(Run& run) {
     }
 }
 
+// With cards drawn inside the window for OBS's Window Capture (CaptureCopies.h): the window's own picture has each item card, and
+// holding one with Ctrl works as before.
+void checkCaptured(Run& run) {
+    prefs::setCaptureHovers(true);
+    capturecopies::apply();
+    auto* gear = run.w.findChild<GearEditor*>();
+    openTab(gear);
+    int cards = 0, right = 0;
+    double most = 0.0, all = 0.0;
+    for (ItemTile* tile : gear->findChildren<ItemTile*>()) {
+        if (!tile->isVisible() || tile->id() <= 0 || cards >= 12) continue;
+        emit tile->hovered();
+        wait(40);
+        QWidget* card = nullptr;
+        for (QWidget* w : QApplication::topLevelWidgets())
+            if (dynamic_cast<ItemCardPopup*>(w) && w->isVisible()) card = w;
+        if (card) {
+            ++cards;
+            all += capturecopies::lastMs();
+            most = std::max(most, capturecopies::lastMs());
+            const QRect in = QRect(run.w.mapFromGlobal(card->mapToGlobal(QPoint(8, 8))), card->size() - QSize(16, 16)).intersected(run.w.rect());
+            const QRect own(card->mapFromGlobal(run.w.mapToGlobal(in.topLeft())), in.size());
+            right += run.w.grab(in).toImage().convertToFormat(QImage::Format_RGB32) == card->grab().copy(own).toImage().convertToFormat(QImage::Format_RGB32);
+            if (const QString dir = qEnvironmentVariable("TOB_KEYWORD_SHOT"); !dir.isEmpty() && cards == 1) run.w.grab().save(QDir(dir).filePath("captured.png"));
+        }
+        emit tile->left();
+        wait(5);
+    }
+    run.check(cards > 3 && right == cards, QString("a window capture has each item card (%1 of %2; drawing one took %3 ms, at most %4)")
+                                               .arg(right).arg(cards).arg(cards ? all / cards : 0.0, 0, 'f', 1).arg(most, 0, 'f', 1));
+    checkGear(run);
+    prefs::setCaptureHovers(false);
+    capturecopies::apply();
+}
+
 }  // namespace
 
 void keywordCards(Run& run) {
     checkHint(run);
     checkCoreTalent(run);
     checkGear(run);
+    checkCaptured(run);
     run.check(!shownCard("talentCard") && keywords::openCards().empty(), "no hover card is left open");
 }
 
