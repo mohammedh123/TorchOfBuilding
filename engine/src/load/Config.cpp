@@ -61,7 +61,8 @@ void LoadContext::ignitedSelf() {
 
 // Savage Charge: "The character will be forced to move forward when channeling the skill": it feeds Thunder Focus on the dummy
 // (owner, 2026-12-30), so with the skill in use you are constantly moving. The Config turns it off, or sets the metres.
-// ASSUMED: at your Movement Speed (movePace, Barrier.h).
+// At your Movement Speed (movePace, Barrier.h): the owner's clip, 2026-12-30, +18% and +8% additional, no Focus Speed: a strike every
+// 4.85-4.87 s, where 40 m at 8.28 m/s is 4.83 s.
 void LoadContext::forcedMovement() {
     for (const auto& slot : arr(skills, "active")) {
         if (!slot.is_object() || !slot.value("enabled", true) || !slotUsed(slot)) continue;

@@ -1785,8 +1785,9 @@ TEST_CASE("Thunder Focus: Tremor's Numbed is on the enemy for every skill, and c
 }
 
 TEST_CASE("Savage Charge's forced movement feeds Thunder Focus (owner, 2026-12-30)") {
-    auto run = [](const char* main, bool ticked, const nlohmann::json& config) {
+    auto run = [](const char* main, bool ticked, const nlohmann::json& config, const nlohmann::json& lines = nlohmann::json::array()) {
         nlohmann::json build = attackBuild(false, false);
+        build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}});
         build["skills"]["main"] = main;
         build["skills"]["active"] = {{{"name", "Thirst Dew"}}, {{"name", "Savage Charge"}, {"full_dps", ticked}}, {{"name", "Berserking Blade"}}};
         build["skills"]["passive"] = {{{"name", "Thunder Focus"}}};
@@ -1802,6 +1803,11 @@ TEST_CASE("Savage Charge's forced movement feeds Thunder Focus (owner, 2026-12-3
     CHECK(run("Berserking Blade", false, none).parts.at(0).result.focusDps == 0.0);   // Savage Charge slotted, not used
     CHECK(run("Savage Charge", false, {{"flags_off", nlohmann::json::array({"constantly moving"})}}).parts.at(0).result.focusDps == 0.0);
     CHECK(run("Savage Charge", false, {{"vars", {{"metres moved per second", 3.0}}}}).parts.at(0).result.metresPerSecond == Approx(3.0));
+    // The owner's clip (2026-12-30), no Focus Speed: strikes 4.85 s and 4.87 s apart, 40 m each (100 Focus Pts, 5 every 2 m).
+    const nlohmann::json speed = nlohmann::json::array({"+18% Movement Speed", "+8% additional Movement Speed"});
+    const double pace = run("Savage Charge", false, none, speed).parts.at(0).result.metresPerSecond;
+    CHECK(pace == Approx(6.5 * 1.18 * 1.08));
+    CHECK(40.0 / pace == Approx(4.86).margin(0.04));
 }
 
 TEST_CASE("Rhythm: +N% additional damage a metre moved in its trigger interval, from 6.5 m/s Movement Speed (2026-11-11)") {
