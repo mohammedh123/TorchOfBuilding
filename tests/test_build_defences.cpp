@@ -1177,7 +1177,8 @@ TEST_CASE("Recovery a second: Regeneration, Regain on the Missing Life with the 
     CHECK(below.lifeRegainOnSheet == Approx(-6.25));
     CHECK(below.lifeRegain == 0.0);
     CHECK(wearing({"+45% Life Regain"}).lifeRegain == Approx(30.0));                          // the cap
-    CHECK(wearing({"+45% Life Regain", "Double Life Regain"}).lifeRegain == Approx(60.0));   // before the doubling (ASSUMED)
+    CHECK(wearing({"+45% Life Regain", "Double Life Regain"}).lifeRegain == Approx(60.0));   // before the doubling (second clip)
+    CHECK(wearing({"+42% Life Regain", "Double Life Regain", half}).lifeRegain == Approx(60.0));
     CHECK(wearing({"+10% Life Regain", "Life Regain is only effective when Life is lower than 50%"}).lifeRecovery(0.4) == 0.0);
     CHECK(wearing({"+10% Life Regain", "Life Regain is only effective when Life is lower than 50%"}).lifeRecovery(0.6) > 0.0);
     CHECK(wearing({"+10% Life Regain", "Regenerates 50 Life per second", "Cannot restore Life"}).lifeRecovery(0.5) == 0.0);

@@ -633,8 +633,8 @@ static void ailmentDamage(Defences& d, const ModDB& db, const EvalContext& ctx) 
 void regains(Defences& d, const ModDB& db, const EvalContext& ctx, const Config& config) {
     const double toRestoration = std::clamp(db.sum(ModType::Base, {"RegainToRestoration"}, ctx), 0.0, 100.0) / 100.0;
     // "Double Life Regain" doubles what each Regain gives, past the 30% cap, and the game's sheet leaves it out (owner's clip and
-    // sheets, 2026-12-31: Vorax gloves, 27.5% - 10 = 17.5% on the sheet, 34 Regains of 35% of the Missing Life). ASSUMED: what is
-    // doubled is under the cap itself.
+    // sheets, 2026-12-31: Vorax gloves, 27.5% - 10 = 17.5% on the sheet, 34 Regains of 35% of the Missing Life). What is
+    // doubled is under the cap itself (second clip: 32% in lines, 30% on the sheet, 40 Regains of 60%, not 64%).
     d.cannotRestoreLife = db.flag("CannotRestoreLife", ctx);
     // Full Load doubles both for a share of the time (load/CastEffects.cpp): the average. ASSUMED: past the cap too.
     const double doubled = std::clamp(db.sum(ModType::Base, {"RegainDoubled"}, ctx) / 100.0, 0.0, 1.0);
