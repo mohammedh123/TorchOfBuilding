@@ -136,7 +136,7 @@ bool hasShieldBase(const nlohmann::json& item) {
 } // namespace
 
 // "When holding a one-handed weapon / a two-handed weapon / a shield" from the worn weapons' types (a crafted item's
-// "craft.type", e.g. "One-Handed Sword", "STR Shield"); without a type the Config switches stay as set.
+// "craft.type", e.g. "One-Handed Sword", "STR Shield", a legendary's from its name); without a type the Config switches stay as set.
 void LoadContext::weaponConditions() {
     bool offHandWorn = false;
     std::set<std::string> weaponTypes;   // Bladerunner's Dirge: "each unique type of weapon equipped" (owner, 2026-11-07)
@@ -147,6 +147,11 @@ void LoadContext::weaponConditions() {
         offHandWorn = offHandWorn || slot == "Off Hand";
         std::string type = item.value("type", "");
         if (type.empty() && item.contains("craft") && item["craft"].is_object()) type = item["craft"].value("type", "");
+        // A legendary is saved without its type (a player's two Oathkeepers, 2026-12-31): its gear type's list has it.
+        if (type.empty())
+            if (const auto known = data.legendaryTypes.find(looseKey(obj(obj(item, "craft"), "legendary").value("name", item.value("name", ""))));
+                known != data.legendaryTypes.end())
+                type = known->second;
         if (type.empty() && slot == "Off Hand" && hasShieldBase(item)) type = "Shield";
         if (!type.empty() && !type.ends_with("Shield")) {
             weaponTypes.insert(type);

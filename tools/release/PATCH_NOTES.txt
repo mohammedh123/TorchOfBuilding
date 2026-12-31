@@ -23,6 +23,10 @@ Minions
   Minions only when another skill of yours hits the enemy. "Your own skills hit the enemy" in the Config tab changes it.
   Lines that name Minions count as before.
 
+Legendary weapons
+- Lines that go by the kind of weapon you hold (Bladerunner's "+5% additional Attack Damage for each unique type of weapon
+  equipped", "while wielding a Sword") count with legendary weapons too. Before, they needed a switch in the Config tab.
+
 Lines that showed as unread
 - Nether King's Divinity's chance to trigger Scorching Pulse when Reaping counts in builds where it did not.
 - Frigid Transmission: Thin Ice's cooldown refresh is read. It does not change DPS.

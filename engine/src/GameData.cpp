@@ -174,6 +174,12 @@ GameData GameData::load(const std::filesystem::path& dataDir) {
     d.pactspirits = readJson(dir / "pactspirits.json", false);
     d.fates = readJson(dir / "fates.json", false);
     d.newGodCores = newGodTalents(readJson(dir / "slates.json", false));
+    // A legendary's slug and name have the same looseKey, all 337 of them.
+    const nlohmann::json gearTypes = readJson(dir / "gear_types.json", false);
+    if (gearTypes.is_object())
+        for (const auto& [type, gear] : gearTypes.items())
+            if (const auto it = gear.find("legendaries"); it != gear.end())
+                for (const auto& slug : *it) d.legendaryTypes.try_emplace(looseKey(slug.get<std::string>()), type);
     const nlohmann::json supportRules = readJson(dir / "support_rules.json", false);
     d.skills = skills.get();
     // Hand-kept cards for skills tlidb has no card for (True Flame Immolation); scraped cards win.
