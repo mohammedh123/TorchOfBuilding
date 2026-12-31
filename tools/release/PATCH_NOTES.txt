@@ -1,6 +1,54 @@
 TorchOfBuilding - patch notes
 =============================
 
+0.14.3-alpha
+------------
+Ethereal Prisms and Inverse Images
+- New crafting windows, like the gear Crafter: slots, affixes you can search, the finished card, DPS values and Undo.
+- A prism offers only what it can roll in game: a Phantasmagoria the amplified affixes, others the plain ones. A rare prism
+  has no third slot.
+- Prisms you saved open and stay as they were.
+
+Slates
+- The crafting window says when other loadouts use the same slate, and "Make a copy for this loadout" gives this one its own.
+  It is also in the right-click menu.
+- Judgment also raises "Elixir Skills gain 2.5 Charging Progress every second".
+- Fallen Starlight's animation flows the same way however you turn the slate.
+
+Loadouts
+- A new slate, item or Hero Memory could appear on loadouts that had one you deleted. It no longer does.
+
+Gale Slash
+- It attacks on whole frames, so some Attack Speed gives no DPS until the next step. Hovers now say how much is missing and
+  what the next step gives, and the Sheet has a row for it.
+
+Sage
+- Hero Trait Effects shows the uptime, casts a second and duration of every Elixir, not only the Scent Bottles'.
+- Pungent Stimulant Salt casts your Curse and Empower Skills even when their Hand Cast box is off. Such builds read higher.
+
+Life and Energy Shield Regain
+- "Double Life Regain" works past the 30% cap: up to 60% of the missing Life each time. Measured in game.
+- The Sheet shows Regain before the doubling, as the game's sheet does, and what each Regain gives.
+
+Special Ammo
+- Slot 3 lists only Magnificent and Noble supports for your main skill, each with its DPS change. One that does not fit gives
+  nothing, and the Skills tab says so. Builds that used one read lower.
+
+Pactspirits
+- Settings > Crafting has the level a new Pactspirit starts at. The list's DPS is worked out at that level.
+- The Undetermined Fate is picked from tiles, by click or search.
+
+App
+- Fixed a crash when the Crafter opened some items, such as ones from other tools.
+- Energy is a slider with a number box, on the Gear tab and in the Crafter.
+- All menus follow your theme and App style.
+- Share as link suggests your build's file name as the title. You can still change it.
+- Less work in the background: Config's checks wait until you open that tab, and the animations stop while you use another
+  program.
+
+Linux
+- The Linux file now comes out together with the Windows one.
+
 0.14.2-alpha
 ------------
 Pactspirits
