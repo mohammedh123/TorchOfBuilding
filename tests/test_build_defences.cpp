@@ -1179,6 +1179,12 @@ TEST_CASE("Recovery a second: Regeneration, Regain on the Missing Life with the 
     CHECK(wearing({"+45% Life Regain"}).lifeRegain == Approx(30.0));                          // the cap
     CHECK(wearing({"+45% Life Regain", "Double Life Regain"}).lifeRegain == Approx(60.0));   // before the doubling (second clip)
     CHECK(wearing({"+42% Life Regain", "Double Life Regain", half}).lifeRegain == Approx(60.0));
+    // Each Regain's share is of what both pools miss, the doubling on all of it (owner's clip, 2026-12-31: 55% of 2998 + 49 is
+    // 1675 Energy Shield, 60% of 145 + 10 is 93 Life). Half of 1337 Life and of 1000 Energy Shield gone, every 0.5 s.
+    const Defences both = wearing({"+10% Life Regain", "+5% Energy Shield Regain", "Double Life Regain", "+1000 Max Energy Shield",
+                                   "Regains additional Life based on Missing Energy Shield", "Regains additional Energy Shield based on Missing Life"});
+    CHECK(both.lifeRecovery(0.5) == Approx(0.2 * (668.5 + 500.0) / 0.5));
+    CHECK(both.shieldRecovery(0.5) == Approx(0.05 * (668.5 + 500.0) / 0.5));
     CHECK(wearing({"+10% Life Regain", "Life Regain is only effective when Life is lower than 50%"}).lifeRecovery(0.4) == 0.0);
     CHECK(wearing({"+10% Life Regain", "Life Regain is only effective when Life is lower than 50%"}).lifeRecovery(0.6) > 0.0);
     CHECK(wearing({"+10% Life Regain", "Regenerates 50 Life per second", "Cannot restore Life"}).lifeRecovery(0.5) == 0.0);
