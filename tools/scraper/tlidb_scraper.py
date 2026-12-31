@@ -462,6 +462,12 @@ SKILL_INDEXES = [
 ]
 
 
+def numbered_group(header: str, n: int) -> str:
+    """The nth list of options under one heading: "<A Random Curse Affix>", "<A Random Curse Affix 2>", the number before
+    " Corroded". The Crafter shows them without the number, as the card does."""
+    return header if n == 1 or not header.startswith("<") else header.replace(">", f" {n}>", 1)
+
+
 def parse_legendary(slug: str, html: str) -> dict:
     """Legendary gear page: one modifier list per variant card ("" = normal, "Corroded", ...)."""
     soup = BeautifulSoup(html, "html.parser")
@@ -477,14 +483,21 @@ def parse_legendary(slug: str, html: str) -> dict:
         if not spans:
             continue
         header = card_header(card) or "Normal"
-        if header in variants:
+        if header in variants and not header.startswith("<"):
             continue
         # A random line is one of the card's affixes, whole: one of two lines (Imperial Iron Sentry's "Sentries can
         # perform Multistrike" and its damage) is joined with " | ", so it stays one option and pairs with its corroded
         # one. "Gains the following buffs by turns ...:" reads on into the three buffs under it (owner, 2026-11-06).
-        variants[header] = [ln for s in spans for ln in text_lines(s)] if not header.startswith("<") else [
+        options = [ln for s in spans for ln in text_lines(s)] if not header.startswith("<") else [
             (" " if ls[0].startswith("Gains the following buffs by turns") else " | ").join(ls)
             for s in spans if (ls := text_lines(s))]
+        # Random lines under one heading that roll from lists of their own are groups of their own, in the page's order:
+        # "<A Random Origin of Spirit Magus Affix>", then "<... Affix 2>" and "<... Affix 3>" (Verdant Steps, issue #73;
+        # Throat-Slasher has two).
+        n = 1
+        while (named := numbered_group(header, n)) in variants and variants[named] != options:
+            n += 1
+        variants[named] = options
 
     # Implicit lines (above the rule, e.g. "+1777 Gear Armor") stay on corrosion. Every other line has exactly
     # one corroded counterpart; tlidb gives both the same modifier id apart from the last digit (1 normal,
@@ -515,11 +528,15 @@ def parse_legendary(slug: str, html: str) -> dict:
         if (card_header(card) or "Normal") != "Normal":
             continue
         above = 0
+        headings: Counter[str] = Counter()
         for el in card.descendants:
             if isinstance(el, NavigableString):
                 text = el.strip()
                 if (text.startswith("<") and text.endswith(">") and text in variants
                         and not el.find_parent("span", attrs={"data-modifier-id": True})):
+                    headings[text] += 1
+                    if (own := numbered_group(text, headings[text])) in variants:
+                        text = own   # a list of its own; else the same list again (Pantheon's Elegy)
                     random_at.setdefault(text, above)
                     random_order.append(text)
             elif (el.name == "span" and el.has_attr("data-modifier-id") and el.find_parent(class_="tierParent")

@@ -256,6 +256,25 @@ void checkPantheonsElegy(const CraftData& data) {
     }
 }
 
+// Random lines under one heading that roll from lists of their own (issue #73): Verdant Steps' three, Throat-Slasher's two.
+void checkListsUnderOneHeading(const CraftData& data) {
+    const auto counts = [&](const char* slot, const char* name) {
+        const nlohmann::json item = {{"slot", slot}, {"name", name}, {"craft", {{"kind", "legendary"}, {"legendary", {{"name", name}}}}}};
+        CraftDialog dialog(data, slot, item);
+        std::vector<int> out;
+        for (QListWidget* l : dialog.findChildren<QListWidget*>("legendaryChoiceList")) out.push_back(l->count());
+        std::ranges::sort(out);
+        bool numbered = false;
+        for (const QLabel* l : dialog.findChildren<QLabel*>()) numbered = numbered || l->text().endsWith("Affix 2");
+        const std::string lines = dialog.item()["lines"].dump();
+        return std::tuple(out, numbered, lines);
+    };
+    const auto [verdant, numbered, lines] = counts("Boots", "Verdant Steps");
+    check(verdant == std::vector<int>{2, 3, 5} && !numbered && lines.find("additional Physical Damage for you and your Minions") != std::string::npos &&
+              std::get<0>(counts("Main Hand", "Throat-Slasher")) == std::vector<int>{2, 2},
+          "Verdant Steps' three random lines and Throat-Slasher's two each roll from their own list");
+}
+
 // A random affix of two lines is one option, normal and corroded (a player's Imperial Iron Sentry, 2026-12-26), and an item
 // saved when each of its lines counted as an option opens on the same affix.
 void checkTwoLineRandom(const CraftData& data) {
@@ -462,7 +481,8 @@ void checkPrayerImport(const CraftData& data, const nlohmann::json& ids) {
               folkloreLines[4].get<std::string>().find("+2% Damage Over Time") != std::string::npos,
           "the Crafter's Folklore of Locking Fingers has one ring-slot line, third");
     checkLawOfGreed(data, ids);
-    checkPantheonsElegy(data);   // another legendary's random lines: three Dirges in the Crafter
+    checkPantheonsElegy(data);
+    checkListsUnderOneHeading(data);
     checkRepeatedRandomLines(data);
     checkCorrodedBoxInSight(data);
     checkPhantom(data);

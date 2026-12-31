@@ -89,8 +89,10 @@ void CalcContext::iceCage() {
 void CalcContext::ignite() {
     // The enemy is Ignited when the main skill can Ignite, another source Ignites it, or the Config says so. ASSUMED
     // (owner, 2026-10-29: Mia's "+2% Fire Penetration against Ignited enemies"): an Igniting build keeps it Ignited, so
-    // every "against Ignited enemies" line counts, as True Flame below. A Config switch set off keeps it off.
-    if (!cfg.flags.contains("ignited") && !noElementalAilments && !flagSet("CannotInflictIgnite") && groupSum("AilmentChance", "ignite") > 0.0 &&
+    // every "against Ignited enemies" line counts, as True Flame below. A Config switch set off keeps it off. A chance
+    // against enemies not Ignited yet is enough (Warlord, issue #72): it Ignites again as soon as the last one ends.
+    if (!cfg.flags.contains("ignited") && !noElementalAilments && !flagSet("CannotInflictIgnite") &&
+        groupSum("AilmentChance", "ignite") + base("IgniteChanceNotIgnited") > 0.0 &&
         groupSum("AilmentBaseMin", "ignite") + groupSum("AilmentBaseMax", "ignite") + groupSum("AilmentFromFlatMin", "ignite") +
                 groupSum("AilmentFromFlatMax", "ignite") > 0.0)
         cfg.flags["ignited"] = true;
@@ -138,7 +140,7 @@ void CalcContext::ignite() {
 // ASSUMED: its Ignite's own damage is Fire Damage taken from it too; with any chance to Ignite it is up the whole fight.
 void CalcContext::ablaze() {
     constexpr double kAblaze = 15.0;
-    if (!cfg.flag("ignited") || r.igniteChance <= 0.0) return;
+    if (!cfg.flag("ignited") || (r.igniteChance <= 0.0 && base("IgniteChanceNotIgnited") <= 0.0)) return;
     Mod m = builtin("DamageTaken", ModType::Additional, kAblaze * db.more({"AblazeEffect"}, ctx), "Ablaze");
     m.damageTypes = bit(DamageType::Fire);
     const double value = m.value;
@@ -900,8 +902,10 @@ TOB_NOINLINE void CalcContext::addAilments(double hitsPerSec, double flatAddedAv
         const double ailmentBaseAvg = (groupSum("AilmentBaseMin", a.name) + groupSum("AilmentBaseMax", a.name)) / 2.0 * db.more({"AilmentBaseMore"}, ctx) +
                                flatAddedAvg * (groupSum("AilmentFromFlatMin", a.name) +
                                                groupSum("AilmentFromFlatMax", a.name)) / 200.0;   // average of the A%-B% range (confirmed)
-        const double chance = std::clamp(groupSum("AilmentChance", a.name) / 100.0, 0.0, 1.0);
-        if (ailmentBaseAvg <= 0.0 || chance <= 0.0) continue;
+        const bool isIgnite = std::string_view(a.name) == "ignite";
+        double chance = std::clamp(groupSum("AilmentChance", a.name) / 100.0, 0.0, 1.0);
+        const double freshChance = isIgnite ? std::clamp(chance + base("IgniteChanceNotIgnited") / 100.0, 0.0, 1.0) : chance;
+        if (ailmentBaseAvg <= 0.0 || freshChance <= 0.0) continue;
 
         // Ailment Duration, plus that ailment's own ("+50% Ignite Duration", owner); additional ones multiply.
         double durationInc = 1.0, durationMore = 1.0;
@@ -921,6 +925,14 @@ TOB_NOINLINE void CalcContext::addAilments(double hitsPerSec, double flatAddedAv
         }
         const double maxStacks = a.maxStacks + groupSum("AilmentLimit", a.name);
         const double perApplication = 1.0 + groupSum("AilmentExtraStacks", a.name);
+        // A higher chance while the enemy is not Ignited: one Ignite for each duration and the wait for the hit that brings
+        // the next, or as many as the plain chance gives when that is more.
+        double anew = 0.0;   // of the time Ignited by those alone
+        if (freshChance > chance && hitsPerSec > 0.0) {
+            const double lasts = a.duration * durationInc, wait = 1.0 / (hitsPerSec * freshChance);
+            anew = lasts / (lasts + wait);
+            chance = std::max(chance, wait / (lasts + wait) * freshChance);
+        }
         const double applied = hitsPerSec * chance * perApplication * a.duration * durationInc;
         inflictRate[a.name] = hitsPerSec * chance;
         if (std::string_view(a.name) == "ignite") r.igniteInflictsPerSecond = hitsPerSec * chance;
@@ -942,6 +954,7 @@ TOB_NOINLINE void CalcContext::addAilments(double hitsPerSec, double flatAddedAv
         // Independent stacks build up linearly until steady: one duration, or sooner at the cap.
         if (maxStacks > 1.0 && applied > 0.0)
             stacks *= rampAverage(a.duration * durationInc * std::min(1.0, maxStacks / applied));
+        stacks = std::max(stacks, anew * std::min(maxStacks, perApplication));
         // For "for each stack of Ignite an enemy has" and "for each stack of Ignite additionally inflicted".
         cfg.vars[std::string(a.name) + " stacks"] = stacks;
         cfg.vars["additional " + std::string(a.name) + " stacks"] = perApplication - 1.0;

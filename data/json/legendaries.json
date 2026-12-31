@@ -4829,9 +4829,17 @@
     "+(1–100)% Attack Critical Strike Rating for this gear",
     "+(1–20)% Life Regain"
    ],
+   "<A Random Critical Strike or Regain Affix 2>": [
+    "+100 Attack Critical Strike Rating if you haven't used a Main Skill recently",
+    "-20% additional Life Regain Interval if you haven't used a Main Skill recently"
+   ],
    "<A Random Critical Strike or Regain Affix> Corroded": [
     "+123% Attack Critical Strike Rating for this gear",
     "+25% Life Regain"
+   ],
+   "<A Random Critical Strike or Regain Affix 2> Corroded": [
+    "+150 Attack Critical Strike Rating if you haven't used a Main Skill recently",
+    "-30% additional Life Regain Interval if you haven't used a Main Skill recently"
    ]
   },
   "implicit": [
@@ -4852,11 +4860,12 @@
    }
   ],
   "random_at": {
-   "<A Random Critical Strike or Regain Affix>": 2
+   "<A Random Critical Strike or Regain Affix>": 2,
+   "<A Random Critical Strike or Regain Affix 2>": 2
   },
   "random_order": [
    "<A Random Critical Strike or Regain Affix>",
-   "<A Random Critical Strike or Regain Affix>"
+   "<A Random Critical Strike or Regain Affix 2>"
   ]
  },
  "On the Sublime": {
@@ -12605,9 +12614,33 @@
     "When simultaneously affected by Origin of Ice, Origin of Fire, and Origin of Thunder, you and your Minions are immune to Elemental Ailment",
     "When simultaneously affected by Origin of Rock and Origin of Erosion, you and your Minions are immune to Wilt and Trauma"
    ],
+   "<A Random Origin of Spirit Magus Affix 2>": [
+    "Origin of Thunder gains an additional effect: Converts (12–13)% of Non-Lightning Damage taken to Lightning Damage",
+    "Origin of Ice gains an additional effect: Converts (12–13)% of Non-Cold Damage taken to Cold Damage",
+    "Origin of Fire gains an additional effect: Converts (12–13)% of Non-Fire Damage taken to Fire Damage"
+   ],
+   "<A Random Origin of Spirit Magus Affix 3>": [
+    "Origin of Rock gains an additional effect: +(6–8)% additional Physical Damage for you and your Minions",
+    "Origin of Thunder gains an additional effect: +(6–8)% additional Lightning Damage for you and your Minions",
+    "Origin of Ice gains an additional effect: +(6–8)% additional Cold Damage for you and your Minions",
+    "Origin of Fire gains an additional effect: +(6–8)% additional Fire Damage for you and your Minions",
+    "Origin of Erosion gains an additional effect: +(6–8)% additional Erosion Damage for you and your Minions"
+   ],
    "<A Random Origin of Spirit Magus Affix> Corroded": [
     "When simultaneously affected by Origin of Ice, Origin of Fire, and Origin of Thunder, you and your Minions are immune to Elemental Ailment | +(15–30)% Origin of Spirit Magus effect",
     "When simultaneously affected by Origin of Rock and Origin of Erosion, you and your Minions are immune to Wilt and Trauma | +(15–30)% Origin of Spirit Magus effect"
+   ],
+   "<A Random Origin of Spirit Magus Affix 2> Corroded": [
+    "Origin of Thunder gains an additional effect: Converts (15–16)% of Non-Lightning Damage taken to Lightning Damage",
+    "Origin of Ice gains an additional effect: Converts (15–16)% of Non-Cold Damage taken to Cold Damage",
+    "Origin of Fire gains an additional effect: Converts (15–16)% of Non-Fire Damage taken to Fire Damage"
+   ],
+   "<A Random Origin of Spirit Magus Affix 3> Corroded": [
+    "Origin of Rock gains an additional effect: +(10–12)% additional Physical Damage for you and your Minions",
+    "Origin of Thunder gains an additional effect: +(10–12)% additional Lightning Damage for you and your Minions",
+    "Origin of Ice gains an additional effect: +(10–12)% additional Cold Damage for you and your Minions",
+    "Origin of Fire gains an additional effect: +(10–12)% additional Fire Damage for you and your Minions",
+    "Origin of Erosion gains an additional effect: +(10–12)% additional Erosion Damage for you and your Minions"
    ]
   },
   "implicit": [
@@ -12621,12 +12654,14 @@
    }
   ],
   "random_at": {
-   "<A Random Origin of Spirit Magus Affix>": 0
+   "<A Random Origin of Spirit Magus Affix>": 0,
+   "<A Random Origin of Spirit Magus Affix 2>": 0,
+   "<A Random Origin of Spirit Magus Affix 3>": 0
   },
   "random_order": [
    "<A Random Origin of Spirit Magus Affix>",
-   "<A Random Origin of Spirit Magus Affix>",
-   "<A Random Origin of Spirit Magus Affix>"
+   "<A Random Origin of Spirit Magus Affix 2>",
+   "<A Random Origin of Spirit Magus Affix 3>"
   ]
  },
  "Frozen Ripples": {

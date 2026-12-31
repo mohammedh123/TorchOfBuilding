@@ -310,7 +310,7 @@ const std::vector<Re>& inertPatterns() {
            R"((?:the )?base sentry cast frequency is (?:equal to )?100% of average weapon attack speed\.?|)"
            // Burst Activation's trigger: the loader marks the skill and SkillDps times it.
            R"(when spell burst is fully charged, triggers the supported skill on the nearest enemy .*|)"
-           R"([+-]?[\d.]+% blinding duration.*|[+-]?[\d.]+% ignite chance against enemies that haven't been ignited|)"
+           R"([+-]?[\d.]+% blinding duration.*|)"
            // Taunt: no line in the data reads Taunted enemies.
            R"([+-]?[\d.]+% chance for attacks to inflict taunt on enemies on hit|)"
            // Kills and self damage: the dummy never dies, and the main skill is always in use.
@@ -838,6 +838,12 @@ TOB_NOINLINE bool readLeadingClauses(std::string& s, ParseResult& result, const 
         s = trim(m.prefix().str());
     }
     // Strayed Healer's Waistguard (owner, 2026-11-05): true unless the build has a Restoration Skill (Build.cpp).
+    // Throat-Slasher: the main skill counts as used (load/Config.cpp).
+    static const Re kNoMainSkill = re(R"( if you haven't used a main skill recently$)");
+    if (!s.starts_with("takes ") && rxSearch(s, m, kNoMainSkill)) {   // not Agony of Lost Self's True Damage
+        conditions.push_back({"used main skill recently", true});
+        s = trim(m.prefix().str());
+    }
     static const Re kNoRestoration = re(R"( if you haven't used any restoration skills recently$)");
     if (rxSearch(s, m, kNoRestoration)) {
         conditions.push_back({"used restoration skill recently", true});

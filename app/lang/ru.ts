@@ -2770,6 +2770,10 @@
         <source>Spirit Magi you have</source>
         <translation type="unfinished">Ваших магов духов</translation>
     </message>
+    <message>
+        <source>Used a Main Skill recently</source>
+        <translation type="unfinished">Недавно использован основной навык</translation>
+    </message>
 </context>
 <context>
     <name>CraftDialog</name>

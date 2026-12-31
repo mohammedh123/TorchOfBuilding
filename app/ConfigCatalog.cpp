@@ -61,6 +61,7 @@ const Row kRows[] = {
     {"dealt a critical strike recently", QT_TRANSLATE_NOOP("ConfigPage", "Dealt a Critical Strike recently"), G::Combat, K::Flag},
     {"defeated an enemy recently", QT_TRANSLATE_NOOP("ConfigPage", "Defeated an enemy recently"), G::Combat, K::Flag},
     {"used restoration skill recently", QT_TRANSLATE_NOOP("ConfigPage", "Used a Restoration Skill recently"), G::Combat, K::Flag},
+    {"used main skill recently", QT_TRANSLATE_NOOP("ConfigPage", "Used a Main Skill recently"), G::Combat, K::Flag},
     {"sentry skill cast recently", QT_TRANSLATE_NOOP("ConfigPage", "Cast a Sentry Skill recently"), G::Combat, K::Flag},
     {"sentry skill used in the last second", QT_TRANSLATE_NOOP("ConfigPage", "Used a Sentry Skill in the last 1 s"), G::Combat, K::Flag},
     {"you are ignited", QT_TRANSLATE_NOOP("ConfigPage", "You are Ignited"), G::Combat, K::Flag},

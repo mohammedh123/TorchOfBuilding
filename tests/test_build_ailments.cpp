@@ -639,6 +639,29 @@ TEST_CASE("An Igniting build keeps the enemy Ignited for lines against Ignited e
     CHECK(skillWith("Test Bolt", {fire, chance, pen}).hitDps == Approx(skillWith("Test Bolt", {fire, chance}).hitDps));
 }
 
+TEST_CASE("Ignite Chance against enemies that haven't been Ignited keeps the enemy Ignited, one Ignite at a time") {
+    // Warlord's +40% (issue #72: True Flame counted only once a belt added a plain chance to Ignite).
+    const char* fire = "Converts 100% of Cold Damage to Fire Damage";
+    const char* afflict = "+30 Affliction inflicted per second";
+    const char* base = "Adds 100 - 100 Base Ignite Damage";
+    const char* fresh = "+40% Ignite Chance against enemies that haven't been Ignited";
+    const char* flame = "When an enemy is Ignited, 65% of the additional bonus to Damage Over Time taken from Affliction is "
+                        "also applied to your Fire Hit Damage";
+    const double plain = skillWith("Test Bolt", {fire, afflict, base}).hitDps;
+    CHECK(skillWith("Test Bolt", {fire, afflict, base, flame}).hitDps == Approx(plain));
+    CHECK(skillWith("Test Bolt", {fire, afflict, base, fresh, flame}).hitDps == Approx(plain * 1.65));
+    // Its own damage: one Ignite, less the wait for the hit that brings the next; more stacks at once do not build up.
+    const auto ignite = [&](const char* one, const char* two = "+0 Strength") {
+        const SkillDpsResult r = skillWith("Test Bolt", {fire, base, one, two});
+        return r.dps - r.hitDps;
+    };
+    const double always = ignite("+100% Ignite chance"), some = ignite(fresh);
+    CHECK(some > 0.0);
+    CHECK(some < always);
+    CHECK(ignite("+100% Ignite chance", fresh) == Approx(always));
+    CHECK(ignite(fresh, "+5 Ignite limit") == Approx(some));
+}
+
 TEST_CASE("Deep Chill's +80 Crit Rating against Frozen enemies is multiplied by increased Crit Rating") {
     const char* frozen[] = {"Inflicts Frostbite when dealing Hit Cold Damage", "+90 to Max Frostbite Rating"};
     const char* deepChill = "+80 Critical Strike Rating against Frozen enemies for the supported skill";

@@ -2770,6 +2770,10 @@
         <source>Spirit Magi you have</source>
         <translation type="unfinished">你拥有的魔灵数</translation>
     </message>
+    <message>
+        <source>Used a Main Skill recently</source>
+        <translation type="unfinished">最近使用过核心技能</translation>
+    </message>
 </context>
 <context>
     <name>CraftDialog</name>

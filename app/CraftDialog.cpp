@@ -2199,7 +2199,9 @@ void CraftDialog::addLegendaryChoice(const nlohmann::json& legendary, const std:
     auto* head = new QWidget;
     auto* row = new QHBoxLayout(head);
     row->setContentsMargins(0, 0, 0, 0);
-    row->addWidget(new QLabel(shownText(qs(group.substr(1, group.size() - 2)))));
+    // "A Random Curse Affix 2": a second random line under the same heading, with options of its own (Verdant Steps).
+    static const QRegularExpression number(QStringLiteral(" \\d+$"));
+    row->addWidget(new QLabel(shownText(qs(group.substr(1, group.size() - 2)).remove(number))));
     row->addSpacing(12);
     row->addWidget(choice.corroded);
     choice.pick->hide();   // the list under the roll picks; the box keeps the choice

@@ -79,7 +79,7 @@ bool isModelledStat(std::string_view stat) {
         "WeaponBaseMin", "WeaponBaseMax", "WeaponAddedMin", "WeaponAddedMax", "WeaponDamage", "WeaponAttackSpeed",
         "WeaponCritRating",
         // Ailments and damage over time.
-        "AilmentBaseMin", "AilmentBaseMax", "AilmentFromFlatMin", "AilmentFromFlatMax", "AilmentChance", "AilmentDuration",
+        "AilmentBaseMin", "AilmentBaseMax", "AilmentFromFlatMin", "AilmentFromFlatMax", "AilmentChance", "IgniteChanceNotIgnited", "AilmentDuration",
         "AfflictionPerSecond", "AfflictionEffect", "DotDamage", "AilmentDamage", "IgniteDamage", "WiltDamage", "TraumaDamage",
         "ReapSource", "ReapingDuration", "ReapingRecoverySpeed", "ReapingRecoveryFixed", "ReapingDurationPerAilmentType",
         "CannotReap", "ReapTwiceChance", "PulseOnReap", "UnselectedIngredients", "GainsDefensive", "BurstBlast", "BurstOnAnyHit", "RageOnAnyUse",

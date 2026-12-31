@@ -111,6 +111,9 @@ void LoadContext::situationFlags() {
     if ((hasStat("BarrierSource") || (defeats && hasStat("BarrierOnDefeat"))) && !hasStat("BarrierAbsorbsNothing")) b.config.flags.try_emplace("barrier is active", true);
     if (hasStat("IceSpikeWaveDamage")) b.config.vars.try_emplace("frost impact waves hitting", 3.0);
     if (hasStat("BlastQuakeExplosions")) b.config.vars.try_emplace("blast quake explosion sets hitting", 2.0);
+    // Throat-Slasher's "if you haven't used a Main Skill recently": the main skill is always in use. Off in the Config for
+    // one that is only triggered. ASSUMED: a triggered skill is not used.
+    b.config.flags.try_emplace("used main skill recently", true);
     // "if you haven't used any Restoration Skills recently" holds unless the build has one (owner, 2026-11-05).
     if (std::ranges::any_of(b.mods.mods(), [](const Mod& m) {
             return std::ranges::any_of(m.conditions, [](const Condition& c) { return c.flag == "used restoration skill recently"; });

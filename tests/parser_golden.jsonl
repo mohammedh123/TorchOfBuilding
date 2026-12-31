@@ -1498,7 +1498,7 @@
 {"in":"+40% Frail Effect","mods":[{"stat":"FrailEffect","type":"Increased","value":40.0}],"ok":true}
 {"in":"+40% Frostbite Effect","mods":[{"stat":"FrostbiteEffect","type":"Increased","value":40.0}],"ok":true}
 {"in":"+40% Frostbite Effect for nearby allies for 4 s when this skill launches a Steep Strike","mods":[{"stat":"FrostbiteEffect","type":"Increased","value":40.0}],"ok":true}
-{"in":"+40% Ignite Chance against enemies that haven't been Ignited","inert":true,"ok":true}
+{"in":"+40% Ignite Chance against enemies that haven't been Ignited","mods":[{"stat":"IgniteChanceNotIgnited","type":"Base","value":40.0}],"ok":true}
 {"in":"+40% Incisive Effect for each stack of Agility Blessing, stacking up to 10 time(s)","mods":[{"per":{"exact":false,"maxSteps":10.0,"multiplies":false,"per":1.0,"var":"agility blessing"},"stat":"IncisiveEffect","type":"Increased","value":40.0}],"ok":true}
 {"in":"+40% Life Regain","mods":[{"stat":"LifeRegain","type":"Base","value":40.0}],"ok":true}
 {"in":"+40% Max Cold Resistance","mods":[{"stat":"MaxColdResistance","type":"Base","value":40.0}],"ok":true}

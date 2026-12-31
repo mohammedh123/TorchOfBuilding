@@ -45,6 +45,13 @@ TOB_NOINLINE void addAilmentAndTerraRules(std::vector<Rule>& r) {
                          for (Mod& mod : out) mod.requiredTags = bit(SkillTag::Attack);
                          return true;
                      }});
+    // Warlord: "+40% Ignite Chance against enemies that haven't been Ignited": only the hit that Ignites the enemy anew
+    // (CalcContext::ignite, issue #72).
+    r.push_back(Rule{re(std::string("^") + kNum + R"(% ignite chance against enemies that haven't been ignited$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("IgniteChanceNotIgnited", ModType::Base, std::stod(m[1].str())));
+                         return true;
+                     }});
     // Crossbow: "+12% chance to deal double Trauma Damage"; Shadowdancer: "+12% additional Trauma Damage dealt by
     // Critical Strikes" (CalcContext::ailmentRollFactor).
     r.push_back(Rule{re(std::string("^") + kNum + R"(% chance to deal double (ignite|wilt|trauma) damage$)"),

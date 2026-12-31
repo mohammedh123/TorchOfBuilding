@@ -279,12 +279,21 @@ TEST_CASE("Gear-triggered curses, Grudge's Paralysis, Mystic Spread and the Sage
     CHECK(stats("Gains Blur per 5 stacks of Wilt inflicted") == "BlurSource ");
     for (const char* line : {"Always attempts to trigger the supported skill. Interval: 0.2s",
                              "+10% chance to be Ignited when you are hit by a Cursed enemy",
-                             "41.75% Blinding Duration caused by the supported skill",
-                             "+40% Ignite Chance against enemies that haven't been Ignited"}) {
+                             "41.75% Blinding Duration caused by the supported skill"}) {
         const ParseResult r = parseModLine(line, "test");
         CHECK(r.ok);
         CHECK(r.inert);
     }
+}
+
+TEST_CASE("Throat-Slasher: Critical Strike Rating while no Main Skill was used recently, a Config switch") {
+    const char* line = "+100 Attack Critical Strike Rating if you haven't used a Main Skill recently";
+    const ParseResult r = parseModLine(line, "test");
+    REQUIRE(r.mods.size() == 1);
+    CHECK(r.mods[0].stat == "CritRating");
+    REQUIRE(r.mods[0].conditions.size() == 1);
+    CHECK(r.mods[0].conditions[0].flag == "used main skill recently");
+    CHECK(r.mods[0].conditions[0].negate);
 }
 
 TEST_CASE("Unlucky damage, Fire Infiltration, Cannot inflict, and conditions on ailments, weapons and triggers") {
