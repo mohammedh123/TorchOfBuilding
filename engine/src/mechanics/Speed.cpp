@@ -275,8 +275,58 @@ void CalcContext::tangleBreakpoint() {
 void CalcContext::noteBreakpoint(bool trigger, double frames, double speed, double increased, double next, double below) {
     const double perPoint = speed / (100.0 + increased);   // the speed a point of the increased bonus gives
     if (!(perPoint > 0.0)) return;
-    r.castBreakpoint = CastBreakpoint{trigger, frames, speed, {}, std::max(0.0, (speed - below) / perPoint)};
+    r.castBreakpoint = CastBreakpoint{.trigger = trigger, .frames = frames, .speed = speed, .nextFrames = frames - 1.0,
+                                      .spare = std::max(0.0, (speed - below) / perPoint)};
     if (next > 0.0) r.castBreakpoint->toNext = std::max(0.0, (next - speed) / perPoint);
+}
+
+// Gale Slash plays its attacks in whole frames (playedTime), so its combo only gets shorter in steps: the increased Attack
+// Speed to the next one, and what it can lose. `order` is the combo's stages, `early` a Finisher with another after it,
+// `timing` each stage's seconds and increased bonus. With Multistrike each attack counts as a repeat too, at its own speed.
+void CalcContext::comboBreakpoint(const std::vector<std::size_t>& order, const std::vector<bool>& early,
+                                  const std::vector<std::pair<double, double>>& timing) {
+    if (!s.is("Gale Slash")) return;
+    const bool fallsOff = attackSpeedFallsOff(), repeats = msChance > 0.0;
+    const double weapon = weaponsSpeed(), repeatBonus = kMultistrikeAttackSpeed + base("MultistrikeAttackSpeed");
+    const double repeatMore = db.more({"MultistrikeAttackSpeed"}, ctx);
+    const Falloff falloff = falloffOf(db, ctx);
+    const auto speedAt = [&](double inc) {   // increasedAttackSpeed, its flags read once
+        const double factor = std::max(1e-6, 1.0 + inc / 100.0);
+        return fallsOff ? fallenOffSpeed(weapon, factor, falloff) : weapon * factor;
+    };
+    double seconds = 0.0;
+    for (const std::size_t i : order) seconds += timing[i].first;
+    if (weapon <= 0.0 || !(seconds > 0.0)) return;
+    const auto framesAt = [&](double more) {
+        double played = 0.0;
+        for (std::size_t step = 0; step < order.size(); ++step) {
+            const auto& [time, inc] = timing[order[step]];
+            const std::string& stage = s.attackComponents[order[step]].name;
+            const double unhastened = time * speedAt(inc);
+            const double each = std::max(1.0 / kMaxActionsPerSecond, unhastened / speedAt(inc + more));
+            played += playedTime(stage, !early[step], each);
+            if (repeats) played += playedTime(stage, !early[step], each * speedAt(inc + more) / speedAt(inc + more + repeatBonus) / repeatMore);
+        }
+        return std::round(played * constants::kFramesPerSecond);
+    };
+    const double now = framesAt(0.0);
+    // The smallest change that way (1 or -1) with other frames; none within reach.
+    const auto changeAt = [&](double sign) -> std::optional<double> {
+        double far = 1.0;
+        while (framesAt(sign * far) == now)
+            if ((far *= 2.0) > 2000.0) return std::nullopt;
+        double near = far > 1.0 ? far / 2.0 : 0.0;
+        while (far - near > 1e-7) {
+            const double middle = (near + far) / 2.0;
+            (framesAt(sign * middle) == now ? near : far) = middle;
+        }
+        return far;
+    };
+    CastBreakpoint b{.attacks = static_cast<int>(order.size()) * (repeats ? 2 : 1), .frames = now,
+                     .speed = static_cast<double>(order.size()) / seconds, .toNext = changeAt(1.0)};
+    if (b.toNext) b.nextFrames = framesAt(*b.toNext);
+    b.spare = changeAt(-1.0).value_or(0.0);
+    r.castBreakpoint = b;
 }
 
 // Dual Onslaught: +20% Attack and Cast Speed on every other cast: two casts take the sum of their times, so the bonus is the one

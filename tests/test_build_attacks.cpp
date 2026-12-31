@@ -1246,6 +1246,35 @@ TEST_CASE("Gale Slash: its attacks' parts are each rounded up to whole frames, a
         CHECK(played == Approx(std::round(played)));
         CHECK(st.extraTime <= 1.0);
     }
+
+    // How far the combo's next frame less is, in Attack Speed Bonus, and what it can lose (issue #71): there it is a frame
+    // shorter, just short of it it is not.
+    const double weapon = 8.0741 / 2.68;
+    const auto at = [&](double bonus) { return built("Gale Slash", weapon * (1.0 + bonus / 100.0), bonus, false, 3); };
+    const auto length = [&](double bonus) { return 5.0 * 30.0 / at(bonus).castsPerSecond; };
+    const SkillDpsResult now = at(168);
+    REQUIRE(now.castBreakpoint);
+    const CastBreakpoint& b = *now.castBreakpoint;
+    CHECK(b.attacks == 5);
+    CHECK(b.frames == Approx(length(168)));
+    CHECK(b.speed == Approx(plain.castsPerSecond));
+    REQUIRE(b.toNext);
+    CHECK(length(168 + *b.toNext + 0.01) == Approx(b.nextFrames));
+    CHECK(b.nextFrames < b.frames);
+    CHECK(length(168 + *b.toNext - 0.01) == Approx(b.frames));
+    CHECK(length(168 - b.spare + 0.01) == Approx(b.frames));
+    CHECK(length(168 - b.spare - 0.01) > b.frames + 0.5);
+    const SheetStat* row = sheetRow(now, "To next Attack Speed breakpoint");
+    REQUIRE(row);
+    CHECK(row->value == std::format("+{:.0f}% Attack Speed", std::ceil(*b.toNext)));
+    CHECK_FALSE(plain.castBreakpoint);
+    CHECK_FALSE(sheetRow(plain, "To next Attack Speed breakpoint"));
+    // With Multistrike the repeats' frames count too.
+    REQUIRE(repeated.castBreakpoint);
+    double both = 0.0;
+    for (const auto& st : repeated.combo.stages) both += st.time * (1.0 + st.extraTime) * 30.0;
+    CHECK(repeated.castBreakpoint->attacks == 6);
+    CHECK(repeated.castBreakpoint->frames == Approx(both));
 }
 
 TEST_CASE("Sheet: Multistrike, Triple Damage, Movement Speed and Skill Area rows, only when the build uses them") {

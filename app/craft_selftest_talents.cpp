@@ -239,6 +239,34 @@ void checkBreakpointLines(const Selftest& self) {
     check(dpsLines(ask, dpsOfAll(ask, dps)).foot.isEmpty(), "a change that leaves Cast Speed alone says nothing of breakpoints");
 }
 
+// Gale Slash's combo takes whole frames too, in Attack Speed (issue #71): the same words for it.
+void checkAttackBreakpointLines(const Selftest& self) {
+    nlohmann::json gale = readJson(self.dataDir / "builds" / "Corrosive Throw Grosa2.json");
+    gale["skills"]["main"] = "Gale Slash";
+    gale["skills"]["active"] = {{{"name", "Gale Slash"}}};
+    const auto dps = [&](const nlohmann::json& b) { return tob::buildDps(self.game, b); };
+    const auto with = [&](const std::string& line) {
+        nlohmann::json b = gale;
+        if (!b.contains("extra_lines") || !b["extra_lines"].is_array()) b["extra_lines"] = nlohmann::json::array();
+        b["extra_lines"].push_back(line);
+        return b;
+    };
+    tob::BreakpointLook look;
+    const double now = dps(gale);
+    if (!look.found || !look.found->attacks || !look.found->toNext) return check(false, "Gale Slash has a next Attack Speed breakpoint");
+    const int needed = static_cast<int>(std::ceil(*look.found->toNext - 1e-6)), spare = static_cast<int>(std::floor(look.found->spare));
+    const auto there = with("+" + std::to_string(needed) + "% Attack Speed");
+    DpsAsk ask;
+    ask.labels = {"A: %1 DPS", "B: %1 DPS", "C: %1 DPS", "D: %1 DPS"};
+    ask.builds = {gale, with("+0.5% Attack Speed"), there, with("-" + std::to_string(spare + 1) + "% Attack Speed"), with("+1 Combo Finisher charge(s)")};
+    const DpsLines lines = dpsLines(ask, dpsOfAll(ask, dps));
+    std::printf("    %s\n", qPrintable(dpsLinesText(lines).replace("\n", "\n    ")));
+    check(lines.size() == 4 && lines[0].note.endsWith("% Attack Speed to next breakpoint") && lines[1].note == "reaches an Attack Speed breakpoint" &&
+              lines[2].note == "falls below an Attack Speed breakpoint" && lines[3].note.isEmpty() &&
+              lines.foot == QString("Next breakpoint: +%1% Attack Speed for %2 DPS").arg(needed).arg(dpsPercent(dps(there) / now - 1.0)),
+          "the DPS lines say how far Gale Slash's next Attack Speed breakpoint is and what it gives");
+}
+
 // Talents show the game's hover card (owner, 2026-11-08): kind, points, lines, "Next level".
 void checkTalentCards(const Selftest& self, const nlohmann::json& talentBuild, TalentEditor& talents) {
     const CraftData& data = self.data;
@@ -1031,6 +1059,7 @@ void selftestTalents(const Selftest& self) {
                  "talent pages, core talents and talents have their pictures");
     checkTalentTooltips(self);
     checkBreakpointLines(self);
+    checkAttackBreakpointLines(self);
     checkTalentPages(self);
     checkFirstPick(self);
 }

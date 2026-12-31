@@ -104,6 +104,35 @@ TEST_CASE("Loadouts: a copy wears what the active one wears; switching never del
     CHECK(boss["pactspirits"].empty());
 }
 
+// A deleted entry's number given to a new one put the new one on the loadouts that had the old (found with issue #70).
+TEST_CASE("Loadouts: what is made after a deletion is not on the other loadouts") {
+    json two = addLoadout(sample(), "Boss", true);
+    // Boss deletes slate A, its worn items and its memory, then makes new ones.
+    two["slates"] = json::array({{{"kind", "custom"}, {"name", "New"}, {"lines", json::array()}, {"cell", {0, 0}}}});
+    two["inventory"] = json::array();
+    two["equipped"] = json::object();
+    two["memory_inventory"] = json::array();
+    two["memory_equipped"] = json::object();
+    const long long gear = nextItemId(two, "inventory"), memory = nextItemId(two, "memory_inventory");
+    CHECK(gear > 2);
+    CHECK(memory == 2);
+    two["inventory"].push_back({{"id", gear}, {"slot", "Helmet"}, {"name", "New"}, {"lines", json::array()}});
+    const json back = switchLoadout(two, 0);
+    CHECK(!slate(back, "New").contains("cell"));
+    CHECK(back["equipped"].empty());
+    const json boss = switchLoadout(back, 1);
+    CHECK(slate(boss, "New").contains("cell"));
+}
+
+TEST_CASE("Loadouts: the other loadouts with a slate on their board are named") {
+    const json two = addLoadout(sample(), "Boss", true);
+    const long long a = slate(two, "A")["uid"], b = slate(two, "B")["uid"];
+    CHECK(otherLoadoutsWithSlate(two, a) == std::vector<std::string>{"Default"});
+    CHECK(otherLoadoutsWithSlate(two, b).empty());   // in the inventory only
+    CHECK(otherLoadoutsWithSlate(two, 0).empty());
+    CHECK(otherLoadoutsWithSlate(sample(), 1).empty());
+}
+
 TEST_CASE("Loadouts: an empty loadout keeps the hero and wears nothing; the slates go to the inventory") {
     const json fresh = addLoadout(sample(), "Clear", false);
     CHECK(fresh["hero"] == "Scent Weaver|Sage");

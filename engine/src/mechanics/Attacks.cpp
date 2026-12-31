@@ -644,6 +644,7 @@ SkillDpsResult CalcContext::comboAttack() {
     const bool markedAnyway = cfg.flag("marked");   // plain or Enhanced Mark from another source
 
     std::vector<double> damage(stageCount), time(stageCount), hits(stageCount), extra(stageCount), gained(stageCount, 1.0);
+    std::vector<std::pair<double, double>> timing(stageCount);   // its seconds before whole frames, and its increased Attack Speed
     std::vector<double> earlyTime(stageCount), earlyExtra(stageCount);   // of a Finisher that is not the combo's last
     std::vector<SkillDpsResult::ComboStage> plan(stageCount);   // each stage's own Triple / Double Damage, for the window cap
     for (std::size_t i = 0; i < stageCount; ++i) {
@@ -709,6 +710,7 @@ SkillDpsResult CalcContext::comboAttack() {
         hits[i] += gainedHits;
         damage[i] = one.damage * scale * r.hitsPerCast * r.tangles;
         const double repeat = one.time * extraTime(one.speedInc);   // a Multistrike's extra attack
+        timing[i] = {one.time, one.speedInc};
         time[i] = playedTime(st.name, true, one.time);
         extra[i] = time[i] > 0.0 ? playedTime(st.name, true, repeat) / time[i] : 1.0;
         earlyTime[i] = playedTime(st.name, false, one.time);
@@ -736,6 +738,7 @@ SkillDpsResult CalcContext::comboAttack() {
         }
     }
     const std::size_t len = order.size();
+    comboBreakpoint(order, early, timing);   // Speed.cpp
 
     // Chains of 1 + Multistrike attacks walk through the sequence. Which step a chain starts on is averaged
     // over a long fight that opens on Starter 1 (a Cesaro average, so chains that always line up count).

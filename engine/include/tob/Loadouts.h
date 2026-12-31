@@ -51,4 +51,12 @@ nlohmann::json moveLoadout(const nlohmann::json& build, int from, int to);
 // "follower", "skills", "hero", "traits", "Config"; empty when they are the same.
 std::vector<std::string> loadoutDifferences(const nlohmann::json& build, int a, int b);
 
+// The number a new entry of an inventory takes: "id" in "inventory" and "memory_inventory", "uid" in "slates". One past every
+// number in it and every one a loadout still wears or has on its board: a deleted entry's number given again would put the new
+// one on the loadouts that wore the old.
+long long nextItemId(const nlohmann::json& build, const std::string& inventory);
+
+// The names of the other loadouts with this slate on their board: its crafting is theirs too.
+std::vector<std::string> otherLoadoutsWithSlate(const nlohmann::json& build, long long uid);
+
 } // namespace tob

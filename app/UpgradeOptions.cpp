@@ -2,6 +2,7 @@
 
 #include "tob/Build.h"
 #include "tob/GameData.h"
+#include "tob/Loadouts.h"
 #include "tob/ModParser.h"
 #include "tob/Upgrades.h"
 
@@ -647,8 +648,7 @@ nlohmann::json UpgradeOptions::applied(const nlohmann::json& build, const std::v
     nlohmann::json out = build;
     for (auto& [key, part] : parts.items()) out[key] = std::move(part);
     keepOldMemories(out, which);
-    long long id = 0;
-    for (const auto& item : arrayOf(out, "inventory")) id = std::max(id, item.value("id", 0LL));
+    long long id = tob::nextItemId(out, "inventory") - 1;
     for (auto& [slot, item] : items) {
         item["id"] = ++id;
         nlohmann::json kept = item;   // the inventory names the kind of slot, not which ring

@@ -9,6 +9,7 @@
 #include "Lang.h"
 #include "Searchable.h"
 #include "Theme.h"
+#include "tob/Loadouts.h"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -914,8 +915,10 @@ QString scaleLine(const QString& line, double factor) {
         const QString before = line.left(at);
         const bool signedValue = !m.captured(1).isEmpty();
         const bool regenerates = before.endsWith("Regenerates ") || before.endsWith("Regenerate ");
+        // "Elixir Skills gain 2.5 Charging Progress every second" (owner, 2026-12-31). ASSUMED: it keeps two decimals.
+        const bool charges = before.endsWith("gain ") && line.mid(m.capturedEnd()).startsWith(" Charging Progress every second");
         bool scale = (signedValue || at == 0 || (adds && seen < 2) || before.endsWith("Consumes ") ||
-                      before.endsWith("Restores ") || regenerates) &&
+                      before.endsWith("Restores ") || regenerates || charges) &&
                      !before.endsWith("every ") && !before.endsWith("up to ");
         ++seen;
         if (!scale) continue;
@@ -924,7 +927,7 @@ QString scaleLine(const QString& line, double factor) {
         static const QRegularExpression rate(QStringLiteral("^%? [A-Za-z ]+ (?:per|for every) [0-9]"));
         const bool perStat = rate.match(line.mid(m.capturedEnd())).hasMatch();
         const double rounded = regenerates && percent ? std::round(v * 1000.0) / 1000.0
-                               : perStat              ? std::round(v * 100.0) / 100.0
+                               : perStat || charges   ? std::round(v * 100.0) / 100.0
                                : percent              ? std::round(v * 10.0) / 10.0 : std::floor(v + 0.5);
         out += line.mid(last, at - last) + m.captured(1) + QString::number(rounded, 'g', 12);
         last = m.capturedEnd();
@@ -2841,6 +2844,56 @@ void SlateEditor::takeOffBoard(int index) {
     commit();
 }
 
+// A slate's crafting and shape are shared by the loadouts, its place is not (tob/Loadouts.h). Players took that for a bug
+// (issue #70), so the crafting window names the other loadouts and offers this one a slate of its own (owner, 2026-12-31).
+QStringList SlateEditor::sharedWith(int index) {
+    QStringList names;
+    if (build_ && index >= 0 && index < static_cast<int>(slates().size()))
+        for (const std::string& n : tob::otherLoadoutsWithSlate(*build_, slates()[index].value("uid", 0LL))) names << qs(n);
+    return names;
+}
+
+// The copy lies where the slate did and is the one selected; the slate goes to the inventory here and stays on the others.
+void SlateEditor::takeOwnCopy(int index) {
+    nlohmann::json copy = slates()[index];
+    copy.erase("uid");   // its own is given on the next switch
+    for (const char* place : {"cell", "unsettled"}) slates()[index].erase(place);
+    slates().push_back(std::move(copy));
+    selected_ = static_cast<int>(slates().size()) - 1;
+    notify({});
+    commit();
+}
+
+QWidget* SlateEditor::makeSharedNote() {
+    craftShared_ = new QWidget;
+    auto* column = new QVBoxLayout(craftShared_);
+    column->setContentsMargins(0, 4, 0, 4);
+    column->setSpacing(6);
+    craftSharedText_ = new QLabel;
+    craftSharedText_->setWordWrap(true);
+    craftSharedText_->setAlignment(Qt::AlignCenter);
+    craftSharedText_->setTextFormat(Qt::PlainText);   // a loadout's name is the player's
+    column->addWidget(craftSharedText_);
+    auto* own = new QPushButton(tr("Make a copy for this loadout"));
+    own->setObjectName("ownCopy");
+    own->setToolTip(tr("Puts a copy in this slate's place, so your changes stay in this loadout. The other loadouts keep the slate as it is."));
+    connect(own, &QPushButton::clicked, this, [this] {
+        if (!slateAction(selected_, "Own copy")) return;
+        craftUndo_->reset();   // the earlier steps were the other slate's
+        refreshCrafter();
+    });
+    column->addWidget(own, 0, Qt::AlignHCenter);
+    return craftShared_;
+}
+
+void SlateEditor::showSharedNote() {
+    const QStringList with = sharedWith(selected_);
+    craftShared_->setVisible(!with.isEmpty());
+    craftSharedText_->setText(with.isEmpty() ? QString() : tr("Also used in: %1. Changes here change it there too.").arg(with.join(", ")));
+}
+
+QString SlateEditor::sharedTextForTest() const { return craftShared_ && !craftShared_->isHidden() ? craftSharedText_->text() : QString(); }
+
 QStringList SlateEditor::slateActionsForTest(int index) {
     QStringList out;
     if (!build_ || index < 0 || index >= static_cast<int>(slates().size())) return out;
@@ -2858,7 +2911,9 @@ QStringList SlateEditor::slateActionsForTest(int index) {
     if (type == "Sparks of Moth Fire")
         for (const char* side : {"Up", "Down", "Left", "Right"}) out << QString("Side: %1").arg(side);
     if (type == "Space Rift") out << "Side: Left" << "Side: Right";
-    out << "Duplicate" << "Delete";
+    out << "Duplicate";
+    if (!sharedWith(index).isEmpty()) out << "Own copy";
+    out << "Delete";
     return out;
 }
 
@@ -2896,6 +2951,10 @@ bool SlateEditor::slateAction(int index, const QString& action) {
         nlohmann::json copy = slates()[index];
         for (const char* own : {"cell", "unsettled", "uid"}) copy.erase(own);   // its place and its loadout id are its own
         addSlate(std::move(copy));
+        return true;
+    }
+    if (action == "Own copy") {
+        takeOwnCopy(index);
         return true;
     }
     // Delete.
@@ -2959,6 +3018,7 @@ void SlateEditor::slateMenu(int index, const QPoint& global) {
     add(&menu, tr("Take off the board"), "Take off the board", false, QKeySequence(Qt::Key_Delete));
     add(&menu, tr("Place on the board"), "Place on the board");
     add(&menu, tr("Duplicate"), "Duplicate");
+    add(&menu, tr("Make a copy for this loadout"), "Own copy");
     connect(menu.addAction(tr("Rename...")), &QAction::triggered, this, [this, index] {
         bool ok = false;
         const QString name = QInputDialog::getText(this, tr("Rename slate"), tr("Name"), QLineEdit::Normal,
@@ -4041,6 +4101,7 @@ void SlateEditor::openCrafter() {
         craftKind_->setAlignment(Qt::AlignCenter);
         craftKind_->setWordWrap(true);
         left->addWidget(craftKind_);
+        left->addWidget(makeSharedNote());
         auto* choices = new QHBoxLayout;
         craftDivinity_ = new QComboBox;
         for (const char* d : kDivinities) craftDivinity_->addItem(tr("Divinity: %1").arg(divinityShown(d)), d);
@@ -4265,6 +4326,7 @@ void SlateEditor::refreshCrafter() {
         craftKind_->setText(kind == "god" ? lang::name("Divinity Slate") + "  ·  " + lang::name(qs(s->value("god", ""))).toHtmlEscaped() : lang::name("Divinity Slate"));
     }
     crafter_->setWindowTitle(tr("Slate crafting: ") + title);
+    showSharedNote();
     {
         const QSignalBlocker a(craftDivinity_), b(craftEffect_), c(craftCores_);
         const std::string divinity = s->value("divinity", "Judgment");

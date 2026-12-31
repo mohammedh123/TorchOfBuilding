@@ -1402,7 +1402,8 @@ void LoadContext::activeSkillCards() {
         // The slot's "Cast by hand" box (owner, 2026-12-04): off, you never cast the skill yourself; an Activation Medium,
         // Preparation or a trigger still does. Its buff, curse and debuffs then come only from those.
         const bool byHand = s.value("hand_cast", true);
-        const bool otherwiseCast = !mediumOf(arr(s, "supports")).empty();
+        const double preparedAfter = name == b.main.name ? 0.0 : preparedEvery(tags, s);
+        const bool otherwiseCast = !mediumOf(arr(s, "supports")).empty() || preparedAfter > 0.0;
         if (byHand && name != b.main.name && (tags & bit(SkillTag::Mobility)) &&
             (!b.mobility || ((tags & bit(SkillTag::Attack)) && !(b.mobility->tags & bit(SkillTag::Attack))))) {
             BuildState::MobilitySkill m{name, tags, 1.0};
@@ -1534,6 +1535,15 @@ void LoadContext::activeSkillCards() {
                      {.scope = name, .effectStat = "CurseEffect", .effectScope = name});
             b.config.flags["cursed"] = true;
             b.installedCurses.push_back(name);
+            if (preparedAfter > 0.0) {   // renewed as by the Preparation support (SkillDps.cpp curseUptime)
+                Mod every{};
+                every.stat = "PrepareInterval";
+                every.type = ModType::Base;
+                every.value = preparedAfter;
+                every.skillScope = name;
+                every.source = "Pungent Stimulant Salt";
+                b.mods.add(std::move(every));
+            }
             {
                 static const Re kLasts(R"(lasts ([\d.]+) ?s)", Re::NoCase);
                 BuildState::CurseTiming timing{name, tags};
@@ -1567,7 +1577,8 @@ void LoadContext::activeSkillCards() {
                         buff.costsLife *= percentStat(data.skill(sup.value("name", "")), "Mana Cost Multiplier", 100.0) / 100.0;
             }
             handCastOf(buff, *card, supports);
-            if (!buff.lines.empty() && (byHand || !buff.handCast)) empowerBuffs.push_back(std::move(buff));
+            buff.minInterval = std::max(buff.minInterval, preparedAfter);
+            if (!buff.lines.empty() && (byHand || !buff.handCast || preparedAfter > 0.0)) empowerBuffs.push_back(std::move(buff));
             b.installedEmpowers.push_back(name);
         } else if ((tags & bit(SkillTag::Warcry)) && name != b.main.name) {
             // A Warcry's buff: its stacks count the enemies it affects, the dummy's 5 plus "+N to the minimum number
@@ -2071,6 +2082,26 @@ void LoadContext::passiveSkills() {
 void LoadContext::auraCount() {
     aurasSet = b.config.var("auras").has_value();
     if (!aurasSet) b.config.vars["auras"] = auras;
+}
+
+// Pungent Stimulant Salt: "Every 6 s, randomly prepares an installed Empower or Curse Skill" (owner's Sage, 2026-10-29). With
+// the slot's Hand Cast box off it alone casts the skill (2026-12-31): the seconds between two casts, 0 when it does not.
+// ASSUMED: with more than one such skill installed each gets an even share of the picks, evenly spaced.
+double LoadContext::preparedEvery(TagMask tags, const nlohmann::json& slot) const {
+    const TagMask prepared = bit(SkillTag::Empower) | bit(SkillTag::Curse);
+    if (!(tags & prepared) || slot.value("hand_cast", true)) return 0.0;
+    const nlohmann::json& supports = arr(slot, "supports");
+    if (!mediumOf(supports).empty() || std::ranges::any_of(supports, [](const nlohmann::json& s) { return s.is_object() && s.value("name", "") == "Preparation"; }))
+        return 0.0;
+    double every = 0.0;
+    for (const Mod& m : b.mods.mods())
+        if (m.stat == "PreparesSkill" && m.value > 0.0) every = every > 0.0 ? std::min(every, m.value) : m.value;
+    std::set<std::string> installed;
+    for (const auto& s : arr(skills, "active")) {
+        const nlohmann::json* card = s.is_object() ? data.skill(s.value("name", "")) : nullptr;
+        if (card && s.value("name", "") != realMain && (cardTags(*card) & prepared)) installed.insert(s.value("name", ""));
+    }
+    return every * static_cast<double>(std::max<std::size_t>(1, installed.size()));
 }
 
 // A slotted Empower Skill or Warcry is cast by hand unless an Activation Medium (any trigger) or Preparation supports it

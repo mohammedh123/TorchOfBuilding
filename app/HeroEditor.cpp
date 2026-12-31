@@ -16,6 +16,7 @@
 #include "SkillCard.h"
 #include "SkillPicker.h"
 #include "Theme.h"
+#include "tob/Loadouts.h"
 #include "tob/Upgrades.h"
 
 #include <QApplication>
@@ -1785,8 +1786,7 @@ void HeroEditor::storeWorn() {
     if (!equipped.is_object()) equipped = nlohmann::json::object();
     nlohmann::json& inv = inventory();
     const nlohmann::json& memories = (*build_)["hero_memories"];
-    long long next = 1;
-    for (const auto& item : inv) next = std::max(next, item.value("id", 0LL) + 1);
+    long long next = tob::nextItemId(*build_, "memory_inventory");
     for (int i = 0; i < 4; ++i) {
         const std::string key = slotKey(i).toStdString();
         if (i >= static_cast<int>(memories.size()) || emptyMemory(memories[i])) {
@@ -1862,8 +1862,7 @@ bool HeroEditor::wearMemory(int slot, long long id) {
 long long HeroEditor::newMemory(int slot) {
     if (!build_) return 0;
     const int rarity = slot == 3 ? baseSlot().maxRarity : 4;
-    long long id = 1;
-    for (const auto& item : inventory()) id = std::max(id, item.value("id", 0LL) + 1);
+    long long id = tob::nextItemId(*build_, "memory_inventory");
     inventory().push_back({{"id", id}, {"name", kMemoryNames[memoryType(slot)]}, {"lines", nlohmann::json::array()},
                            {"trait_level_bonus", 1},
                            {"memory", {{"rarity", rarity}, {"level", kCap[rarity]}, {"base", 0},
@@ -1877,8 +1876,7 @@ long long HeroEditor::newMemory(int slot) {
 
 int HeroEditor::addToInventory(const std::vector<nlohmann::json>& entries) {
     if (!build_ || entries.empty()) return 0;
-    long long id = 1;
-    for (const auto& item : inventory()) id = std::max(id, item.value("id", 0LL) + 1);
+    long long id = tob::nextItemId(*build_, "memory_inventory");
     for (nlohmann::json entry : entries) {
         entry["id"] = id++;
         inventory().push_back(std::move(entry));

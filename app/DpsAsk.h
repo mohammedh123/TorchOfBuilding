@@ -30,7 +30,7 @@ struct DpsAsk {
 struct DpsLine {
     QString label;
     double change = 0.0;
-    QString note;   // what the change does to the distance to a Cast Speed breakpoint (breakpointNote), or empty
+    QString note;   // what the change does to the distance to a Cast or Attack Speed breakpoint (breakpointNote), or empty
     QString text() const;   // the label with its change, plain
 };
 struct DpsLines : std::vector<DpsLine> {
