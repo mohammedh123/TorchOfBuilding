@@ -446,6 +446,8 @@ void CalcContext::ferocity() {
         m.requiredTags = bit(SkillTag::Projectile);
         m.per = perVar("projectile amplification", /*multiplies=*/true);
         db.add(m);
+        m.requiredTags |= bit(SkillTag::Minion);   // "This unit and nearby allies": your Minions too (owner, 2026-12-31)
+        db.add(m);
     }
 }
 
@@ -654,6 +656,8 @@ void CalcContext::mysticSpread() {
     Mod m = builtin("Damage", ModType::Additional, (stacks.factor - 1.0) * 100.0,
                     std::format("Mystic Spread ({:.2f} stacks, multiplying)", stacks.held));
     m.requiredTags = bit(SkillTag::Spell);
+    db.add(m);
+    m.requiredTags |= bit(SkillTag::Minion);   // "to allies": your Minions too (owner, 2026-12-31). ASSUMED: with your stacks
     db.add(m);
 }
 

@@ -160,6 +160,11 @@ the app also writes the game's id (tlidb's) of each name when it saves or shares
   nothing, and so do the effects of the tree itself: Vendetta's Sting's Vendetta and Alternate Spacetime Youga's
   bonuses while Selves of All Realms is active (owner, 2026-12-08). Absent (the default) means on; the app removes the field when it is
   switched back on. Kept per loadout, with the rest of `traits`.
+- **`skill_slots`:** what is in the Skill Slot a trait gives for the hero's Trait Skill (Unstoppable Wave's for Charge
+  Calling; Invulnerability's and Divine Intervention's for Holy Domain), by Trait Skill:
+  `{"Charge Calling": {"name": "Activation Medium: Rhythm"}}`. Absent or without the skill: empty. The entry stays when
+  the trait is unpicked, and then does nothing. Both Trait Skills are held up all the time, so an Activation Medium there
+  changes no DPS; a support is listed as not counted.
 - **`nodes`:** what the engine reads, in the order base, `picks_b`, `picks`, extra. `level` is the effective
   trait level. The engine looks that exact level up in the trait's table; a level outside it adds nothing.
   - **Base trait:** level 1, unless a revival opens the Base slot.

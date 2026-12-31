@@ -42,6 +42,7 @@ class QStackedWidget;
 class QTabBar;
 class QVBoxLayout;
 class TraitBoard;
+struct BoardNode;
 class TileGrid;
 class ItemTile;
 
@@ -62,6 +63,10 @@ class ItemTile;
 // and Noble supports), as the game's Hero Trait screen has them; a slot opens the support picker. Build file:
 // "traits": {"special_ammo": [support entry or null, x3]} (an entry as on a skill: name, and a Magnificent or Noble one's
 // stars, tier and lines) (slots 1-2 Ammo Expert's, 3 Well Prepared's).
+//
+// The Trait Skill's slot (owner, 2026-12-31): Unstoppable Wave's for Charge Calling, Invulnerability's and Divine
+// Intervention's for Holy Domain: the same hex by the trait that gives it. Build file: "traits": {"skill_slots":
+// {"Charge Calling": {"name": support}}}.
 //
 // Build file: "hero", "traits" {"tree", "picks", "nodes"}, "hero_memories" [{slot, name, lines,
 // trait_level_bonus, "memory": {...}, "revival": {text, values}}], with slot "Base" 4th when open.
@@ -159,6 +164,12 @@ public:
     // The picker's DPS changes: the build with each support in the slot against the build as it is.
     static DpsRanker::Job ammoRankJob(const std::function<double(const nlohmann::json&)>& dps, const nlohmann::json& build,
                                       const nlohmann::json& skillsData, int slot, const QStringList& names);
+    // The Trait Skill's slot: the Trait Skill it supports ("" when no picked trait gives one), what is in it, what its
+    // picker lists, and putting a support in (empty: out; false when there is no slot or the support is not listed).
+    QString traitSlotSkill() const;
+    QString traitSlotSupport() const;
+    QStringList traitSlotOptions() const;
+    bool setTraitSlot(const QString& support);
     // The game's skill data, for the Scent Bottle page's Elixir pictures and the Special Ammo picker.
     void setSkills(const nlohmann::json& skills) { skills_ = &skills; }
     const nlohmann::json& traitData() const { return traitData_; }   // the checks make a page of their own from them
@@ -303,6 +314,9 @@ private:
     void boardHovered(int index);
     void openAmmoPicker(int slot);
     QString specialAmmo(int slot) const;
+    void addTraitSlot(std::vector<BoardNode>& nodes) const;
+    void openTraitSlotPicker();
+    void showTraitSlotCard(const BoardNode& n);
     void applyTheme();
     // A tree's page colour: the strongest hue of its base trait's icon, or its layout's "accent".
     QColor treeColour(const nlohmann::json* tree) const;

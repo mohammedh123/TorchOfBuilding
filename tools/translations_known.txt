@@ -168,7 +168,7 @@ Spirit Magus Stage 5
 Mechanical Parts picked up in the last 4 s: {:.3g} (one up {:.0f}% of the time)
 mechanical parts picked up recently
 mechanical part recently uptime
-Self-Destruct: each troop explodes {:.3g} times a second ({:g} s to explode, {} cast {:.3g} times a second, {:g} at a time)
+Self-Destruct: each troop explodes {:.3g} times a second ({:.3g} s to explode, {} cast {:.3g} times a second, {:g} at a time)
 {} buff ({}) up {:.0f}% of the time{}
 , Empower Skill Effect x{:.2f}
 {}: {:.3g} a second{}

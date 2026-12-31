@@ -64,6 +64,7 @@ struct CommandBurst {
 void addLine(BuildState& b, const std::string& text, const std::string& source, const LineOptions& o = {});
 void addLines(BuildState& b, const nlohmann::json& lines, const std::string& source, const LineOptions& o = {});
 void ailmentsTakeTheirOwnLine(BuildState& b, std::size_t first);
+void alliesToo(BuildState& b, std::size_t first);   // Follower.cpp
 // j[key] read in place (an empty array when missing); j must outlive the reference, so pass a named json, never a
 // temporary (a range-for over arr(tmp(), ...) would read a destroyed object).
 const nlohmann::json& arr(const nlohmann::json& j, const char* key);
@@ -116,6 +117,7 @@ struct LoadContext {
         double costsLife = 0.0;   // Bull's Rage: "Mana Cost 15%", "This skill costs Life instead of Mana"
         bool defensive = false;   // a Defensive skill's defensive effect and its supports' lines (readDefensive)
         std::size_t ownLines = 0;   // a Defensive skill's: how many of `lines` are its card's, the rest its supports'
+        bool allies = false;        // its Euphoria is for allies, so your Minions have it too (Thunderlight Bond, Archery Bond)
     };
 
     // StrongestCopy.cpp: one place a skill's effect comes from.

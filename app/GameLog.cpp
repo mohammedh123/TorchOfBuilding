@@ -1650,6 +1650,9 @@ std::vector<std::string> applyCharacter(nlohmann::json& build, const Character& 
             const nlohmann::json old = build.value("traits", nlohmann::json::object());
             if (old.value("tree", "") == traits.value("tree", "")) traits = old;
         }
+        // The Trait Skill's slot is not read from the log: the build's stays.
+        if (const auto had = build.find("traits"); had != build.end() && had->is_object() && had->contains("skill_slots"))
+            traits["skill_slots"] = (*had)["skill_slots"];
         build["traits"] = traits;
     }
     // A memory takes its trait level as "trait_level_bonus": +1 at levels 30 and 50 (the Hero tab's rule, which then

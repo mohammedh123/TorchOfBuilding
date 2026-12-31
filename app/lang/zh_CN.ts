@@ -9516,6 +9516,14 @@ Ingredients</source>
         <source>Picking this instead of %2: %1 DPS</source>
         <translation type="unfinished">选择此特性替换%2：%1 DPS</translation>
     </message>
+    <message>
+        <source>Skill Slot of %1</source>
+        <translation type="unfinished">%1的技能槽位</translation>
+    </message>
+    <message>
+        <source>Click to pick a support or an Activation Medium.</source>
+        <translation type="unfinished">点击选择辅助技能或触媒。</translation>
+    </message>
 </context>
 <context>
     <name>HexButton</name>

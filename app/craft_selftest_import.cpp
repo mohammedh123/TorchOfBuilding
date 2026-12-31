@@ -1668,6 +1668,12 @@ void checkGameLogCharacter(const Selftest& self) {
           "with no picked traits in the log, the hero and its trait tree come from the login's HeroPurchaseId");
     nlohmann::json sameTree = {{"hero", "Scent Weaver|Sage"}, {"traits", {{"tree", "Licorice_Note"}, {"picks", {"Pungent Stimulant Salt", "", ""}}}}};
     gamelog::applyCharacter(sameTree, sage);
+    gamelog::Character picksRead;   // a login that has the picked traits
+    picksRead.traits = {{"tree", "Charge_Calling"}, {"picks", {"Unstoppable Wave", "", ""}}, {"picks_b", {"", "", ""}}};
+    nlohmann::json slotBuild = {{"traits", {{"tree", "Charge_Calling"}, {"picks", {"", "", ""}}, {"skill_slots", {{"Charge Calling", {{"name", "Cooldown Reduction"}}}}}}}};
+    gamelog::applyCharacter(slotBuild, picksRead);
+    check(slotBuild["traits"]["picks"][0] == "Unstoppable Wave" && slotBuild["traits"]["skill_slots"]["Charge Calling"]["name"] == "Cooldown Reduction",
+          "what is in the Trait Skill's slot stays: the log does not say");
     check(sameTree["traits"]["picks"][0] == "Pungent Stimulant Salt", "the build's picks stay when it has the same trait tree");
     {
         // A re-import keeps the Scent Bottle's Ingredients (the log has none), but a Module's affixes come from the log.

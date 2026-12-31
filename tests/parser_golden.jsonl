@@ -2659,7 +2659,7 @@
 {"in":"Adds 50 - 50 Lightning Damage","mods":[{"damageTypes":8,"stat":"AddedDamageMin","type":"Base","value":50.0},{"damageTypes":8,"stat":"AddedDamageMax","type":"Base","value":50.0}],"ok":true}
 {"in":"Adds 50% of Cold Damage as Fire Damage","mods":[{"group":"cold>fire","stat":"GainAs","type":"Base","value":50.0}],"ok":true}
 {"in":"Adds 50% of Physical Damage as Fire Damage","mods":[{"group":"physical>fire","stat":"GainAs","type":"Base","value":50.0}],"ok":true}
-{"in":"Adds 6 - 9 Cold Damage to your and your Minions' Attacks and Spells","mods":[{"damageTypes":4,"stat":"AddedDamageMin","type":"Base","value":6.0},{"damageTypes":4,"stat":"AddedDamageMax","type":"Base","value":9.0}],"ok":true}
+{"in":"Adds 6 - 9 Cold Damage to your and your Minions' Attacks and Spells","mods":[{"damageTypes":4,"stat":"AddedDamageMin","type":"Base","value":6.0},{"damageTypes":4,"stat":"AddedDamageMax","type":"Base","value":9.0},{"damageTypes":4,"requiredTags":35184372088832,"stat":"AddedDamageMin","type":"Base","value":6.0},{"damageTypes":4,"requiredTags":35184372088832,"stat":"AddedDamageMax","type":"Base","value":9.0}],"ok":true}
 {"in":"Adds 60% of the damage of the Off-Hand Weapon to the final damage of the Main-Hand Weapon","mods":[{"stat":"OffHandMerge","type":"Base","value":60.0}],"ok":true}
 {"in":"Adds 64 - 358 Elemental Damage to the gear","mods":[{"damageTypes":14,"stat":"WeaponAddedMin","type":"Base","value":64.0},{"damageTypes":14,"stat":"WeaponAddedMax","type":"Base","value":358.0}],"ok":true}
 {"in":"Adds 7% of Physical Damage to Cold Damage","mods":[{"group":"physical>cold","stat":"GainAs","type":"Base","value":7.0}],"ok":true}
@@ -4102,7 +4102,7 @@
 {"in":"Your Minions can only deal Erosion Damage","mods":[{"group":"erosion","requiredTags":35184372088832,"stat":"MinionOnlyDealDamage","type":"Flag","value":1.0}],"ok":true}
 {"in":"Your Minions can only deal Physical Damage","mods":[{"group":"physical","requiredTags":35184372088832,"stat":"MinionOnlyDealDamage","type":"Flag","value":1.0}],"ok":true}
 {"in":"Your Multistrike Count will not be interrupted during Stalker","inert":true,"ok":true}
-{"in":"Your and Minions' damage gains Lucky","mods":[{"stat":"LuckyDamage","type":"Flag","value":1.0}],"ok":true}
+{"in":"Your and Minions' damage gains Lucky","mods":[{"stat":"LuckyDamage","type":"Flag","value":1.0},{"requiredTags":35184372088832,"stat":"LuckyDamage","type":"Flag","value":1.0}],"ok":true}
 {"in":"[Affliction] +30 Affliction inflicted per second","mods":[{"stat":"AfflictionPerSecond","type":"Base","value":30.0}],"ok":true}
 {"in":"[Ambition] +100% chance to gain 10 Fervor rating on hit","mods":[{"stat":"FervorRatingGain","type":"Flag","value":1.0}],"ok":true}
 {"in":"[Arcane] Converts 100% of Mana Cost to Life Cost","mods":[{"stat":"ManaCostToLife","type":"Flag","value":1.0}],"ok":true}

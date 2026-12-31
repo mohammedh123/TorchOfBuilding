@@ -325,7 +325,9 @@ struct CalcContext {
     void blessingCounts();
     void blessingEffects();
     void minionBlessings();   // your Minions' own stacks (Commander's Gambit), into troopDb and minionTenacity
-    double minionTenacity{};
+    double minionTenacity{}, minionFocus{}, minionAgility{};
+    void allyBlessings();   // Troops.cpp: from a follower's lines for allies
+    void minionFervor();    // Troops.cpp
     double blessingEffect(const std::string& type);
     void blessingTriggers();
     double generation(const std::string& t, double* gains = nullptr);   // stacks a second; `gains`: how often
@@ -569,7 +571,8 @@ struct CalcContext {
     TagMask troopTags{};
     double recasts = 0.0;
     double life{};
-    double selfDestructRate(bool report);   // Troops.cpp
+    double selfDestructSeconds(const MainSkill::MinionSkill& ms);   // Troops.cpp
+    double selfDestructRate(const MainSkill::MinionSkill& ms, bool report);   // Troops.cpp
     double alive = 1.0;
     std::size_t n{};
     std::vector<double> perSecond;
@@ -691,6 +694,7 @@ struct CalcContext {
     double includedHits = 0.0;
     SkillDpsResult attackDps();
     void weaponHands();
+    DamageByType weaponDamage(const WeaponStats& w, const EvalContext& hand);
     void weaponBaseDamage();
     double offHandMerge();   // the off-hand's share joined to the main hand, 0 when both hands attack
     void attackStrike();

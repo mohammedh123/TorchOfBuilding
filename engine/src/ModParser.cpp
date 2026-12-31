@@ -330,8 +330,6 @@ const std::unordered_map<std::string, std::string>& flagLines() {
         {"has hasten", "Hasten"},
         // Ishtar's Chant of Conquest (follower): Spell Aggression for you too.
         {"the follower and allies have spell aggression", "GainSpellAggression"},
-        // Nether King's Divinity (Killer_Sage_forking, 2026-11-11: it was read as inert).
-        {"you and your minions have spell aggression", "GainSpellAggression"},
         {"gains 1 stack of night feather entanglement for every 1 active tangle", "NightFeatherSource"},
         {"lucky critical strike", "LuckyCrit"},
         {"unlucky critical strike", "UnluckyCrit"},
@@ -684,6 +682,18 @@ ParseResult parseModLine(std::string_view line, const std::string& source) {
                 if (result.mods[i].stat != "Damage" && result.mods[i].stat != "AttackSpeed" && result.mods[i].stat != "CastSpeed" &&
                     result.mods[i].stat != "CritHitDamage")
                     continue;
+                Mod mod = result.mods[i];
+                mod.requiredTags |= bit(SkillTag::Minion);
+                result.mods.push_back(std::move(mod));
+            }
+        }
+        // The same for "Adds 6 - 9 Cold Damage to your and your Minions' Attacks and Spells" and "Your and Minions' damage gains
+        // Lucky" (2026-12-31: only yours was counted).
+        if (const std::string text = normalizeText(key); result.ok && !result.inert &&
+                                                          (text.find("to your and your minions'") != std::string::npos ||
+                                                           text.starts_with("your and minions' damage gains lucky"))) {
+            const std::size_t n = result.mods.size();
+            for (std::size_t i = 0; i < n; ++i) {
                 Mod mod = result.mods[i];
                 mod.requiredTags |= bit(SkillTag::Minion);
                 result.mods.push_back(std::move(mod));

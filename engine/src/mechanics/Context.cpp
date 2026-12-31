@@ -491,12 +491,14 @@ double CalcContext::lifeCostShare() {
     return flagSet("ManaCostToLife") ? 1.0 : std::clamp(base("ManaCostToLifeShare") / 100.0, 0.0, 1.0);
 }
 
-// The Mana the skill spends a second at `useRate` uses a second: its cost, and
+// The Mana the skill spends a second at `useRate` uses a second: its cost for each use of your own (a triggered cast costs none, an
+// Activation Medium's trigger included; Still Attack and Motionless use the skill, so they pay: owner, 2026-12-31. ASSUMED: a
+// cost turned into Life is still paid), and
 // "Consumes X% of current Mana" on use (Fallen Starlight; its interval caps the uses). ASSUMED outside Rosa's cycle:
 // Mana stays near Unsealed Max Mana. Rosa's Mana cycle (Rosa.cpp) counts everything itself: Mystic Mercury's Mana, and
 // the costs and these only with Utmost Devotion (Unsullied Blade: only Mystic Mercury consumes Mana otherwise).
 double CalcContext::manaSpentPerSecond(double useRate) {
-    return skillCostPerCast() * useRate + currentManaSpentPerSecond(useRate) * unsealedMana();
+    return skillCostPerCast() * usedShare(useRate) * useRate + currentManaSpentPerSecond(useRate) * unsealedMana();
 }
 
 // Temporary Mana is part of Max Mana and never sealed.

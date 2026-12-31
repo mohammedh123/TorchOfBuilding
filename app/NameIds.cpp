@@ -41,6 +41,7 @@ void traitNames(Json* traits, Name name) {
     name("traits", at(traits, "extra_pick"));
     for (const char* picks : {"picks", "picks_b"}) each(at(traits, picks), [&](Json* pick) { name("traits", pick); });
     each(at(traits, "nodes"), [&](Json* node) { name("traits", at(node, "name")); });
+    each(at(traits, "skill_slots"), [&](Json* support) { name("skills", at(support, "name")); });
 }
 
 template <class Json, class Name>

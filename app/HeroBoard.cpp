@@ -172,8 +172,8 @@ void TraitBoard::paintEvent(QPaintEvent*) {
         if (n.hex) shape = hexagon(n.at, r);
         else shape.addEllipse(n.at, r, r);
 
-        if (n.kind == BoardNode::Ammo) {
-            // A Special Ammo slot: its support's icon in a hex, or a blue "+" on black when empty.
+        if (n.kind == BoardNode::Ammo || n.kind == BoardNode::SkillSlot) {
+            // A Special Ammo slot or the Trait Skill's: its support's icon in a hex, or a blue "+" on black when empty.
             shape = hexagon(n.at, r);
             p.save();
             p.setClipPath(shape);

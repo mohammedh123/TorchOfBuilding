@@ -588,12 +588,14 @@ void CalcContext::blessingEffects() {
 // are three times your own". They get the normal bonuses of each stack, untouched by its -100% additional Blessing Effect, which
 // leaves you none (owner, 2026-12-26). ASSUMED: they hold three times your regular stacks (each gain is theirs too, and
 // the most is three times yours), your permanent "additional" stacks are not theirs, and every Minion is within 10 m.
+// Tenacity from a follower's lines for allies: at the 4 stacks they hold (allyBlessings in Troops.cpp, which has the others).
 void CalcContext::minionBlessings() {
+    if (flagSet("MinionTenacityBlessingSource")) r.defences.minionTenacity = minionTenacity = std::max(0.0, cfg.varOr("minion tenacity blessing", kMinionMaxBlessing));
     if (!flagSet("MinionsGainBlessings")) return;
     const double times = std::max(1.0, base("MinionMaxBlessings"));
     auto theirs = [&](double held, const char* permanent) { return times * std::max(0.0, held - base(permanent)); };
-    const double f = theirs(focus, "AdditionalFocusBlessing"), a = theirs(agility, "AdditionalAgilityBlessing");
-    minionTenacity = theirs(tenacity, "AdditionalTenacityBlessing");
+    const double f = minionFocus = theirs(focus, "AdditionalFocusBlessing"), a = minionAgility = theirs(agility, "AdditionalAgilityBlessing");
+    minionTenacity = std::max(minionTenacity, theirs(tenacity, "AdditionalTenacityBlessing"));
     r.defences.minionTenacity = minionTenacity;
     if (f + a + minionTenacity <= 0.0) return;
     auto give = [&](const char* stat, ModType type, double value, const char* source) {
