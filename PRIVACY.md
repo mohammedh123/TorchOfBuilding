@@ -41,8 +41,8 @@ each time you save a build or import one from the game it sends:
   your in-game character sheet that the game wrote to its log (Damage, Crit, Speed, ... as the game shows them).
 
 This tells us which affixes and items players use that TorchOfBuilding does not handle yet, and where its numbers
-differ from the game's. Builds you share are not published. The maintainers see a short notice of each in a private
-Discord channel: hero, main skill, DPS, version and the unread lines (not the build file, nor your install id).
+differ from the game's. Builds you share are not published. The maintainers look through them in a private tool on
+their own PC, grouped by the random install id described below, so the saves of one build show together.
 
 ## Build links (TLI Companion)
 
@@ -75,8 +75,9 @@ by another developer, not by TorchOfBuilding. The app uses it only when you ask:
 
 - **No IP addresses.** The service does not keep request logs; Cloudflare, which runs it, handles the connection
   as for any website ([Cloudflare's privacy policy](https://www.cloudflare.com/privacypolicy/)).
-- Uploads carry a **random install id** the app makes on your PC. It only tells two uploads from the same install
-  apart, so one player saving the same build often counts once. It is not linked to you.
+- Uploads carry a **random install id** the app makes on your PC. It shows which uploads came from the
+  same install, so one player saving the same build often counts once and the saves of one build can be seen together.
+  It is not linked to you.
 - Shared builds and counts of unreadable lines are kept while TorchOfBuilding is developed. Reports stay as GitHub
   issues.
 
