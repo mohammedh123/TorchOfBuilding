@@ -498,6 +498,12 @@ TOB_NOINLINE void addMercuryAndElixirRules(std::vector<Rule>& r) {
                          out.push_back(std::move(mod));
                          return true;
                      }});
+    // Burning Shot: Through Fire: Ignite at its cap (Ailments.cpp). Value = the trail's interval (s).
+    r.push_back(Rule{re(R"(^(?:the supported skill's )?projectiles leave behind them a trail of fire that ignites enemies in the trail once every ([\d.]+) ?s\.?$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("IgniteTrail", ModType::Base, std::stod(m[1].str())));
+                         return true;
+                     }});
     // Burning Shot: Fiery Blast: "When a Projectile of the supported skill hits, +20% additional damage for the
     // explosion for every stack of Ignite the enemy has" (one line: the stacks add into one multiplier).
     r.push_back(Rule{re(std::string(R"(^when a projectile hits, )") + kNum +

@@ -959,6 +959,10 @@ TOB_NOINLINE void CalcContext::addAilments(double hitsPerSec, double flatAddedAv
         if (maxStacks > 1.0 && applied > 0.0)
             stacks *= rampAverage(a.duration * durationInc * std::min(1.0, maxStacks / applied));
         stacks = std::max(stacks, anew * std::min(maxStacks, perApplication));
+        // Burning Shot: Through Fire's trail Ignites every 0.06 s: Ignite stays at its cap on the dummy (owner, 2026-12-31). ASSUMED:
+        // its Ignites are not counted for "when inflicting Ignite" lines, which keep the hits' own.
+        const double trail = isIgnite ? base("IgniteTrail") : 0.0;
+        if (trail > 0.0) stacks = maxStacks;
         // For "for each stack of Ignite an enemy has" and "for each stack of Ignite additionally inflicted".
         cfg.vars[std::string(a.name) + " stacks"] = stacks;
         cfg.vars["additional " + std::string(a.name) + " stacks"] = perApplication - 1.0;
@@ -981,7 +985,8 @@ TOB_NOINLINE void CalcContext::addAilments(double hitsPerSec, double flatAddedAv
                    afflictionFactor * (std::string_view(a.name) == "wilt" ? shotgunShare : 1.0) * ailmentRollFactor(a.name, r.critChance) * quicker;
         if (a.type != DamageType::Physical)
             v *= 1.0 - (enemyRes(db, dotCtx)) / 100.0;
-        const double toSteady = maxStacks > 1.0 && applied > 0.0 ? a.duration * durationInc * std::min(1.0, maxStacks / applied) : 0.0;
+        double toSteady = maxStacks > 1.0 && applied > 0.0 ? a.duration * durationInc * std::min(1.0, maxStacks / applied) : 0.0;
+        if (trail > 0.0) toSteady = std::min(toSteady, trail * maxStacks);
         r.ailments.push_back({a.name, v, stacks, ailmentBaseAvg, toSteady});
         r.breakdown.add("Ailments", std::format("{}: base {:.4g}/s, {:.2f} stacks, +{:.0f}% inc, x{:.3f} additional, "
                                                 "affliction x{:.2f} -> {:.4g} DPS",

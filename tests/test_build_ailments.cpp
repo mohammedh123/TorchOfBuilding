@@ -859,6 +859,14 @@ TEST_CASE("Burning Shot's explosion: a share of the Ignite DPS once per cooldown
     // Combustion: "+15% additional Ignite Duration" multiplies Ignite's duration (3.6 -> 4.14 applied; still 1 stack).
     CHECK(ailmentDps(withLines({ignite[0], ignite[1], "+5 Ignite limit", "+15% additional Ignite Duration"}), "ignite") ==
           Approx(252 * 1.15));
+
+    // Through Fire (owner, 2026-12-31): the trail keeps Ignite at its cap, 6 stacks where the hits alone hold fewer; at the cap already
+    // it changes nothing, and without Base Ignite Damage there is no Ignite to hold.
+    const char* trail = "The supported skill's Projectiles leave behind them a trail of fire that Ignites enemies in the trail once every 0.06 s";
+    CHECK(ailmentDps(withLines({ignite[0], ignite[1], "+5 Ignite limit", trail}), "ignite") == Approx(70 * 6));
+    CHECK(ailmentDps(withLines({ignite[0], "+1% Ignite chance", "+5 Ignite limit", trail}), "ignite") == Approx(70 * 6));
+    CHECK(ailmentDps(withLines({ignite[0], ignite[1], trail}), "ignite") == Approx(70));
+    CHECK(withLines({trail}).dps == Approx(withLines({}).dps));
 }
 
 TEST_CASE("Additional Affliction effect, Paralysis for Attacks only, and damage against Elites") {
