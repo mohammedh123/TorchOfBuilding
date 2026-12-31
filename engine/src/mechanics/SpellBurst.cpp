@@ -204,8 +204,9 @@ TOB_NOINLINE std::pair<double, double> CalcContext::burstTiming(double extraMore
     const double chargeInc = db.sum(ModType::Increased, {"SpellBurstChargeSpeed"}, ctx) + attackShare * characterAttackInc;
     const double chargeMore = db.more({"SpellBurstChargeSpeed"}, ctx) * extraMore;
     const double castMore = 1.0 + castShare * (db.more({"CastSpeed", "Speed"}, ctx, characterOnly) - 1.0);
-    double recharge = kSpellBurstRechargeSeconds /
-                      ((1.0 + (chargeInc + castShare * characterCastInc) / 100.0) * chargeMore * castMore);
+    const double speed = (1.0 + (chargeInc + castShare * characterCastInc) / 100.0) * chargeMore * castMore;
+    r.spellBurstChargeSpeed = speed * 100.0;
+    double recharge = kSpellBurstRechargeSeconds / speed;
     if (extraMore == 1.0)
         r.breakdown.add("Spell Burst", std::format("Charge Speed: +{:.4g}% increased (+{:.4g}% of it from Cast Speed, +{:.4g}% from Attack "
                                                    "Speed), x{:.4g} additional, x{:.4g} from additional Cast Speed: a full charge in {:.3f} s",

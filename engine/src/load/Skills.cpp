@@ -2952,9 +2952,30 @@ void LoadContext::fullBurstTrigger() {
     b.main.neverByHand = false;   // the "Cast by hand" box changes nothing then
 }
 
+// Solid River: "When Burst Charge Recovery Speed is at least 240% of the base value, reaching the Max Spell Burst Charge triggers
+// the Main Skill ... and attempts to activate the Main Spell Skill's Spell Burst" works as Burst Activation too (owner,
+// 2026-12-31), from that Charge Speed on: the skill is worked out as triggered, and stays so when its Charge Speed reaches the line's.
+// ASSUMED: "of the base value" counts every bonus, additional ones and Play Safe's share of Cast Speed included, but not charge gained
+// on casts. Below it, nothing changes. Runs last, with every line in.
+void LoadContext::burstTriggerAtSpeed() {
+    const EvalContext ctx{b.main.tags, 0, &b.config, b.main.name, nullptr};
+    const double at = b.mods.sum(ModType::Base, {"FullBurstTriggersMainAt"}, ctx);
+    if (at <= 0.0 || b.main.triggerCanBurst || !(b.main.tags & bit(SkillTag::Main)) || !(b.main.tags & bit(SkillTag::Spell)) ||
+        b.mods.sum(ModType::Base, {"MaxSpellBurst"}, ctx) < 1.0)
+        return;
+    BuildState triggered = b;
+    triggered.main.autoCast = triggered.main.triggerCanBurst = triggered.mainTriggered = true;
+    triggered.main.neverByHand = false;
+    b.main.burstTriggerAt = at;
+    b.main.burstTriggerSpeed = calculateMainSkillDps(triggered).spellBurstChargeSpeed;
+    if (b.main.burstTriggerSpeed < at - 1e-6) return;
+    b.main.autoCast = b.main.triggerCanBurst = true;
+    b.main.neverByHand = false;
+}
+
 // Whether anything triggers the build's own main skill: Kitty Express' stacks come only from that (owner, 2026-12-05). Its
 // Activation Medium or another support on it, a worn or talent line that says so ("Triggers the Main Active Skill every 1.5 s",
-// Solid River's burst: read from the text, as some are inert), Miraculous Gain, Vendetta, Firepower Coverage's own throws.
+// Solid River's burst once fast enough: read from the text, as some are inert), Miraculous Gain, Vendetta, Firepower Coverage's own throws.
 // A line that names a kind ("the Main Spell Skill") needs that kind. Whether it fires often enough to hold the stacks is ASSUMED.
 void LoadContext::mainTriggers() {
     if (std::ranges::none_of(b.mods.mods(), [](const Mod& m) { return m.stat == "FelineStimulantSource"; })) return;
@@ -2983,6 +3004,7 @@ void LoadContext::mainTriggers() {
         if (!rxSearch(text, m, kTriggersMain)) continue;
         const std::string kind = m[1].str() + m[2].str();
         bool fits = !text.ends_with("when casting an attack mobility skill") || b.attackMobility;
+        if (b.main.burstTriggerAt > 0.0 && !b.main.triggerCanBurst && text.starts_with("when burst charge recovery speed")) fits = false;
         for (const auto& [word, tag] : {std::pair{"spell ", SkillTag::Spell}, {"attack ", SkillTag::Attack}, {"melee ", SkillTag::Melee},
                                         {"sentry ", SkillTag::Sentry}, {"summon ", SkillTag::Summon}, {"shadow strike ", SkillTag::ShadowStrike}})
             if (kind.find(word) != std::string::npos && !has(tag)) fits = false;

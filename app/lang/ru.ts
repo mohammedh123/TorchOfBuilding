@@ -8313,6 +8313,14 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <source>Fervor (%1 Rating)</source>
         <translation type="unfinished">Рвение (показатель %1)</translation>
     </message>
+    <message>
+        <source>Full Spell Burst triggers the main skill: Charge Speed %1 of the base, %2 needed</source>
+        <translation type="unfinished">Полный заряд запуска заклинания запускает основной навык: скорость зарядки %1 от базовой, нужно %2</translation>
+    </message>
+    <message>
+        <source>Full Spell Burst does not trigger the main skill: Charge Speed %1 of the base, %2 needed</source>
+        <translation type="unfinished">Полный заряд запуска заклинания не запускает основной навык: скорость зарядки %1 от базовой, нужно %2</translation>
+    </message>
 </context>
 <context>
     <name>Feedback</name>

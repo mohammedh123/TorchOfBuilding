@@ -1729,6 +1729,21 @@ TEST_CASE("Kitty Express: an Activation Medium on the build's own main skill giv
     CHECK_FALSE(build("Activation Medium: Still Attack").mainTriggered);   // it uses the skill (owner, 2026-12-31)
 }
 
+TEST_CASE("Kitty Express: Solid River's burst triggers the main skill only once it is fast enough") {
+    auto triggered = [](const char* speed) {
+        nlohmann::json b = attackBuild(false, false);
+        b["skills"]["main"] = "Chain Lightning";
+        b["skills"]["active"] = {{{"name", "Chain Lightning"}}};
+        b["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"},
+                              {"lines", {"Gains 1 stack of Feline Stimulant when triggering a Main Skill", "+3 Max Spell Burst", speed,
+                                         "When Burst Charge Recovery Speed is at least 240% of the base value, reaching the Max Spell Burst Charge triggers the "
+                                         "Main Skill on the nearest enemy within 25m and attempts to activate the Main Spell Skill's Spell Burst"}}});
+        return loadBuild(gameData(), b).mainTriggered;
+    };
+    CHECK_FALSE(triggered("+100% Spell Burst Charge Speed"));
+    CHECK(triggered("+140% Spell Burst Charge Speed"));
+}
+
 TEST_CASE("Law of Trinity: one Elemental type per hit at 5x, weighted against its flat share") {
     const double plain = skillWith("Test Strike", {}).dps;
     // The weapon's Physical does not deal damage; equal Fire, Cold and Lightning: a third each, 5x.

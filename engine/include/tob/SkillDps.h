@@ -359,6 +359,7 @@ struct SkillDpsResult : OwnDefences {
     double comboFinishersPerSecond = 0.0;   // a Combo skill's Finishers cast a second, every Tangle's
     double spellBurstsPerSecond = 0.0;   // activations; each casts the spell Max Spell Burst + 1 times
     double spellBurstCasts = 0.0;        // casts per activation
+    double spellBurstChargeSpeed = 0.0;  // % of the base, every bonus in it, charge gained on casts left out (0: no Spell Burst)
     double spellBurstRecharge = 0.0;     // s from one activation to the next full charge (Burst Activation: between triggers)
     // For the Dummy, which places the casts you make and bursts every `castsPerBurst`-th (0: no Spell Burst): a burst
     // cast's damage over a normal cast's, and the Ingenuity Overloads' burst casts a cast you make, spread evenly.

@@ -610,6 +610,41 @@ TEST_CASE("Nether King's Divinity: full Spell Burst triggers the main Spell skil
     CHECK(run({"+3 Max Spell Burst", line}, nullptr, false).hitDps == Approx(run({"+3 Max Spell Burst"}).hitDps));
 }
 
+// Solid River: as Burst Activation from its Charge Speed on (owner, 2026-12-31).
+TEST_CASE("Solid River: full Spell Burst triggers the main skill from its Charge Speed on") {
+    const char* line = "When Burst Charge Recovery Speed is at least 240% of the base value, reaching the Max Spell Burst Charge "
+                       "triggers the Main Skill on the nearest enemy within 25m and attempts to activate the Main Spell Skill's Spell Burst";
+    auto run = [&](std::vector<std::string> lines, const char* support = nullptr, bool byHand = true, const char* skill = "Chain Lightning") {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = skill;
+        build["skills"]["active"] = {{{"name", skill}, {"hand_cast", byHand}, {"supports", nlohmann::json::array()}}};
+        if (support) build["skills"]["active"][0]["supports"] = {{{"name", support}, {"lines", nlohmann::json::array()}}};
+        lines.push_back("+3 Max Spell Burst");
+        build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}});
+        return calculateMainSkillDps(loadBuild(gameData(), build));
+    };
+    const char* medium = "Activation Medium: Burst Activation";
+    const char* below = "+139% Spell Burst Charge Speed";
+    const char* reached = "+140% Spell Burst Charge Speed";
+    // Below it, nothing changes, with "Cast by hand" off too.
+    CHECK(run({line, below}).hitDps == Approx(run({below}).hitDps));
+    CHECK(run({line, below}, nullptr, false).hitDps == 0.0);
+    // From it on, as Burst Activation, whatever the Cast Speed and the "Cast by hand" box.
+    const SkillDpsResult triggered = run({line, reached});
+    CHECK(triggered.spellBurstChargeSpeed == Approx(240.0));
+    CHECK(triggered.spellBurstsPerSecond == Approx(run({reached}, medium).spellBurstsPerSecond));
+    CHECK(triggered.castsPerSecond == Approx(triggered.spellBurstsPerSecond));
+    CHECK(triggered.hitDps == Approx(run({reached, "When Spell Burst is fully charged, triggers the Main Spell Skill on the nearest enemy within 25m "
+                                                   "and attempts to activate the Main Spell Skill's Spell Burst"}).hitDps));   // the medium has a damage line of its own
+    CHECK(run({line, reached, "+100% Cast Speed"}).hitDps == Approx(triggered.hitDps));
+    CHECK(run({line, reached}, nullptr, false).hitDps == Approx(triggered.hitDps));
+    // Additional Charge Speed counts towards it.
+    CHECK(run({line, "+100% Spell Burst Charge Speed", "+20% additional Spell Burst Charge Speed"}, nullptr, false).hitDps > 0.0);
+    CHECK(run({line, "+100% Spell Burst Charge Speed", "+19% additional Spell Burst Charge Speed"}, nullptr, false).hitDps == 0.0);
+    // An attack is no Spell skill.
+    CHECK(run({line, reached}, nullptr, true, "Frost Spike").hitDps == Approx(run({reached}, nullptr, true, "Frost Spike").hitDps));
+}
+
 // The other Full DPS skills' casts charge it too (owner, 2026-12-10: Path of Flames).
 TEST_CASE("Burst Activation: another Full DPS skill's casts charge Spell Burst") {
     auto run = [](const char* medium, std::vector<std::string> lines, bool path, const char* pathMedium = nullptr) {

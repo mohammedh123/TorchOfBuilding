@@ -1562,6 +1562,13 @@ TOB_NOINLINE void addSteepStrikeRules(std::vector<Rule>& r) {
                          out.push_back(make("FullBurstTriggersMain", ModType::Flag, 1.0));
                          return true;
                      }});
+    // Solid River: the same from a Charge Speed on (burstTriggerAtSpeed, load/Skills.cpp).
+    r.push_back(Rule{re(std::string("^when burst charge recovery speed is at least ") + kNum +
+                        R"(% of the base value, reaching the max spell burst charge triggers the main skill on the nearest enemy within [\d.]+ ?m and attempts to activate the main spell skill's spell burst\.?$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("FullBurstTriggersMainAt", ModType::Base, std::stod(m[1].str())));
+                         return true;
+                     }});
     // Nether King's Banishment effect for Steep Strike: "+1% chance to trigger a Main Steep Strike Skill for every 1%
     // Steep Strike Chance exceeding 100% when casting a Main Steep Strike Skill. +40% additional damage and +40% additional
     // Skill Area for the triggered skill" (Attacks.cpp attackParts). Rampage takes the Skill Area (owner, 2026-12-26).

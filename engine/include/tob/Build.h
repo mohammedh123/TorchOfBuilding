@@ -61,6 +61,8 @@ struct MainSkill {
     bool autoCast = false;          // cast by an Activation Medium (not Still Attack / Motionless), not by hand
     bool neverByHand = false;       // its slot's "Cast by hand" box is off: only triggers cast it (owner, 2026-12-04)
     bool triggerCanBurst = false;   // its medium (Burst Activation) still lets it activate Spell Burst
+    double burstTriggerAt = 0.0;    // Solid River: a full Spell Burst casts it from this Charge Speed on, % of the base (0: no such line)
+    double burstTriggerSpeed = 0.0; // and the Charge Speed it was compared with (LoadContext::burstTriggerAtSpeed)
     std::string medium;             // the Activation Medium it is slotted on, if any
 
     // Attacks: one entry per hit component ("Icy Lances: Deals 407% Weapon Attack Damage"). Conversions are mods

@@ -548,9 +548,6 @@ TOB_NOINLINE std::optional<ParseResult> rawRulingLines(const std::string& whole,
         mod.requiredTags = bit(SkillTag::Attack);
         return single(std::move(mod));
     }
-    // Solid River: automates Spell Burst, which the engine already has used as it charges.
-    static const Re kBurstAutomation = re(R"(^when burst charge recovery speed is at least .* triggers the main skill .*$)");
-    if (rxMatch(whole, nm, kBurstAutomation)) return passOver();
     // Hekate's Vision: the enemy carries at most this many Curses.
     static const Re kCurseCap = re(R"(^you can only cast ([\d.]+) curses?$)");
     if (rxMatch(whole, nm, kCurseCap)) return single(make("CurseCap", ModType::Base, std::stod(nm[1].str())));

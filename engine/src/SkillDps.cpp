@@ -67,7 +67,7 @@ bool isModelledStat(std::string_view stat) {
         "Penetration", "ArmorPenetration", "DoubleDamageChance", "ExtraHitChance", "Intelligence", "Strength", "Dexterity", "SkillLevel",
         "ProjectileQuantity", "ProjectileSpeed", "SkillEffectDuration", "ConvertDamage", "CooldownRecoverySpeed", "SealedManaCompensation",
         "AuraEffect", "CurseEffect", "HitKeepsCurses", "HitRemovesCurses", "SparkleIntervalCut", "SparkleFlightDuration", "SparkleStillChance", "FrostbiteEffect", "FrostbiteRating", "ColdInfiltrationEffect",
-        "SpellAggressionEffect", "NightFeatherEffect", "SelvesEffect", "ParalysisEffect", "CrowdControlEffect", "AttackBlock", "SpellBlock", "MaxTangle", "TangleAttach", "FixedFervorRating", "WarcryMinEnemies", "WarcryEffect", "SpellBurstChargeOnCast", "HalveMaxSpellBurst", "CanActivateSpellBurst", "FullBurstTriggersMain", "FinisherCanBurst", "BurstChainDamage", "EruptionHitsAdd", "FlyingHitDamage", "BladeIntervalAdd", "BladeIntervalCastSpeed", "BladeAgeDamage", "AtMaxExtraBlades", "AtMaxExtraBladeDamage", "FrozenVolleyCooldown", "StormAgeDamage", "SecondRingAtCharges", "BlazingExplosionDamage",
+        "SpellAggressionEffect", "NightFeatherEffect", "SelvesEffect", "ParalysisEffect", "CrowdControlEffect", "AttackBlock", "SpellBlock", "MaxTangle", "TangleAttach", "FixedFervorRating", "WarcryMinEnemies", "WarcryEffect", "SpellBurstChargeOnCast", "HalveMaxSpellBurst", "CanActivateSpellBurst", "FullBurstTriggersMain", "FullBurstTriggersMainAt", "FinisherCanBurst", "BurstChainDamage", "EruptionHitsAdd", "FlyingHitDamage", "BladeIntervalAdd", "BladeIntervalCastSpeed", "BladeAgeDamage", "AtMaxExtraBlades", "AtMaxExtraBladeDamage", "FrozenVolleyCooldown", "StormAgeDamage", "SecondRingAtCharges", "BlazingExplosionDamage",
         "IllOmen", "IllOmenEfficiency", "IllOmenMinStacks", "IllOmenPerStack", "IllOmenExtraStackAt",
         "AreaBuffMaxStacks", "MaxSentryQuantity", "SentryLimit", "StalkerSource", "MaxStalkerStacks", "HuntingInstinct", "MultistrikeMaxCountAdd", "MultistrikeMaxCountDamage", "SpacetimeIllusion", "IllusionUnlimited", "CannotCastMainSkill", "IllusionCastFrequency", "IllusionFrequencyPerRecovery", "IllusionDamageFromCastSpeed", "IllusionDamagePerFrequency", "SpacetimeIllusionLimit", "SpacetimeIllusionDamage", "TwistedSpacetime", "TormentSource", "TurbulenceRecord", "TurbulenceRecordBonus", "Jumps", "LassoBolts", "SentryDemolisherInterval", "SentryUnbroken", "DetonationDamagePerChance", "MultistrikeInitialCount", "MultistrikeMaxCountChance", "MovementSpeedAttackDamageShare", "MovementSpeedMobilitySpeedShare", "MovementSpeedAttackSpeedShare", "MaxDamageToDot", "TriggeredSkillInterval", "MainSkillTriggerInterval", "ColdPulseInterval", "ColdPulseFrostbiteInterval", "ColdPulseFrostbite", "FrostbiteRatingCap", "FrostbiteRatingPerAffliction", "CondensedFrost", "BardSong", "TideEffect", "TideSource", "UnderseaBallad", "BardMinTwice", "ElectrifySource", "MaxElectrify", "FelineFigure", "FelineFigureNumbs", "FelineNumbedDuration", "FelineCharging", "FelineCanCrit", "NumbedOwnStacks", "ShadowNumbChance", "NumbedPerInterval", "HolyDomainSource", "ChargeCalling", "SelfDestructDamage", "FuelWarEvery", "IgnoreModuleCooldown", "MechanicalPartChance", "DesecrationOnBlessing", "SacrificialPawn", "MountainOfSins", "DepravityTrueDamage", "IncarnationLowLife", "EssentialSpeed", "DesperationStacks", "NoGuardSource", "NoGuardEffect", "NoGuardEffectSelf", "MurderousIntentRegen", "MurderousIntentRestoration", "NumbedFromAgility", "NumbedPerFocus", "ConsumesNumbed", "FelineCritNumbed", "CondensedFrostEffect", "InflictWeaken", "InflictSlow", "InflictBlind", "InflictTaunt", "DormantEntanglement", "TangleOnMinions", "MinionAilmentBase", "MinionAilmentChance", "EnemyArmor", "DeemEnemyLowLife", "NonFullLifeIsLow", "SpellTangle", "MainStatDamageRatio", "BarrageWaveDamage", "BarrageExtraWaves", "BarrageBaseWaves", "BarrageTotalWaves", "NoBarrageWaveBonus", "DropSpeedFromCastSpeed", "BarrageWavesTogether", "BarrageAllLastWave", "EruptionInterval", "EruptedFireBombs", "EruptionNoCastSpeed", "BlitzInterval", "BlitzDuration", "ShotgunWhileBlitz", "ProjectilesPerMultistrikeCount", "ProjectilesPerMultistrikeCountMax", "MultistrikeBuffDamage", "MultistrikeBuffAttackSpeed", "NoCastingAction", "DebuffsTakeEmpowerEffect", "SkillCooldownSet", "SkillCooldownAdd", "AttackSpeedFixed", "MaxAfflictionDotDamage", "MaxAfflictionResistanceCut", "FollowerReapSource", "ProjectileQuantityCap", "MagusDoubleCastChance", "MagusTripleCastChance", "MagusCastingCritDamage", "CritRetrigger", "CritDoublesProjectiles", "DoubleDamageDoublesProjectiles", "HaresAgilityStacks", "FinisherMaxMultistrike", "SweepingFuryRing", "MiraculousGain", "WarcryDurationPerEnemy", "LifeConsumedPerCast", "LifeConsumedPerSecond", "ManaConsumedPerCast", "TormentOnReap", "TormentEffect", "BlurRatingPerSecond", "FixedBlurRating", "DoubleMaxWarcryStacks", "ErosionToDeterioration", "FocusSpeedMovementSpeedShare", "MovementSpeed", "SkillBuffMaxStacksBonus", "BaseProjectileQuantity", "SentriesPerCast", "SentryCastFrequency", "CastSpeedToSentryFrequency",
         "AttackSpeedToSentryFrequency", "SentrySpellBurst", "SentryMultistrike", "SentryMultistrikeLockout", "SentryStartTime", "MultistrikeExtraDamage",
@@ -1794,6 +1794,10 @@ static SkillDpsResult handMobilityDps(const BuildState& build) {
 SkillDpsResult calculateMainSkillDps(const BuildState& build) {
     SkillDpsResult r = build.handMobility ? handMobilityDps(build) : mainSkillDpsCycled(build);
     calc::finishTraitStats(r);
+    if (const MainSkill& s = build.main; s.burstTriggerAt > 0.0)   // Solid River
+        r.breakdown.add("Spell Burst", s.triggerCanBurst
+            ? std::format("Full Spell Burst triggers the main skill: Charge Speed {:.4g}% of the base, {:.4g}% needed", s.burstTriggerSpeed, s.burstTriggerAt)
+            : std::format("Full Spell Burst does not trigger the main skill: Charge Speed {:.4g}% of the base, {:.4g}% needed", s.burstTriggerSpeed, s.burstTriggerAt));
     return r;
 }
 
@@ -2392,7 +2396,7 @@ struct FinisherBursts {
     double cycle = 0.0;        // s from one Starter 1 to the next, on average
     double multiplier = 1.0;   // the Finisher's damage a cycle over one plain cast
     double every = 1.0;        // Finishers a burst
-    double casts = 0.0, scale = 1.0, recharge = 0.0;
+    double casts = 0.0, scale = 1.0, recharge = 0.0, chargeSpeed = 0.0;
     double finishers = 1.0;    // Finisher casts a cycle
 };
 
@@ -2407,6 +2411,7 @@ TOB_NOINLINE static FinisherBursts finisherBursts(const BuildState& finisher, do
     out.casts = p.spellBurstCasts;
     out.scale = p.spellBurstScale;
     out.recharge = p.spellBurstRecharge;
+    out.chargeSpeed = p.spellBurstChargeSpeed;
     if (finisher.main.triggerCanBurst) {
         // ASSUMED: an extra Finisher charge is a burst of its own, at the next full Spell Burst.
         out.cycle = charges * p.spellBurstRecharge + starters / 30.0;
@@ -2525,6 +2530,7 @@ TOB_NOINLINE static SkillDpsResult spellCombo(const BuildState& build) {
         out.spellBurstsPerSecond = 1.0 / (bursts.cycle * bursts.every);
         out.spellBurstCasts = bursts.casts;
         out.spellBurstRecharge = bursts.recharge;
+        out.spellBurstChargeSpeed = bursts.chargeSpeed;
         out.breakdown.add("Spell Burst", std::format("The Combo Finisher bursts: every {:g} Finisher(s), {:g} casts by Spell Burst at x{:.3f}; "
                                                      "a combo every {:.3f} s ({:.3f} s recharge)",
                                                      bursts.every, bursts.casts, bursts.scale, bursts.cycle, bursts.recharge));

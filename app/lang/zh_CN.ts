@@ -8313,6 +8313,14 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <source>Fervor (%1 Rating)</source>
         <translation type="unfinished">战意（%1 点战意值）</translation>
     </message>
+    <message>
+        <source>Full Spell Burst triggers the main skill: Charge Speed %1 of the base, %2 needed</source>
+        <translation type="unfinished">法术迸发充满时触发核心技能：充能速度为基础值的 %1，需要 %2</translation>
+    </message>
+    <message>
+        <source>Full Spell Burst does not trigger the main skill: Charge Speed %1 of the base, %2 needed</source>
+        <translation type="unfinished">法术迸发充满时不触发核心技能：充能速度为基础值的 %1，需要 %2</translation>
+    </message>
 </context>
 <context>
     <name>Feedback</name>

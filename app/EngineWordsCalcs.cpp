@@ -337,6 +337,8 @@ const char* const kSpellBurstEscapist[] = {   // Spell Burst, Escapist
     QT_TRANSLATE_NOOP("EngineWords", "Eruptions spend full Spell Burst: %1 of %2 a second, %3 additional Hit Damage for %4 (%5 stacks)"),
     QT_TRANSLATE_NOOP("EngineWords", "all its hits"),
     QT_TRANSLATE_NOOP("EngineWords", "Charge Speed: %1 increased (%2 of it from Cast Speed, %3 from Attack Speed), %4 additional, %5 from additional Cast Speed: a full charge in %6 s"),
+    QT_TRANSLATE_NOOP("EngineWords", "Full Spell Burst triggers the main skill: Charge Speed %1 of the base, %2 needed"),
+    QT_TRANSLATE_NOOP("EngineWords", "Full Spell Burst does not trigger the main skill: Charge Speed %1 of the base, %2 needed"),
     QT_TRANSLATE_NOOP("EngineWords", "Whimsy Essence %1 a second, Whimsy Explosions %2 a second (%3 from Flash of Brilliance), Ingenuity Essence %4 a second: an Ingenuity Overload every %5 s"),
     QT_TRANSLATE_NOOP("EngineWords", "%1: %2 additional Spell Burst Charge Speed, up %3 of the time"),
     QT_TRANSLATE_NOOP("EngineWords", "Squidnova: %1 additional Hit Damage for skills cast by Spell Burst, up %2 of the time"),

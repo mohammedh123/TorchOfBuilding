@@ -3926,7 +3926,7 @@
 {"in":"When Banishment is active, for every 1 adjacent Divinity Slate, gains:","inert":true,"ok":true}
 {"in":"When Banishment is active, for every 1 non-adjacent Divinity Slate, gains:","inert":true,"ok":true}
 {"in":"When Blocking in the Holy Domain, +20% additional damage for 10s, up to +80%","mods":[{"conditions":[{"atLeast":0.0,"flag":"inside the holy domain","negate":false,"var":""},{"atLeast":1.0,"flag":"","negate":false,"var":"holy domain up"}],"per":{"exact":false,"maxSteps":4.0,"multiplies":false,"per":1.0,"var":"improvision stacks"},"stat":"Damage","type":"Additional","value":20.0}],"ok":true}
-{"in":"When Burst Charge Recovery Speed is at least (230–250)% of the base value, reaching the Max Spell Burst Charge triggers the Main Skill on the nearest enemy within 25m and attempts to activate the Main Spell Skill's Spell Burst","inert":true,"ok":true}
+{"in":"When Burst Charge Recovery Speed is at least 240% of the base value, reaching the Max Spell Burst Charge triggers the Main Skill on the nearest enemy within 25m and attempts to activate the Main Spell Skill's Spell Burst","mods":[{"stat":"FullBurstTriggersMainAt","type":"Base","value":240.0}],"ok":true}
 {"in":"When Burst lands a Critical Strike, generates 3 Rage. Interval: 0.03 s","interval":0.03,"mods":[{"group":"0.03","stat":"BurstCritRage","type":"Base","value":3.0}],"ok":true}
 {"in":"When Contamination is active, +12% Projection Effect for all Divinity Slate (Max Divinity Effect: 1)","inert":true,"ok":true}
 {"in":"When Contamination is active, diagonally adjacent spaces are also within its effect area (Max Active Divinity: 1)[Autocracy]","inert":true,"ok":true}

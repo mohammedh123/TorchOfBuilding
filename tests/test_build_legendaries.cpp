@@ -1123,10 +1123,12 @@ TEST_CASE("Legendary rulings of 2026-11-06: your own lines") {
     CHECK(skillWith("Savage Charge", {set, "-80% Demolisher Charge Restoration Speed"}).hitDps > skillWith("Savage Charge", {"-80% Demolisher Charge Restoration Speed"}).hitDps);
     CHECK(skillWith("Savage Charge", {set, "+300% Demolisher Charge Restoration Speed"}).hitDps == Approx(skillWith("Savage Charge", {set}).hitDps));
 
-    // Solid River is automation; Evil Heart Armor cuts the Base Ailment Damage lines.
-    const ParseResult river = parseModLine("When Burst Charge Recovery Speed is at least (230–250)% of the base value, reaching the Max Spell Burst Charge triggers the Main Skill on the nearest enemy within 25m and attempts to activate the Main Spell Skill's Spell Burst", "test");
-    CHECK(river.ok);
-    CHECK(river.inert);
+    // Solid River: its trigger is tested in test_build_skills.cpp; Evil Heart Armor cuts the Base Ailment Damage lines.
+    const ParseResult river = parseModLine("When Burst Charge Recovery Speed is at least 240% of the base value, reaching the Max Spell Burst Charge triggers the Main Skill on the nearest enemy within 25m and attempts to activate the Main Spell Skill's Spell Burst", "test");
+    REQUIRE(river.ok);
+    REQUIRE_FALSE(river.inert);
+    CHECK(river.mods.at(0).stat == "FullBurstTriggersMainAt");
+    CHECK(river.mods.at(0).value == Approx(240.0));
     const char* ignite = "Adds 100 - 100 Base Ignite Damage";
     const char* always = "+100% Ignite chance";
     const SkillDpsResult burning = skillWith("Test Spark", {ignite, always});

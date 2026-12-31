@@ -16,6 +16,10 @@ Vorax limbs
   Prayer's Blessings. For most legendaries only the fixed lines were there.
 - Import from Game reads those grafted lines too.
 
+Solid River
+- Its Spell Burst trigger works, as Activation Medium: Burst Activation does: from the Charge Speed on its line, only a full
+  Spell Burst casts your main Spell skill. Below that nothing changes. Calcs shows your Charge Speed and the one it needs.
+
 Pactspirits
 - The Pactspirit inventory leaves out those already on another portrait.
 - Kitty Express gives Feline Stimulant only when something triggers your main skill: an Activation Medium on it that triggers
