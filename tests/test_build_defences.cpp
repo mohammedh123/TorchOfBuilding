@@ -1720,6 +1720,10 @@ TEST_CASE("Gear-triggered Defensive Skills count in Defence, with Defensive Skil
     CHECK(with({wind}).evasion == Approx(with({}, {"Brisk Wind"}).evasion));
     CHECK(with({wind}).evasion > none.evasion + 2000.0);
     CHECK(with({wind}, {}, false).evasion == Approx(none.evasion));
+    // Storm's Command (owner's sheet, 2026-12-31): a level 16 Brisk Wind's +2,380 Evasion became +23.8.
+    const std::string storm = "-99% additional Empower Skill and Defensive Skill Effect";
+    const auto gained = [&](const std::vector<std::string>& lines) { return with(lines, {"Brisk Wind"}).evasion - none.evasion; };
+    CHECK(gained({storm}) / gained({}) == Approx(23.8 / 2380.0));
     // Its Defensive Skill Effect is active, as a slotted one's.
     const std::string evade = "+10000 Evasion while a Defensive Skill Effect is active";
     CHECK(with({both, evade}).evasion > with({both}).evasion + 1000.0);

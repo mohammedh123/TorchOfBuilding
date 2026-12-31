@@ -2282,7 +2282,8 @@ LoadContext::BuffTimes LoadContext::buffTimes(const EmpowerBuff& buff, const Mod
     return {duration, cycle, uptime};
 }
 
-// A Defensive skill's lines at `share` of their value. ASSUMED: Defensive Skill Effect scales every number of its own lines (not
+// A Defensive skill's lines at `share` of their value. Defensive Skill Effect scales its own lines (owner's sheet, 2026-12-31:
+// Brisk Wind's Evasion with Storm's Command). ASSUMED: that goes for every number of them (not
 // the share of each hit Stoneskin takes) and none of its supports'.
 void LoadContext::defensiveLines(BuildState& to, const EmpowerBuff& buff, double share) {
     nlohmann::json own = nlohmann::json::array(), supports = nlohmann::json::array();
