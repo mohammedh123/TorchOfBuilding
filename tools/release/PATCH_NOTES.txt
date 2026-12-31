@@ -1,6 +1,23 @@
 TorchOfBuilding - patch notes
 =============================
 
+0.14.4-alpha
+------------
+Miraculous Gain and Realm Beyond Reach
+- They trigger only skills a player can have. Follower and Spirit Magus skills took up some of the picks, so builds with
+  Miraculous Gain read a little higher.
+
+Spectral Slash
+- Synchrony: the Combo Finisher deals two full hits, as measured in game, and no Clones come from Combo Points. Such builds
+  read about a third lower.
+
+Sage
+- Sword Lily Leaf counts: its Elixir gains Charging Progress when you Reap, at most once every 0.5 s.
+
+Lines that showed as unread
+- Nether King's Divinity's chance to trigger Scorching Pulse when Reaping counts in builds where it did not.
+- Frigid Transmission: Thin Ice's cooldown refresh is read. It does not change DPS.
+
 0.14.3-alpha
 ------------
 Ethereal Prisms and Inverse Images

@@ -569,6 +569,8 @@ TOB_NOINLINE bool readWholeLine(const std::string& s, ParseResult& result, const
         R"(the explosion and steep strike caused by the skill can hit the same enemy|projectiles and their explosion can hit the same enemy|)"
         R"(damage over time effect lasts [\d.]+ ?s|the electric field lasts [\d.]+ ?s|thundercloud duration \+?[\d.]+ ?s for every stack|)"
         R"(the skill moves an existing shadow swamp to the target's location on hit\..*|this skill can refract \d+ times? in its base state|)"
+        // Frigid Transmission: Thin Ice (owner, 2026-12-31): a Mobility Skill is cast every 4 s, its cooldown over by then.
+        R"(refreshes the supported skill's cooldown upon inflicting frost-seal in any situation(?:\. (?:interval|cooldown): ?[\d.]+ ?s)?|)"
         R"(strike once every [\d.]+ ?s|this skill can summon up to \d+ lightning storms?|)"   // Projectiles.cpp stormStrikes
         R"(when the projectile vanishes, the character blinks to the location of the projectile and gains a buff|loses the buff when casting another skill|)"
         R"(when casting the supported skill, gains a buff|buffs grant \+?[\d.]+% warcry cast speed for the next warcry|)"

@@ -6318,6 +6318,10 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <translation type="unfinished">%1: %2, %3 прогресса заряда за крит, не чаще раза в %4 с</translation>
     </message>
     <message>
+        <source>%1: %2, %3 Charging Progress per Reaping, %4 a second</source>
+        <translation type="unfinished">%1: %2, %3 прогресса заряда за жатву, жатв в секунду %4</translation>
+    </message>
+    <message>
         <source>%1: each cast gives back %2 of a charge</source>
         <translation type="unfinished">%1: каждое применение возвращает %2 заряда</translation>
     </message>

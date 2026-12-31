@@ -256,6 +256,7 @@ const char* const kBuffs[] = {   // buffs
     QT_TRANSLATE_NOOP("EngineWords", "%1: %2 Charging Progress per second (%3)"),
     QT_TRANSLATE_NOOP("EngineWords", "%1: %2, %3 m/s moved, %4 Charging Progress per %5 m"),
     QT_TRANSLATE_NOOP("EngineWords", "%1: %2, %3 Charging Progress per Critical Strike, one per %4 s"),
+    QT_TRANSLATE_NOOP("EngineWords", "%1: %2, %3 Charging Progress per Reaping, %4 a second"),
     QT_TRANSLATE_NOOP("EngineWords", "%1: each cast gives back %2 of a charge"),
     QT_TRANSLATE_NOOP("EngineWords", "%1: %2 casts/s, lasts %3 s, up %4 of the time, Elixir Skill Effect %5 %6 additional = %7"),
     QT_TRANSLATE_NOOP("EngineWords", "%1: %2 casts/s, lasts %3 s, up %4 of the time, Elixir Skill Effect %5 %6 additional = %7 (Basic Scent Bottle)"),

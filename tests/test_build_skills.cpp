@@ -4942,6 +4942,9 @@ TEST_CASE("The Nether King's Scorching Pulse Reaps when a Reap rolls it, no soon
     const SkillDpsResult plain = quickSupport("Path of Flames", nullptr, 0, {}, {reap}), with = quickSupport("Path of Flames", nullptr, 0, {}, {reap, pulse});
     // One Reap a second of 0.2 s; the pulse's 1.25 s once every 5 s (cooldown) + 5 s (1 / 20% of one a second).
     CHECK(with.reapingDps / plain.reapingDps == Approx(1.0 + 1.25 / 10.0 / 0.2));
+    // Shared builds hold the line with a space before the period.
+    const char* spaced = "20% chance to trigger Lv. 1 Scorching Pulse when Reaping . Interval: 2 s";
+    CHECK(quickSupport("Path of Flames", nullptr, 0, {}, {reap, spaced}).reapingDps == Approx(with.reapingDps));
 }
 
 TEST_CASE("Shockwave Warcry: Combo Finishers gain its bonus for each enemy the Warcry affects") {

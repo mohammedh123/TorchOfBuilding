@@ -5,6 +5,10 @@
 
 namespace tob::calc {
 
+namespace {
+constexpr double kSynchronyHits = 2.0;   // Spectral Slash: Synchrony's Finisher on the dummy (owner's clip, 2026-12-31)
+}
+
 // --- Attacks: weapon damage, per-weapon crit and speed, weapons alternate ------------------------
 SkillDpsResult CalcContext::attackDps() {
     windWake();   // Speed.cpp
@@ -679,6 +683,9 @@ SkillDpsResult CalcContext::comboAttack() {
         }
         // Crescent Slash: Rising: one slash that deals damage once; the points still count for what reads them.
         if (!starter && flagSet("FinisherHitsOnce")) perHit = st.hits, gainedHits = 0.0;
+        // Spectral Slash: Synchrony (owner's clip, 2026-12-31): six Finishers of six hit the dummy twice, near and far, both
+        // hits in full; no Clones from points, no falloff. The points still count for Combo Finisher Amplification.
+        if (!starter && flagSet("FinisherSynchrony")) perHit = kSynchronyHits, gainedHits = kSynchronyHits - st.hits;
         double scale = st.weaponDamagePct / 100.0 * perHit;
         // Combo Finisher Amplification counts once per Combo Point consumed (owner's dummy: Spectral Slash's
         // Finisher hit for 268 = 167.3 x (1 + 30% x 2 points)).

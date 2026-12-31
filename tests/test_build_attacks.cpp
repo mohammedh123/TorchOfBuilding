@@ -745,6 +745,19 @@ TEST_CASE("Combo: Spectral Slash style Clones, a full-damage base Clone plus 30%
           Approx(per100 * (1.0 + 1.3 + 1.3 * (2.0 + 4 * 0.3)) / (3 * t)));
 }
 
+TEST_CASE("Combo: Spectral Slash: Synchrony's Finisher is two full hits, whatever the points") {
+    const double per100 = 120 * 1.0375, t = 1.0 / 1.8;
+    // Owner's clip, 2026-12-31: 3.6K and 3.6K a Finisher, no 30% hits.
+    const char* synchrony = "The Combo Finisher of the supported skill is changed to generate 3 Clone(s) around you. These Clones slam the "
+                            "ground in place and create a series of 3 Explosions forward.";
+    const double two = per100 * (1.0 + 1.3 + 1.3 * 2.0) / (3 * t);
+    CHECK(skillWith("Test Clones", {synchrony}).dps == Approx(two));
+    CHECK(skillWith("Test Clones", {synchrony, "+1 Combo Points gained from Combo Starters"}).dps == Approx(two));
+    // The points still raise the Finisher's damage: 30% each, 2 of them.
+    CHECK(skillWith("Test Clones", {synchrony, "+30% Combo Finisher Amplification"}).dps ==
+          Approx(per100 * (1.0 + 1.3 + 1.3 * 2.0 * 1.6) / (3 * t)));
+}
+
 TEST_CASE("Card lines the loader reads are Used, not \"No DPS effect\"") {
     // The main skill's card lines with this text that the build's lines call Used.
     auto used = [](const char* skill, std::string_view text, int level = 20) {

@@ -399,7 +399,7 @@ void LoadContext::gearSlotDefence() {
 
 // Realm Beyond Reach (tlidb hovers; owner, 2026-11-05): a stack for each Corrosion affix, the purple lines of the Legendary Gear
 // worn, up to 10. Config "corrosion affixes" sets the count. At its threshold a Flash triggers every Lv. 20 skill of its kind in
-// the game. ASSUMED: the player's own, not the followers' Tartarus ones; a Dew is up for its duration in each Interval;
+// the game that a player can have (playersOwn; owner, 2026-12-31). ASSUMED: a Dew is up for its duration in each Interval;
 // Scutum and Defensive Skills change no damage; each stack's "additional" Elixir Skill Effect adds.
 void LoadContext::realmBeyondReach() {
     std::vector<std::pair<std::string, double>> constellations;
@@ -420,9 +420,7 @@ void LoadContext::realmBeyondReach() {
             for (const auto& [key, card] : data.skills.items()) {
                 const std::string name = card.value("name", key);
                 const nlohmann::json& cardTagNames = arr(card, "tags");
-                if (std::ranges::find(cardTagNames, nlohmann::json(tag)) == cardTagNames.end() || (cardTags(card) & bit(SkillTag::Support)) ||
-                    name.find("Tartarus") != std::string::npos)
-                    continue;
+                if (std::ranges::find(cardTagNames, nlohmann::json(tag)) == cardTagNames.end() || !playersOwn(name, card)) continue;
                 Mod trigger;
                 trigger.stat = "TriggeredSkill";
                 trigger.value = kFlashLevel;

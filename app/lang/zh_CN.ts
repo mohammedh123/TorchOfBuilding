@@ -6318,6 +6318,10 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <translation type="unfinished">%1：%2，每次暴击 %3 充能进度，每 %4 秒一次</translation>
     </message>
     <message>
+        <source>%1: %2, %3 Charging Progress per Reaping, %4 a second</source>
+        <translation type="unfinished">%1：%2，每次收割 %3 充能进度，每秒 %4 次</translation>
+    </message>
+    <message>
         <source>%1: each cast gives back %2 of a charge</source>
         <translation type="unfinished">%1：每次施放返还 %2 充能</translation>
     </message>

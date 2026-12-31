@@ -1784,6 +1784,8 @@ static void addCoverageRules10(std::vector<Rule>& r) {
                      }});
     // Crescent Slash: Rising (Attacks.cpp comboAttack).
     flag(R"(^changes the combo finisher(?: of the supported skill)? to a massive sword slash that only deals damage once$)", "FinisherHitsOnce");
+    // Spectral Slash: Synchrony (owner's clip, 2026-12-31): the dummy takes two full hits a Finisher (Attacks.cpp).
+    flag(R"(^the combo finisher(?: of the supported skill)? is changed to generate \d+ clones?(?:\(s\))? around you\. these clones slam the ground in place and create a series of \d+ explosions forward\.?$)", "FinisherSynchrony");
     r.push_back(Rule{re(R"(^when (?:the supported skill )?casts? a combo finisher, if it consumes at least (\d+) combo points?(?:\(s\))?, that finisher has a 100% chance to additionally inflict (\d+) stacks? of deterioration$)"),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
                          Mod mod = make("FinisherDeterioration", ModType::Base, std::stod(m[2].str()));

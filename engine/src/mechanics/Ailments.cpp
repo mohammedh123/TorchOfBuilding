@@ -1158,6 +1158,7 @@ TOB_NOINLINE void CalcContext::addAilments(double hitsPerSec, double flatAddedAv
     double reapsPerSecond = 0.0;
     for (const auto& src : sources) reapsPerSecond += src.second;
     r.reapsPerSecond = reapsPerSecond;
+    r.reapMomentsPerSecond = reapsPerSecond / reapsEach;
     if (cfg.flag("blur from reaps")) {   // set by blur() (Buffs.cpp); SkillDps.cpp runs the passes that use it
         const BlurOnReaps b = blurOnReaps(streams, cfg.varOr("blur gain chance", 0.0), cfg.varOr("blur refresh interval", 0.0),
                                           cfg.varOr("blur decay", kBlurDecayPerSecond), cfg.varOr("blur regain after", -1.0));

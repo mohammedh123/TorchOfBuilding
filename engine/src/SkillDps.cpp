@@ -134,7 +134,7 @@ bool isModelledStat(std::string_view stat) {
         "CannotGainAgilityBlessing", "BlessingCastBonus", "BlessingPeriodicConsume", "BlessingLostEvery", "BlessingGainLost", "BlessingDurationOnMap", "FervorGainWait", "DevourBlessings", "DevourNextSkills",
         "NourishTroops", "NourishTroopsLessLoss", "NourishFrostbite", "NourishLightning", "NourishCritDamage", "NourishCritRating", "NourishArmor",
         "NourishArmorCap", "NourishDeterioration", "MachinesJoy", "MachinesJoyStacks", "BlessingLostPerBurst", "LeapBuffMax", "LeapBuffDamage",
-        "IceSpikeWaveDamage", "IceSpikeWavesFlat", "IceSpikeWaves", "FinisherHitsOnce", "FinisherDeterioration", "ChargeRaid", "SolemnChill",
+        "IceSpikeWaveDamage", "IceSpikeWavesFlat", "IceSpikeWaves", "FinisherHitsOnce", "FinisherSynchrony", "FinisherDeterioration", "ChargeRaid", "SolemnChill",
         "SkillDotFromCrit", "SpiritUsesRanged", "RagePerRangedUse", "BlockRatioWhenEqual", "HigherBlockLucky", "DemolisherOnFreeze",
         "MaxElectricFields", "IgniteSpeedOnTerra", "ThunderboltEvery", "MaxThunderbolts", "ThunderboltSeconds", "ThunderboltsPerBeam",
         "ThunderboltAgain", "ThunderboltsUncounted", "ThunderboltSalvo",
@@ -1076,6 +1076,7 @@ static SkillDpsResult firingPasses(const BuildState& build) {
     }
     // Husk gives Elixirs Charging Progress on Critical Strike.
     const bool husk = std::any_of(build.elixirs.begin(), build.elixirs.end(), [](const auto& e) { return e.huskProgress > 0.0; });
+    const bool leaf = std::ranges::any_of(build.elixirs, [](const auto& e) { return e.leafProgress > 0.0; });   // on Reaping
     // Tumbleweed Seed gives it for metres moved: at the Movement Speed the first pass worked out.
     const bool tumbleweed = r.metresPerSecond > 0.0 && std::ranges::any_of(build.elixirs, [](const auto& e) { return e.moveProgress > 0.0; });
     // Debuffs per stack of Trauma, Wilt or Scorch (an Ignite) on the enemy scale the hits, but the stacks are worked out with the ailments
@@ -1084,7 +1085,7 @@ static SkillDpsResult firingPasses(const BuildState& build) {
         if (m.stat == "ScorchFireResistance") return !build.config.var("ignite stacks");
         return m.per && (m.per->var == "wilt stacks" || m.per->var == "trauma stacks") && !build.config.var(m.per->var);
     });
-    if (critBuffs.empty() && !numbOnCrit && !husk && !tumbleweed && !ailmentStacks) return r;
+    if (critBuffs.empty() && !numbOnCrit && !husk && !leaf && !tumbleweed && !ailmentStacks) return r;
     // The next pass takes this one's rates. Rosa's Mercury cycle runs on the attack rate, which the cycle itself changes
     // (Realm's Attack Speed): it repeats until the rate settles (within 0.5%, at most 4 passes; GRosa2_Mana 2026-12-04).
     auto primed = [&](const SkillDpsResult& prev) {
@@ -1096,6 +1097,7 @@ static SkillDpsResult firingPasses(const BuildState& build) {
         const double hits = prev.castsPerSecond * prev.hitsPerCast;
         again.config.vars["crit chance"] = prev.critChance;
         if (tumbleweed) again.config.vars["first pass metres per second"] = prev.metresPerSecond;
+        if (leaf) again.config.vars["reap moments per second"] = build.config.var("reaps per second").value_or(prev.reapMomentsPerSecond);
         again.config.vars["hits per second"] = hits;
         again.config.vars["crit rolls per second"] = critRollsPerSecond(prev);
         again.config.vars["casts per second"] = prev.castsPerSecond;

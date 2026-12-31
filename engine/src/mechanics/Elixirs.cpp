@@ -67,6 +67,16 @@ std::vector<Mod> elixirEffects(const BuildState& build, Config& cfg, Breakdown& 
             const double crits = critRolls(cfg).value_or(0.0) * cfg.varOr("crit chance", 0.0);
             progress += e.huskProgress * std::min(e.huskInterval > 0.0 ? 1.0 / e.huskInterval : crits, crits);
         }
+        // Sword Lily Leaf (owner, 2026-12-31: as Husk): your own Reaps of the first pass, at most one an interval, a "Reap 2
+        // times" once. ASSUMED: a follower's Reaps give nothing; the Reaps count up to one per interval however they fall.
+        if (e.leafProgress > 0.0) {
+            const double reaps = cfg.varOr("reap moments per second", 0.0);
+            const double gains = e.leafInterval > 0.0 ? std::min(1.0 / e.leafInterval, reaps) : reaps;
+            progress += e.leafProgress * gains;
+            if (gains > 0.0)
+                breakdown.add("Buffs", std::format("{}: Sword Lily Leaf, +{:g} Charging Progress per Reaping, {:.2f} a second",
+                                                   e.name, e.leafProgress, gains));
+        }
         for (const auto& c : db.contributions(ModType::Base, {"ElixirChargingProgress"}, ectx))
             breakdown.add("Buffs", std::format("{}: +{:g} Charging Progress per second ({})", e.name, c.value, c.mod->source));
         if (e.huskProgress > 0.0)

@@ -1022,6 +1022,23 @@ TEST_CASE("Legendary rulings of 2026-11-05: Ash and the constellations") {
     CHECK(dps("Test Arrows", {hercules}, 8).averageHit > arrows);
 }
 
+TEST_CASE("Hercules Flash triggers only Empower Skills a player can have (owner, 2026-12-31)") {
+    // The Spirit Magi's own (Blazing Spin, Frost Release), Youga's and the followers' stay out.
+    const nlohmann::json build = {
+        {"skills", {{"main", "Fire Burst"}, {"active", {{{"name", "Fire Burst"}}}}}},
+        {"config", {{"vars", {{"corrosion affixes", 8}}}}},
+        {"extra_lines", {"Gains 1 stack of Hercules for each Corrosion affix on equipped Legendary Gear. Gains Hercules Flash when having at least 8 stack(s) of Hercules"}}};
+    const BuildState state = loadBuild(gameData(), build);
+    std::set<std::string> triggered;
+    for (const Mod& m : state.mods.mods())
+        if (m.stat == "TriggeredSkill" && m.source == "Flash") triggered.insert(m.group);
+    CHECK(triggered.contains("Aim"));
+    CHECK(triggered.contains("Mana Boil"));
+    for (const char* name : {"Blazing Spin", "Frost Release", "Gold Rush", "Thundercloud Surge", "Withering Payback", "Stasis Vault", "Selves of All Realms"})
+        CHECK_FALSE(triggered.contains(name));
+    CHECK(std::ranges::none_of(triggered, [](const std::string& n) { return n.find("Tartarus") != std::string::npos; }));
+}
+
 TEST_CASE("Legendary rulings of 2026-11-05: minions") {
     const GameData& data = gameData();
     auto guardBuild = [](std::initializer_list<const char*> lines) {

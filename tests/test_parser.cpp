@@ -1750,6 +1750,15 @@ TEST_CASE("Skill Area for a kind of skill: Raging Warcry's Attack Skill Area for
 // Coverage pass, 2026-11-03: lines the owner's dummy rules already settle (never defeated, never hits you, area and
 // spread do nothing on one target, Penetrate / Jump / Return do nothing on one dummy, fought standing), defence and
 // Pactspirit farming events.
+TEST_CASE("Frigid Transmission: Thin Ice's cooldown refresh has no DPS effect (owner, 2026-12-31)") {
+    for (const char* interval : {"0.1", "0.7", "1.5"}) {
+        const ParseResult r = parseModLine(std::string("Refreshes the supported skill's Cooldown upon inflicting Frost-Seal in any situation. Interval: ") + interval + " s");
+        CHECK(r.ok);
+        CHECK(r.inert);
+        CHECK(r.mods.empty());
+    }
+}
+
 TEST_CASE("Lines the dummy rules settle have no DPS effect") {
     for (const char* line : {
           "+100% additional damage for the explosions generated when the supported skill defeats an enemy",

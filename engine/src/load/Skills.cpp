@@ -1809,6 +1809,7 @@ void LoadContext::elixirSkills() {
         static const Re kSpore(
             R"(^\+?(\d+(?:\.\d+)?)% additional damage taken by enemies within [\d.]+ ?m when casting this skill\. stacks up to (\d+) times?\. lasts for (\d+(?:\.\d+)?) ?s$)");
         static const Re kHusk(R"(^this skill gains (\d+(?:\.\d+)?) charging progress on critical strike\. interval: (\d+(?:\.\d+)?) ?s.*$)");
+        static const Re kLeaf(R"(^when reaping, this skill gains (\d+(?:\.\d+)?) charging progress\. interval: (\d+(?:\.\d+)?) ?s.*$)");
         static const Re kTumbleweed(
             R"(^for every (\d+(?:\.\d+)?) ?m moved, this skill gains (\d+(?:\.\d+)?) charging progress\. interval: (\d+(?:\.\d+)?) ?s.*$)");
         // Memory of Origin (owner, 2026-12-07): "+80% additional Ingredient Effect applied to Basic Scent Bottle" scales
@@ -1892,6 +1893,10 @@ void LoadContext::elixirSkills() {
                     } else if (rxMatch(norm, m, kHusk)) {
                         e.huskProgress = std::stod(m[1].str()) * k;
                         e.huskInterval = std::stod(m[2].str());
+                        b.lines.push_back({source + " (" + ingName + ")", text, true, false, ""});
+                    } else if (rxMatch(norm, m, kLeaf)) {
+                        e.leafProgress = std::stod(m[1].str()) * k;
+                        e.leafInterval = std::stod(m[2].str());
                         b.lines.push_back({source + " (" + ingName + ")", text, true, false, ""});
                     } else if (!rest.empty() && rxMatch(rest, m, kSpore)) {
                         e.sporeValue = std::stod(m[1].str()) * k;
@@ -2117,8 +2122,17 @@ void LoadContext::handCastOf(EmpowerBuff& buff, const nlohmann::json& card, cons
         buff.cardCastSpeed = std::atof(stats["Cast Speed"].get<std::string>().c_str());
 }
 
+// What "all Lv. 20 Empower Skills" and "a Lv. 20 Empower Skill or Defensive Skill" draw from: skills a player can have, as the
+// app's skill picker lists them (owner, 2026-12-31). Not the followers' Tartarus skills, a minion's (Blazing Spin), one an item
+// grants, one no hero slots, or (ASSUMED) one a hero trait puts in a slot itself.
+bool playersOwn(const std::string& name, const nlohmann::json& card) {
+    static const std::set<std::string> kPlacedByTrait = {"Vendetta", "Endless Vendetta", "Stasis Vault", "Supreme Descent", "Selves of All Realms"};
+    return name.find("Tartarus: ") == std::string::npos && !(cardTags(card) & bit(SkillTag::Support)) && !card.value("minion_skill", false) &&
+           !card.value("not_slotted", false) && !card.contains("granted_by") && !kPlacedByTrait.contains(name);
+}
+
 // Miraculous Gain's first pick (owner, 2026-12-04): "Triggers a Lv. 20 Empower Skill or Defensive Skill that might be
-// useful" is any Empower or Defensive skill with a card, at random. Each one's buff lines are timed effects: up for its
+// useful" is any Empower or Defensive skill a player can have, at random. Each one's buff lines are timed effects: up for its
 // duration (x Skill Effect Duration) once every 1 / (Gains a second x 1/4 x 1/N) s, at most all the time; the calc sets
 // the interval from the Gains a second (CalcContext::miraculousSkills). ASSUMED: each buff lasts its own duration, and
 // Empower Effect scales an Empower's lines as for a slotted one.
@@ -2132,7 +2146,7 @@ void LoadContext::miraculousGainSkills() {
     for (const auto& [name, card] : data.skills.items()) {
         const TagMask tags = cardTags(card);
         if ((tags & bit(SkillTag::Empower)) == 0 && !defensive(card)) continue;
-        if ((tags & bit(SkillTag::Support)) || card.value("minion_skill", false)) continue;
+        if (!playersOwn(name, card)) continue;
         pool.emplace_back(name, &card);
     }
     if (pool.empty()) return;

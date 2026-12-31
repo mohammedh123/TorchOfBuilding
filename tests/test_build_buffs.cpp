@@ -2671,6 +2671,22 @@ TEST_CASE("Miraculous Gain's Empower or Defensive pick draws from every such car
     const BuildState with = build(true);
     const auto picked = std::ranges::count_if(with.mods.mods(), [](const Mod& m) { return m.source.starts_with("Miraculous Gain: "); });
     CHECK(picked > 10);
+    // Only skills a player can have (owner, 2026-12-31): no follower's, no minion's, none a trait places. Each pick's chance is a
+    // quarter of one in as many as there are.
+    int pool = 0;
+    for (const auto& [name, card] : gameData().skills.items()) {
+        const nlohmann::json tags = card.value("tags", nlohmann::json::array());
+        const auto has = [&](const char* t) { return std::ranges::find(tags, nlohmann::json(t)) != tags.end(); };
+        if ((has("Empower") || has("Defensive")) && !has("Support") && card.value("category", "") == "active" && !card.value("minion_skill", false) &&
+            name != "Stasis Vault" && name != "Selves of All Realms")
+            ++pool;
+    }
+    REQUIRE(pool > 20);
+    for (const Mod& m : with.mods.mods()) {
+        if (!m.source.starts_with("Miraculous Gain: ")) continue;
+        CHECK(m.source != "Miraculous Gain: Blazing Spin");
+        if (m.timedCooldown > 0.0) CHECK(m.timedCooldown == Approx(4.0 * pool));
+    }
     CHECK(std::ranges::none_of(build(false).mods.mods(), [](const Mod& m) { return m.source.starts_with("Miraculous Gain: "); }));
     CHECK(calculateMainSkillDps(with).dps > calculateMainSkillDps(build(false)).dps);
 }
@@ -2913,6 +2929,27 @@ TEST_CASE("Razor Leaf: additional damage on your own and your Minions' Critical 
     without["skills"]["active"][1]["ingredients"] = nlohmann::json::array();
     const double dps = calculateMainSkillDps(state).dps, plain = calculateMainSkillDps(loadBuild(gameData(), without)).dps;
     CHECK(dps > plain);
+}
+
+TEST_CASE("Sword Lily Leaf: Charging Progress on Reaping, at most one per 0.5 s (owner, 2026-12-31: as Husk)") {
+    const double bolt = skillWith("Test Bolt", {}).hitDps;
+    const char* progress = "Elixir Skills gain 1 Charging Progress every second";
+    const char *base = "Adds 10 - 30 Base Wilt Damage", *wilt = "+100% Wilt chance";
+    const char* slow = "Reaps 0.1 s of Damage Over Time when dealing Damage Over Time. The effect has a 1 s Recovery Time against the same target";
+    const char* fast = "Reaps 0.1 s of Damage Over Time when dealing Damage Over Time. The effect has a 0.1 s Recovery Time against the same target";
+    const nlohmann::json leaf = {"Sword Lily Leaf"};
+    // The Elixir's +10% lasts 3 s, 15 progress a cast: up (progress a second) / 5 of the time.
+    auto up = [&](double perSecond) { return Approx(bolt * (1.0 + 0.10 * perSecond / 5.0)); };
+    CHECK(elixirWith({progress, base, wilt}, leaf).hitDps == up(1.0));   // no Reap, none gained
+    const SkillDpsResult one = elixirWith({progress, base, wilt, slow}, leaf);
+    REQUIRE(one.reapsPerSecond == Approx(1.0));
+    CHECK(one.hitDps == up(1.0 + 1.0));
+    CHECK(elixirWith({progress, base, wilt, fast}, leaf).hitDps == up(1.0 + 2.0));   // ten Reaps a second, two count
+    // Reaping twice at once counts once.
+    const SkillDpsResult twice = elixirWith({progress, base, wilt, slow, "When Reaping, +100% chance to Reap 2 times"}, leaf);
+    REQUIRE(twice.reapsPerSecond == Approx(2.0));
+    CHECK(twice.hitDps == up(1.0 + 1.0));
+    CHECK(elixirWith({progress, base, wilt, slow}, nlohmann::json::array()).hitDps == up(1.0));   // without the Leaf
 }
 
 TEST_CASE("Omni-Elixir Side Effect swaps the picked Ingredients for the others (Sage's revival affix)") {

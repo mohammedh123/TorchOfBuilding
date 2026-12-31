@@ -362,6 +362,7 @@ struct BuildState {
         std::vector<Mod> effects;          // the Elixir Effect's lines and Ingredients' base effects, at full value
         std::vector<Mod> fixedEffects;     // Ingredients' effects "not affected by the effects of Elixir Skills"
         double huskProgress = 0.0, huskInterval = 0.0;                 // Husk: progress per Critical Strike
+        double leafProgress = 0.0, leafInterval = 0.0;                 // Sword Lily Leaf: progress per Reaping
         double sporeValue = 0.0, sporeStacks = 0.0, sporeDuration = 0.0;   // Scattered Spore
         double moveProgress = 0.0, moveMetres = 0.0, moveInterval = 0.0;   // Tumbleweed Seed: progress per metres moved
     };

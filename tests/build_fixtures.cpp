@@ -162,6 +162,9 @@ GameData attackData() {
                            "when casting this skill. Stacks up to 2 times. Lasts for 8s"}},
                  {{"kind", "Functional Ingredient"}, {"name", "Husk"},
                   {"text", "This skill gains 5 Charging Progress on Critical Strike. Interval: 0.5 s (not affected by the "
+                           "effects of Elixir Skills)"}},
+                 {{"kind", "Functional Ingredient"}, {"name", "Sword Lily Leaf"},
+                  {"text", "When Reaping, this skill gains 1 Charging Progress. Interval: 0.5 s (not affected by the "
                            "effects of Elixir Skills)"}}}}}}}}}}});
     d.skills["Test Bolt"] = {{"name", "Test Bolt"}, {"tags", {"Spell", "Cold"}},
                              {"stats", {{"Cast Speed", "2"}, {"Main Stat", "Intelligence"}}}, {"levels", spell}};

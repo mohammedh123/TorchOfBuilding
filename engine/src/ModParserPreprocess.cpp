@@ -57,7 +57,7 @@ std::vector<std::pair<Re, std::string>> followerGearAndSentryRewrites() {
         // Dual Kismet: Twin Cities (load/Skills.cpp triggeredSkills).
         {re(R"(^every ([\d.]+) ?s, alternate between gaining lv\. (\d+) (.+) and (.+) for ([\d.]+) ?s$)"), "gains in turn lv $2 $3 & $4 every $1 lasting $5"},
         // The Nether King slate (Ailments.cpp reapPulse).
-        {re(R"(^\+?([\d.]+)% chance to trigger lv\. \d+ scorching pulse when reaping\. (?:interval|cooldown): ?([\d.]+) ?s\.?(?: ?\(max active divinity: \d+\))?$)"),
+        {re(R"(^\+?([\d.]+)% chance to trigger lv\. \d+ scorching pulse when reaping ?\. (?:interval|cooldown): ?([\d.]+) ?s\.?(?: ?\(max active divinity: \d+\))?$)"),
          "scorching pulse on reaping $1 every $2"},
         {re(R"(^\+?([\d.]+)% chance to trigger lv\. \d+ scorching pulse when reaping$)"), "scorching pulse on reaping $1 every 2"},
         // Star Stalker follows the Elite you fight, so you stand to gain its Euphoria for as long as it lasts (the editor's uptime).

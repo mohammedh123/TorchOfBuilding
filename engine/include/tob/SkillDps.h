@@ -177,6 +177,7 @@ struct SkillDpsResult : OwnDefences {
     double reapingDps = 0.0;
     double bombThrowsPerSecond = 0.0;   // Escapist's
     double reapsPerSecond = 0.0;   // reaps a second from every source (the next pass's Blur gains from Reaping)
+    double reapMomentsPerSecond = 0.0;   // the same, a "Reap 2 times" counted once (Sword Lily Leaf)
     // Blur gained on Reaping, from the reaps' own timing (Ailments.cpp blurOnReaps; 0: not worked out): its time
     // average, its average when each reap lands, and the seconds between Blur coming back.
     double blurReapAverage = 0.0, blurAtReaps = 0.0, blurReapCycle = 0.0;
