@@ -1126,6 +1126,12 @@ TEST_CASE("Legendary rulings of 2026-11-06: your own lines") {
     CHECK(slow < fast);
     CHECK(slow < kept);
     CHECK(skillWith("Test Spark", {ignite, always, reap, "Reaping removes 50% Affliction from enemies", "+10 Affliction inflicted per second"}).dps > slow);
+    // Each of those Reaps lands at full Affliction (x2), however low the average the damage over time runs at: 50 a second
+    // takes 2 s to refill, 50 on average (x1.5): a 1.5 s Reap of the x2 damage every 2 s.
+    const SkillDpsResult waits = skillWith("Test Spark", {ignite, always, reap, removes, "+50 Affliction inflicted per second"});
+    const double noAffliction = skillWith("Test Spark", {ignite, always}).ailments.at(0).dps;
+    CHECK(waits.ailments.at(0).dps == Approx(noAffliction * 1.5));
+    CHECK(waits.reapingDps == Approx(noAffliction * 2.0 * 1.5 / 2.0));
 }
 
 TEST_CASE("Legendary rulings of 2026-11-06: gear with a turn, a limit or a cost") {

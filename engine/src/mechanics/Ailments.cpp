@@ -858,8 +858,9 @@ TOB_NOINLINE void CalcContext::addAilments(double hitsPerSec, double flatAddedAv
     if (fight > 0.0 && !cfg.var("affliction") && base("AfflictionPerSecond") > 0 && base("AfflictionInitial") < affliction)
         affliction *= rampAverage(affliction / base("AfflictionPerSecond"));
     // Torturer's Touch (owner, 2026-11-06): each Reap takes Affliction away and "full Affliction" Reaps wait for it to build up
-    // again, so a low Affliction per second loses both. ASSUMED: Reaps as often as the shortest Recovery Time allows, the
-    // Affliction rising evenly back to 100; Affliction's other lines keep their value. A set "affliction" stays as set.
+    // again, so a low Affliction per second loses both. ASSUMED: Reaps as often as the shortest Recovery Time allows (another
+    // source's Reap in between does not delay the next), the Affliction rising evenly back to 100; Affliction's other lines keep
+    // their value. A set "affliction" stays as set.
     const double reapRemoves = std::min(100.0, base("ReapRemovesAffliction"));
     const double afflictionRate = base("AfflictionPerSecond");
     double reapRefill = 0.0;
@@ -884,9 +885,12 @@ TOB_NOINLINE void CalcContext::addAilments(double hitsPerSec, double flatAddedAv
                                                             reapRemoves, reapRefill, mean));
         }
     }
-    const double afflictionFactor =
-        1.0 + affliction * afflictionPerPoint() / 100.0 * (1.0 + db.sum(ModType::Increased, {"AfflictionEffect"}, ctx) / 100.0) *
-                  db.more({"AfflictionEffect"}, ctx);
+    const double perAffliction = afflictionPerPoint() / 100.0 * (1.0 + db.sum(ModType::Increased, {"AfflictionEffect"}, ctx) / 100.0) *
+                                 db.more({"AfflictionEffect"}, ctx);
+    const double afflictionFactor = 1.0 + affliction * perAffliction;
+    // A "full Affliction" Reap that waits for it lands with all 100 (the card's own condition), not the average the damage
+    // over time runs at. ASSUMED: it deals its damage before it takes the Affliction away.
+    const double fullAffliction = reapRefill > 0.0 ? (1.0 + 100.0 * perAffliction) / afflictionFactor : 1.0;
     // Skill level and main stats scale ailment damage like hits (confirmed). The flat-damage share
     // is not scaled by added damage effectiveness (owner's best guess, untested).
     const double mainStatSum = mainStatPoints(s.mainStats);
@@ -1175,6 +1179,7 @@ TOB_NOINLINE void CalcContext::addAilments(double hitsPerSec, double flatAddedAv
         for (const AilmentDps& a : r.ailments)
             if (only.empty() || a.name == only)   // "reaped dot <name>": its DPS at the Blur reaps land with (SkillDps.cpp)
                 reaped += cfg.varOr("reaped dot " + a.name, a.dps) * durationScale(a.name);
+        if (trigger == "affliction") reaped *= fullAffliction;
         const double v = m.value * reaped * rate;
         r.reapingDps += v;
         r.dps += v;
