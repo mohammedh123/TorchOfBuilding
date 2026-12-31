@@ -1445,6 +1445,21 @@ TEST_CASE("Groundshaker: the fissure's 1135% only on casts that consume a Demoli
             }
         const double quakeDps = calculateMainSkillDps(quake).hitDps;
         CHECK(quakeDps == Approx(partDps(r, "fission") * (1.0 + 4.0 * share)).epsilon(0.01));
+        // Saved by its name alone (shared builds, 2026-12-31), or with the card's text as tlidb joins it: the same lines.
+        nlohmann::json named = b;
+        named["skills"]["active"][0]["supports"] = {{{"name", "Groundshaker: Frequent Quake (Magnificent)"}}};
+        nlohmann::json joined = b;
+        nlohmann::json& lines = joined["skills"]["active"][0]["supports"][0]["lines"];
+        lines = {lines[0], lines[1].get<std::string>() + "\\n" + lines[2].get<std::string>()};
+        for (const nlohmann::json& build : {named, joined}) {
+            const BuildState state = loadBuild(gameData(), build);
+            for (const LineReport& l : state.lines)
+                if (l.source.find("Frequent Quake") != std::string::npos) {
+                    INFO(l.line << " -> " << l.error);
+                    CHECK(l.ok);
+                }
+            CHECK(calculateMainSkillDps(state).hitDps == Approx(quakeDps));
+        }
         // Collapse (owner's clip, 2026-12-10): one more hit, +67%, for each earlier fissure still there. A charge every 3 s finds
         // none; on every cast at 1.2 to 1.5 casts a second, one.
         const char* collapse = "When the supported skill consumes Demolisher Charge, activates the fissures that have spread to the "
@@ -1780,6 +1795,44 @@ TEST_CASE("Marked Rain of Arrows: Hyper Blast triggers the Mark while Fixate is 
     // Config "fixate uptime" sets Fixate's share of the fight.
     const SkillDpsResult always = markedRain(hyper, {crit}, {{"fixate uptime", 1}}, true);
     CHECK(always.markTriggerDps == Approx(0.6 * always.hitDps * triggers));
+}
+
+TEST_CASE("Split Shot: Rapid Advance is channeled, its stacks held at max (owner's clips, 2026-12-31)") {
+    const nlohmann::json rapid = {{"name", "Split Shot: Rapid Advance (Noble)"}, {"stars", 1}, {"lines", {
+        "The supported skill becomes a Channeled Skill, which continuously fires Projectiles at enemies within a certain area, with the "
+        "number of Projectiles fired each time equal to the skill's Projectile Quantity. Max channeled stacks: 5",
+        "-30% Movement Speed while channeling the supported skill",
+        "+20.0% additional damage for the supported skill for every +1 to additional Max Channeled Stacks, stacking up to 15 time(s)"}}};
+    const auto load = [&](const std::vector<std::string>& lines, bool supported = true) {
+        nlohmann::json b = attackBuild(false, false);
+        b["skills"]["main"] = "Split Shot";
+        b["skills"]["active"][0]["name"] = "Split Shot";
+        b["skills"]["active"][0]["supports"] = supported ? nlohmann::json::array({rapid}) : nlohmann::json::array();
+        b["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}});
+        return loadBuild(gameData(), b);
+    };
+    const auto run = [&](const std::vector<std::string>& lines, bool supported = true) { return calculateMainSkillDps(load(lines, supported)); };
+    for (const LineReport& l : load({}).lines)
+        if (l.source.find("Rapid Advance") != std::string::npos) {
+            INFO(l.line << " -> " << l.error);
+            CHECK(l.ok);
+        }
+    // One attack a round and one Projectile on the dummy, as without it; the stacks alone add nothing.
+    const SkillDpsResult plain = run({}, false), r = run({});
+    REQUIRE(r.hitDps > 0.0);
+    CHECK(r.castsPerSecond == Approx(plain.castsPerSecond));
+    CHECK(r.hitDps == Approx(plain.hitDps));
+    CHECK(run({"+2 Projectile Quantity"}).hitDps == Approx(r.hitDps));
+    // The clips' sheet: 27% -> 62% with Focus (1.06 x 1.20 for one more stack), -> 75% at max stacks (x1.08).
+    std::vector<std::string> focus = {"+1 Max Channeled Stacks", "+6% additional damage for every +1 additional Max Channeled Stack(s)"};
+    CHECK(run(focus).hitDps == Approx(r.hitDps * 1.06 * 1.20));
+    focus.push_back("At max channeled stacks, +8% additional damage for Channeled Skills for 4 s");
+    CHECK(run(focus).hitDps == Approx(r.hitDps * 1.06 * 1.20 * 1.08));
+    CHECK(run({"+100% Multistrike chance"}).castsPerSecond == Approx(plain.castsPerSecond));   // a Channeled Skill has none
+    // Its rounds count as Channeled Skill uses.
+    const std::vector<std::string> uses = {"+20% Minion Spell Burst Charge Speed for each time Channeled Skill is used recently, up to 300%."};
+    CHECK(load(uses).config.varOr("channeled skill uses recently", 0.0) == Approx(r.castsPerSecond * 4.0));
+    CHECK(load(uses, false).config.varOr("channeled skill uses recently", 0.0) == 0.0);
 }
 
 TEST_CASE("Marked Rain of Arrows: Rainfall releases a volley every 5 attacks (owner, 2026-12-07)") {

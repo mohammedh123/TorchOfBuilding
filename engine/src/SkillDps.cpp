@@ -57,6 +57,7 @@ bool isModelledStat(std::string_view stat) {
         "MaxMultistrikeProc", "BeamLength", "BeamLengthToArea", "TroopLifeConsume", "ManaCostToLife", "SkillCost", "SkillCostFixed", "ImmuneToFrostbite", "ImmuneToNumbed", "ImmuneToWeaken", "ImmuneToBlinding", "ImmuneToBlindingAndWeaken", "ImmuneToParalysis", "ImmuneToParalysisAndSlow", "ImmuneToSlow", "ImmuneToIgnite", "ImmuneToCurses", "EnemyCritRating", "EvasionUnlucky", "EnemyCritDamage", "ImmuneToElementalAilments", "ImmuneToCrowdControl", "MinionLuckyOnCrit", "AilmentBaseMore",
         "DemolisherRestoreFixed", "CurseCap", "DefensiveCastEffect", "ReapRemovesAffliction", "ElixirsToMinions", "MinionCritShare",
         "MinionOnlyDealDamage",
+        "MinionDamagePerSummoned", "MaxBondStacks",   // read as the build loads (Build.cpp addLine, load/Minions.cpp bond)
         // Youga's Stasis Vault (Projectiles.cpp) and Chains of Enslavement (Chains.cpp).
         "SpacetimeDictator", "RecalledProjectileDamage", "MaxRecallCount", "CentralizationPerRecall", "MaxCentralization",
         "ProjectilePenetrations", "SpacetimeConqueror", "ChainsMaxLinks", "ChainsTransferRatio", "ChainsTransferBonusCap",

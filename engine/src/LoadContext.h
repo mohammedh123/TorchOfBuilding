@@ -69,6 +69,8 @@ void ailmentsTakeTheirOwnLine(BuildState& b, std::size_t first);
 const nlohmann::json& arr(const nlohmann::json& j, const char* key);
 const nlohmann::json& obj(const nlohmann::json& j, const char* key);   // the same, an empty object when missing
 TagMask cardTags(const nlohmann::json& card);
+// A slot's skill tags with those its supports give or take ("becomes a Channeled Skill"; Skills.cpp).
+TagMask slotTags(const GameData& data, const nlohmann::json& card, const nlohmann::json& supports);
 bool playersOwn(const std::string& name, const nlohmann::json& card);   // Skills.cpp: a skill a hero of any kind can slot
 nlohmann::json levelText(const nlohmann::json& card, int level);
 // The build as read with the base trait switched off: its picks moved out of `traits.nodes` (Hero.cpp). `build` itself
