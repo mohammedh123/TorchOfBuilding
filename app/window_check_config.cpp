@@ -129,15 +129,17 @@ static void checkPosition(QWidget& w, const std::function<void(bool, const QStri
 static void checkConfigTab(QWidget& w, const std::function<void(bool, const QString&)>& check, QStringList& lines) {
     auto* page = w.findChild<ConfigPage*>();
     if (!page) return check(false, "the Config tab exists");
+    QTabWidget* tabs = w.findChild<QTabWidget*>("editTabs");   // the rows are made, and tried, as the tab opens
+    const int before = tabs ? tabs->currentIndex() : -1;
+    check(!page->relevanceBusy() && !page->parsedLinesBusy(), "with the Config tab closed, an edit tries none of its options");
+    if (tabs) tabs->setCurrentIndex(tabs->indexOf(page));
+    check(page->relevanceBusy() && page->parsedLinesBusy(), "opening the Config tab tries its options");
     // The pass that hides the rows that change nothing (owner, 2026-11-11) runs in the background after each edit.
     QElapsedTimer settle;
     settle.start();
     while (settle.elapsed() < 20000 && page->relevanceBusy()) QApplication::processEvents(QEventLoop::AllEvents, 50);
     lines << QString("     Config pass settled in %1 ms").arg(settle.elapsed());
     check(!page->relevanceBusy(), "the Config tab finds which rows change the DPS");
-    QTabWidget* tabs = w.findChild<QTabWidget*>("editTabs");   // the rows are made as the tab opens
-    const int before = tabs ? tabs->currentIndex() : -1;
-    if (tabs) tabs->setCurrentIndex(tabs->indexOf(page));
     QStringList names;
     for (const std::string& n : page->shownNames()) names << QString::fromStdString(n);
     lines << "     Config: " + names.join(", ");

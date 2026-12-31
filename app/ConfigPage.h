@@ -174,9 +174,13 @@ private:
     std::shared_ptr<std::atomic<bool>> jobCancel_, jobDone_;
     std::vector<std::pair<std::thread, std::shared_ptr<std::atomic<bool>>>> oldJobs_;   // told to stop, with their done flags
 
-    // Which rows change the DPS (tested in the background after each edit; untested rows show).
+    // Which rows change the DPS (tested in the background after each edit, once the page is open; untested rows show).
     std::map<std::string, bool> matters_, pendingMatters_;
     bool relevanceBusy_ = false;
+    bool relevanceOwed_ = false, linesOwed_ = false;   // a pass the build needs, started when the page is open
+    void startOwedPasses();
+    void startOwedPasses(const std::vector<Option>& all);
+    void dropPasses();
     bool relevancePending_ = false;   // pendingMatters_ holds a finished pass not applied yet
     QTimer* relevanceTimer_ = nullptr;
     std::thread relevanceJob_;

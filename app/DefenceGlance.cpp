@@ -1,9 +1,11 @@
 #include "DefenceGlance.h"
 
+#include "Effects.h"
 #include "Theme.h"
 
 #include <QCoreApplication>
 #include <QApplication>
+#include <QImage>
 #include <QLinearGradient>
 #include <QPainter>
 #include <QPainterPath>
@@ -77,7 +79,7 @@ struct Liquid {
 };
 
 // The churning liquid: a dark body, drifting lighter and darker clouds, and a bright crest near the top that pulses.
-void paintLiquid(QPainter& p, const QRectF& r, const Liquid& look, double t, double seed) {
+void paintLiquidAt(QPainter& p, const QRectF& r, const Liquid& look, double t, double seed) {
     p.fillRect(r, vertical(r, look.light, look.dark));
     const double w = r.width(), h = r.height();
     for (int i = 0; i < 3; ++i) {
@@ -92,6 +94,18 @@ void paintLiquid(QPainter& p, const QRectF& r, const Liquid& look, double t, dou
     blob(p, r, crest, w * 0.34, alpha(look.crest, 0.55 + 0.25 * std::sin(t * 1.3 + seed)));
     blob(p, r, crest + QPointF(w * 0.05 * std::cos(t * 0.9 + seed), h * 0.02), w * 0.14,
          alpha(look.crest.lighter(130), 0.5 + 0.3 * std::sin(t * 1.7 + seed * 2.0)));
+}
+
+// The liquid is all soft blobs, so it is drawn at half the size and stretched: the same look for a fraction of the work, a
+// frame being mostly these gradients (more so on a scaled screen).
+void paintLiquid(QPainter& p, const QRectF& r, const Liquid& look, double t, double seed) {
+    QImage half(std::max(1, qRound(r.width() / 2.0)), std::max(1, qRound(r.height() / 2.0)), QImage::Format_RGB32);
+    {
+        QPainter q(&half);
+        paintLiquidAt(q, QRectF(half.rect()), look, t, seed);
+    }
+    p.setRenderHint(QPainter::SmoothPixmapTransform);
+    p.drawImage(r, half);
 }
 
 // The Life missing below the seal (the Dummy tab's run): dark glass from the seal down to the liquid's surface, the surface
@@ -226,8 +240,11 @@ const QColor kTemporaryLife(255, 48, 38), kTemporaryMana(40, 178, 250);
 
 DefenceGlance::DefenceGlance(QWidget* parent) : QWidget(parent) {
     setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
+    setAttribute(Qt::WA_OpaquePaintEvent);   // it fills its own background: else every frame draws the window's layers behind it again
     frame_.setInterval(33);
-    connect(&frame_, &QTimer::timeout, this, qOverload<>(&QWidget::update));
+    connect(&frame_, &QTimer::timeout, this, [this] {
+        if (effects::playing(this)) update(0, 0, width(), kTop + kHexHeight + kTextGap - 1);   // the text under them stands still
+    });
     clock_.start();
 }
 
@@ -289,6 +306,7 @@ void DefenceGlance::setCurrentMana(double mana) {
 
 void DefenceGlance::paintEvent(QPaintEvent*) {
     QPainter p(this);
+    p.fillRect(rect(), palette().color(QPalette::Window));
     p.setRenderHint(QPainter::Antialiasing);
     const double t = clock_.elapsed() / 1000.0;
     const QColor text = theme::current().text;

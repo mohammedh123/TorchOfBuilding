@@ -743,6 +743,7 @@ void ConfigPage::showStaleRows() {
 void ConfigPage::showEvent(QShowEvent* event) {
     showStaleRows();
     QWidget::showEvent(event);
+    startOwedPasses();
 }
 
 void ConfigPage::refresh(const BuildState& state, const std::set<std::string>& reads, const std::map<std::string, double>& used) {
@@ -763,8 +764,32 @@ void ConfigPage::refresh(const BuildState& state, const std::set<std::string>& r
         buildKey_ = key;
     }
     if (hoverRow_) showHover();
-    if (changedBuild || (!relevanceBusy_ && matters_.empty())) startRelevancePass(all);
-    if (changedBuild || lineGain_.empty()) startLinesJob();
+    // Only this page shows what the two passes find, and they work the build out a hundred times or more: with the page
+    // closed they wait until it opens, so an edit on another tab costs its own calculation alone.
+    relevanceOwed_ = relevanceOwed_ || changedBuild || (!relevanceBusy_ && matters_.empty());
+    linesOwed_ = linesOwed_ || changedBuild || lineGain_.empty();
+    if (changedBuild) dropPasses();
+    if (isVisible()) startOwedPasses(all);
+}
+
+// What still runs or waits to be applied is for a build that is no longer shown.
+void ConfigPage::dropPasses() {
+    stopRelevancePass();
+    relevanceTimer_->stop();
+    relevancePending_ = false;
+    pendingMatters_.clear();
+    relevanceBusy_ = false;
+    stopLinesJob();
+    linesBusy_ = false;
+}
+
+void ConfigPage::startOwedPasses() {
+    if (state_ && (relevanceOwed_ || linesOwed_)) startOwedPasses(options(*state_, reads_, used_));
+}
+
+void ConfigPage::startOwedPasses(const std::vector<Option>& all) {
+    if (std::exchange(relevanceOwed_, false)) startRelevancePass(all);
+    if (std::exchange(linesOwed_, false)) startLinesJob();
 }
 
 void ConfigPage::showBuild() {

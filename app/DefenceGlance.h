@@ -12,7 +12,7 @@
 // against Life; Sealed Life and Sealed Mana grey their hexagons from the top by the sealed share.
 // Temporary Life and Mana are a bright see-through layer over the hexagon, filled from the bottom to their share.
 // Animated like the game (owner's clips): the liquid churns under a pulsing crest, a glint runs round the glass rim,
-// the gold shimmers, and a bright line marks the liquid's surface under a seal. It runs only while shown.
+// the gold shimmers, and a bright line marks the liquid's surface under a seal. It runs only while shown and while the app is the program in use.
 class DefenceGlance : public QWidget {
 public:
     explicit DefenceGlance(QWidget* parent = nullptr);

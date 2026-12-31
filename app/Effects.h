@@ -2,7 +2,9 @@
 // Performance settings (Settings > Performance): animations that can be switched off. Both are on by default (owner,
 // 2026-11-08). Read from QSettings once, then kept here, so a frame can ask without touching the registry.
 
+#include <QGuiApplication>
 #include <QSettings>
+#include <QWidget>
 
 namespace effects {
 
@@ -21,6 +23,12 @@ inline State& state() {
         s.loaded = true;
     }
     return s;
+}
+
+// Whether an animation on `w` should run: it is on screen and the app is the one in use. Beside the game, or another program,
+// it stands still, so an open planner costs the game nothing.
+inline bool playing(const QWidget* w) {
+    return w->isVisible() && !w->window()->isMinimized() && QGuiApplication::applicationState() == Qt::ApplicationActive;
 }
 
 inline bool talentPage() { return state().talent; }

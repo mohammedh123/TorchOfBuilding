@@ -1319,7 +1319,7 @@ SlateEditor::SlateEditor(const nlohmann::json& data, QWidget* parent) : QWidget(
     layer->setAttribute(Qt::WA_OpaquePaintEvent);   // it draws the board's background and empty cells itself
     artLayer_ = layer;
     // The nebulae drift and the stars twinkle (about 30 frames a second, fewer when a frame is slow to paint), only
-    // while the board is on screen. Settings > "Slate animations" off: one still frame (the board as at its start).
+    // while the board is on screen and the app is the program in use. Settings > "Slate animations" off: one still frame (the board as at its start).
     clock_.start();
     auto* tick = new QTimer(this);
     connect(tick, &QTimer::timeout, this, [this, tick, animated = true]() mutable {
@@ -1327,7 +1327,7 @@ SlateEditor::SlateEditor(const nlohmann::json& data, QWidget* parent) : QWidget(
         const bool on = effects::slateAnimations();
         if (!on && !animated) return;
         animated = on;
-        if (artLayer_->isVisible() && !window()->isMinimized() && !drawn_.empty()) artLayer_->update();
+        if (effects::playing(artLayer_) && !drawn_.empty()) artLayer_->update();
     });
     tick->start(33);
     board_ = boardBox;

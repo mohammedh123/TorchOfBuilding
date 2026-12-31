@@ -753,7 +753,7 @@ public:
 // slivers in a vivid shade of the page's colour (about 5 at a time, about 20 px long on a 1080p screen) drifting slowly
 // across the whole screen, mostly from lower left to upper right, spinning and flipping as they go, in front of the
 // talents, fading in and out over a few seconds. A see-through layer that repaints only its shards' spots, about 30
-// times a second, and only while the screen shows a page, its window is not minimised and Settings > "Talent page
+// times a second, and only while the screen shows a page, the app is the program in use and Settings > "Talent page
 // effects" is on.
 class SparkLayer : public QWidget {
 public:
@@ -783,6 +783,10 @@ public:
             setProperty("sparks", 0);
             last_ = -1;
             if (!dirty.isEmpty()) update(dirty);
+            return;
+        }
+        if (!effects::playing(this)) {   // another program is in use: the shards stay where they are
+            last_ = -1;
             return;
         }
         // A vivid, light shade of the page's hue, as the game's shards.
