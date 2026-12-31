@@ -241,7 +241,7 @@ TOB_NOINLINE void CalcContext::fillSheet() {
         SheetStat& row = add("Damage", spell ? "Spells cast per second" : "Attacks per second", num(shown, 2) + " /s");
         if (spell) row.sources.push_back({"Skill base", num(s.baseCastSpeed, 3) + " /s"});
         if (triggerTiming) row.sources.push_back({"Cast by Immolating World's trigger instead", num(r.castsPerSecond, 2) + " /s"});
-        if (r.castBreakpoint && !triggerTiming)
+        if (r.castBreakpoint && !r.castBreakpoint->attacks && !triggerTiming)
             row.sources.push_back({std::format("Spell Tangles cast every {:g} whole frames, at a Cast Speed of", r.castBreakpoint->frames), num(r.castBreakpoint->speed, 2) + " /s"});
         if (loopShare < 1.0)
             row.sources.push_back({"Time left after Mobility casts and channels", num(loopShare * 100.0, 1) + "%"});
@@ -611,10 +611,19 @@ bool CalcContext::appliedLineReads(std::string_view name) {
     return linesRead(db, dealtContexts(ctx), name);
 }
 
-// How far Cast Speed is from the next frame less (owner, 2026-12-30), for Spell Tangles and Immolating World's trigger only.
+// How far Cast Speed is from the next frame less (owner, 2026-12-30), for Spell Tangles and Immolating World's trigger, and
+// Attack Speed for Gale Slash's combo (owner, 2026-12-31).
 TOB_NOINLINE void CalcContext::sheetBreakpoint(SheetRows& w) {
     if (!r.castBreakpoint) return;
     const CastBreakpoint& b = *r.castBreakpoint;
+    if (b.attacks) {
+        SheetStat& row = w.add("Damage", "To next Attack Speed breakpoint", "none");
+        if (b.toNext) row.value = std::format("+{:.0f}% Attack Speed", std::ceil(*b.toNext - 1e-6));
+        row.sources.push_back({msChance > 0.0 ? "A combo's attacks and their Multistrike repeats now" : "A combo's attacks now", std::format("{:g} frames", b.frames)});
+        if (b.toNext) row.sources.push_back({"At the next breakpoint", std::format("{:g} frames", b.nextFrames)});
+        row.sources.push_back({"Attack Speed to spare before the last one", std::format("{:.0f}%", std::floor(b.spare + 1e-6))});
+        return;
+    }
     const auto rate = [](double frames) { return std::format("{:g} frames, {:.2f} /s", frames, kFramesPerSecond / frames); };
     SheetStat& row = w.add("Damage", "To next Cast Speed breakpoint", "none (1 frame, the fastest)");
     if (b.toNext) row.value = std::format("+{:.0f}% Cast Speed", std::ceil(*b.toNext - 1e-6));

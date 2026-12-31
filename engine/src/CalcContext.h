@@ -373,6 +373,7 @@ struct CalcContext {
     void alternateCasts();
     void tangleBreakpoint();
     void noteBreakpoint(bool trigger, double frames, double speed, double increased, double next, double below);
+    void comboBreakpoint(const std::vector<std::size_t>& order, const std::vector<bool>& early, const std::vector<std::pair<double, double>>& timing);
     void fixedCooldownCasts();
     double recoveredCooldown(double seconds);
     bool waitsForCooldown = false;   // Lightning Storm: its cooldown, not its cast time, sets its casts
