@@ -12069,10 +12069,6 @@ Follow my game fills it in as you enter one.</source>
         <translation type="unfinished">Поиск духов контракта по имени или аффиксу</translation>
     </message>
     <message>
-        <source>%1 %2  |  Major node at level 6</source>
-        <translation type="unfinished">%1 · %2  |  Большой узел на 6 уровне</translation>
-    </message>
-    <message>
         <source>Click to put it on this portrait</source>
         <translation type="unfinished">Щёлкните, чтобы поместить на этот портрет</translation>
     </message>
@@ -12239,6 +12235,10 @@ Follow my game fills it in as you enter one.</source>
     <message>
         <source>None</source>
         <translation type="unfinished">Нет</translation>
+    </message>
+    <message>
+        <source>%1 %2  |  Major node at level %3</source>
+        <translation type="unfinished">%1 · %2  |  Большой узел на %3 уровне</translation>
     </message>
 </context>
 <context>
@@ -12982,6 +12982,18 @@ This also shows the Summary&apos;s sections as at first and offers a skipped upd
     <message>
         <source>For streaming and recording. Window Capture records only the main window and leaves out hover cards, dropdown lists and other windows, such as the crafting and picker windows; with this on they are drawn inside the main window too.</source>
         <translation type="unfinished">Для стримов и записи. Захват окна записывает только главное окно и не видит карточки подсказок, выпадающие списки и другие окна, например окна крафта и выбора. С этой настройкой они рисуются и внутри главного окна.</translation>
+    </message>
+    <message>
+        <source>Default Pactspirit level</source>
+        <translation type="unfinished">Уровень духа контракта по умолчанию</translation>
+    </message>
+    <message>
+        <source>Level of a new Pactspirit</source>
+        <translation type="unfinished">Уровень нового духа контракта</translation>
+    </message>
+    <message>
+        <source>The level a Pactspirit starts at when you put it on a portrait. The Pactspirits tab&apos;s list shows its major node and DPS at this level. Pactspirits already in a build keep their level.</source>
+        <translation type="unfinished">Уровень, с которого начинает дух контракта, когда вы ставите его на портрет. Список на вкладке духов контракта показывает его большой узел и DPS на этом уровне. Духи контракта, которые уже есть в сборке, сохраняют свой уровень.</translation>
     </message>
 </context>
 <context>

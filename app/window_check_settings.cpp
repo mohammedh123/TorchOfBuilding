@@ -243,9 +243,10 @@ void checkNewSettings(MainWindow& w, SettingsDialog* dialog, const Check& check)
     auto* runs = dialog->findChild<QSpinBox*>("settingDummyRuns");
     auto* cap = dialog->findChild<QCheckBox*>("settingDummyCap");
     auto* use = dialog->findChild<QComboBox*>("settingUpgradesUse");
+    auto* pact = dialog->findChild<QComboBox*>("settingPactLevel");
     auto* page = w.findChild<DummyPage*>("dummyPage");
     auto* summary = w.findChild<SummaryPage*>();
-    const bool all = start && autosave && scale && backups && watch && folder && restart && mode && speed && seconds && runs && cap && use && page && summary;
+    const bool all = pact && start && autosave && scale && backups && watch && folder && restart && mode && speed && seconds && runs && cap && use && page && summary;
     check(all, "the start, builds, size, log and Dummy settings are there");
     if (!all) return;
     auto* pageSeconds = page->findChild<QSpinBox*>("dummySeconds");
@@ -256,7 +257,7 @@ void checkNewSettings(MainWindow& w, SettingsDialog* dialog, const Check& check)
     auto usual = [&] {
         return start->currentData() == 0 && autosave->currentData() == 60 && scale->currentData() == 100 && backups->value() == 10 &&
                watch->isChecked() && mode->currentData() == 0 && speed->currentData() == 1 && seconds->value() == 60 && runs->value() == 200 &&
-               !cap->isChecked() && use->currentData() == 1 && restart->parentWidget()->isHidden() &&
+               !cap->isChecked() && use->currentData() == 1 && pact->currentData() == 6 && prefs::pactLevel() == 6 && restart->parentWidget()->isHidden() &&
                pageSeconds->value() == 60 && pageSpeed->currentData() == 1 && pageMode->currentIndex() == 0 && pageRuns->value() == 200 && !pageCap->isChecked();
     };
     check(usual(), "each starts at its default");
@@ -278,6 +279,8 @@ void checkNewSettings(MainWindow& w, SettingsDialog* dialog, const Check& check)
     backups->setValue(3);
     pick(scale, 125);
     pick(use, 0);
+    pick(pact, 3);
+    check(prefs::pactLevel() == 3, "a new Pactspirit's level is remembered");
     check(!prefs::lightUpgrades(), "Find upgrades can take more of the processor");
     bool fits = true;   // on small and big processors alike
     for (const auto& [has, light, normal] : {std::array{2, 1, 2}, {4, 1, 3}, {8, 2, 6}, {12, 3, 9}, {16, 4, 12}, {32, 8, 16}, {64, 8, 16}})

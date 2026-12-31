@@ -44,6 +44,10 @@ void setWatchGameLog(bool on);
 bool keywordHint();   // the note under a hover card that Ctrl reaches its keywords; off once the player did it (Keywords.h)
 void setKeywordHint(bool on);
 
+inline constexpr int kMaxPactLevel = 6;
+int pactLevel();   // the level a Pactspirit newly put on a portrait starts at (owner, 2026-12-31): 1 to 6, 6 by default
+void setPactLevel(int level);
+
 bool captureHovers();   // hover cards also drawn inside the window, for OBS's Window Capture (CaptureCopies.h); off by default
 void setCaptureHovers(bool on);
 

@@ -2,6 +2,7 @@
 #include "Lang.h"
 #include "Keywords.h"
 #include "PactGives.h"
+#include "Preferences.h"
 #include "Searchable.h"
 #include "Theme.h"
 
@@ -1229,12 +1230,12 @@ namespace {
 // An empty portrait, as Remove leaves it.
 nlohmann::json emptyEntry() { return {{"name", ""}, {"kind", "custom"}, {"lines", nlohmann::json::array()}}; }
 
-// A Pactspirit put on a portrait: at level 6 with its chain whole, keeping the Fates the slot had (its branch nodes'
+// A Pactspirit put on a portrait: at the level given (Settings > Default Pactspirit level) with its chain whole, keeping the Fates the slot had (its branch nodes'
 // and its Undetermined Fate with the Fates in its slots; owner, 2026-11-22: changing the Pactspirit leaves the
 // Fates). Every battle Pactspirit has the same 6 Micro and 3 Medium nodes and the Fates name none, so each fits.
-void choosePact(nlohmann::json& p, const std::string& name) {
+void choosePact(nlohmann::json& p, const std::string& name, int level) {
     const nlohmann::json old = p.value("kind", "") == "pact" ? p : nlohmann::json::object();
-    p = {{"name", name}, {"kind", "pact"}, {"level", 6}, {"fates", old.value("fates", nlohmann::json::object())}};
+    p = {{"name", name}, {"kind", "pact"}, {"level", level}, {"fates", old.value("fates", nlohmann::json::object())}};
     if (old.contains("undetermined")) p["undetermined"] = old["undetermined"];
     if (old.contains("undetermined_off")) p["undetermined_off"] = old["undetermined_off"];
 }
@@ -1417,9 +1418,10 @@ PactEditor::PactEditor(const nlohmann::json& pacts, const nlohmann::json& fates,
         const QString shown = item.data(Qt::UserRole).toString();
         const std::string name = shown.toStdString();
         const nlohmann::json& pact = pacts_[name];
-        Card card{qs(name), tr("%1 %2  |  Major node at level 6").arg(wordShown(pact.value("rarity", "")), wordShown(pact.value("type", ""))),
-                  qs(pact.value("rarity", "")), pactspiritImage(name), jsonLines(pact["levels"].value("6", nlohmann::json::array()))};
-        addDps(card, QString("pact:%1:%2").arg(pick_.pact).arg(shown), [this, shown] { return pactAsk(shown); },
+        const int level = prefs::pactLevel();   // the one it would start at
+        Card card{qs(name), tr("%1 %2  |  Major node at level %3").arg(wordShown(pact.value("rarity", "")), wordShown(pact.value("type", ""))).arg(level),
+                  qs(pact.value("rarity", "")), pactspiritImage(name), jsonLines(pact["levels"].value(std::to_string(level), nlohmann::json::array()))};
+        addDps(card, QString("pact:%1:%2:%3").arg(pick_.pact).arg(level).arg(shown), [this, shown] { return pactAsk(shown); },
                std::pair{tr("Putting it on this portrait: %1 DPS"), shown});
         card.notes.push_back({tr("Click to put it on this portrait"), kNoteHint});
         return card;
@@ -1813,7 +1815,7 @@ void PactEditor::detailsEdited(QObject* from) {
                     if (!l.trimmed().isEmpty()) lines.push_back(l.trimmed().toStdString());
             p["lines"] = lines;
         } else if (p.value("name", "") != chosenPact.toStdString() || p.value("kind", "") != "pact") {
-            choosePact(p, chosenPact.toStdString());
+            choosePact(p, chosenPact.toStdString(), prefs::pactLevel());
         } else if (from == levels_) {
             p["level"] = level();
         }
@@ -1928,7 +1930,7 @@ QString PactEditor::rankKey() const {
     const QListWidget* list = rankedList();
     if (!list || !dpsOf_) return {};
     // A portrait and its major node have the same inventory.
-    const QString place = list == pactList_ ? QString("pact:%1").arg(pick_.pact) : fateKey(QString());
+    const QString place = list == pactList_ ? QString("pact:%1:%2").arg(pick_.pact).arg(prefs::pactLevel()) : fateKey(QString());
     return QString("%1|%2|%3").arg(place).arg(defaultroll::percent()).arg(std::hash<std::string>{}(build_->dump()));
 }
 
@@ -1945,7 +1947,7 @@ DpsRanker::Job PactEditor::rankJob() const {
     QStringList names;
     for (int i = 0; i < list->count(); ++i)
         if (const QString name = list->item(i)->data(Qt::UserRole).toString(); name != current) names << name;
-    return [dps = dpsOf_, build = *build_, names, pick = pick_, pact = list == pactList_, &pacts = pacts_,
+    return [dps = dpsOf_, build = *build_, names, pick = pick_, pact = list == pactList_, level = prefs::pactLevel(), &pacts = pacts_,
             &fates = fates_](const std::atomic<bool>& cancel) {
         DpsRanker::Changes out;
         const double now = dpsrank::dpsOrNaN(dps, build);
@@ -1955,7 +1957,7 @@ DpsRanker::Job PactEditor::rankJob() const {
             const QString& name = names[static_cast<qsizetype>(i)];
             const auto with = [&](const nlohmann::json& b) {
                 return dps(edited(b, pick.pact, [&](nlohmann::json& e) {
-                    if (pact) choosePact(e, name.toStdString());
+                    if (pact) choosePact(e, name.toStdString(), level);
                     else putFate(e, pick, name, fates);
                 }, pacts, fates));
             };
@@ -2085,7 +2087,7 @@ DpsAsk PactEditor::pactAsk(const QString& name) const {
     const nlohmann::json& p = entry(pick_.pact);
     if (p.value("kind", "") == "pact" && qs(p.value("name", "")) == name) return {};
     AskBuilder a{*build_, pick_.pact, {}, [this](int i, const auto& edit) { return withEntry(i, edit); }};
-    a.add(tr("Putting it on this portrait: %1 DPS"), [name](nlohmann::json& e) { choosePact(e, name.toStdString()); });
+    a.add(tr("Putting it on this portrait: %1 DPS"), [name, level = prefs::pactLevel()](nlohmann::json& e) { choosePact(e, name.toStdString(), level); });
     return a.ask;
 }
 
