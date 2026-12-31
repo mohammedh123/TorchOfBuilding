@@ -3224,6 +3224,7 @@ void HeroEditor::refreshBoard() {
             nodes.push_back(a);
         }
     }
+    addTraitSlot(nodes);
     int revivedWorn = 0;
     for (int s = 0; s < 3 && s < static_cast<int>(memories.size()); ++s) revivedWorn += memories[s].contains("revival") ? 1 : 0;
     if (revivedWorn > 1)
@@ -3238,6 +3239,11 @@ void HeroEditor::boardClicked(int index) {
     if (n.kind == BoardNode::Ammo) {
         SkillCard::hideNow();
         openAmmoPicker(n.tier);
+        return;
+    }
+    if (n.kind == BoardNode::SkillSlot) {
+        SkillCard::hideNow();
+        openTraitSlotPicker();
         return;
     }
     if (n.kind == BoardNode::Memory) {
@@ -3430,6 +3436,103 @@ void HeroEditor::openAmmoPicker(int slot) {
     else if (!picker.picked().isEmpty()) setSpecialAmmo(slot, picker.picked().front());
 }
 
+QString HeroEditor::traitSlotSkill() const {
+    if (!build_ || !build_->contains("traits") || !tree()) return {};
+    const auto slot = tob::traitSkillSlot(*tree(), (*build_)["traits"]);
+    return slot ? qs(slot->skill) : QString();
+}
+
+QString HeroEditor::traitSlotSupport() const {
+    const std::string skill = traitSlotSkill().toStdString();
+    if (skill.empty()) return {};
+    const nlohmann::json held = (*build_)["traits"].value("skill_slots", nlohmann::json::object());
+    return held.is_object() && held.contains(skill) && held[skill].is_object() ? qs(held[skill].value("name", "")) : QString();
+}
+
+// Every support and Activation Medium but those made for one skill or one slot of a skill (Magnificent, Noble) and those
+// an item gives. Which of them the game lets in is not known yet (owner, 2026-12-31: to be checked in game).
+QStringList HeroEditor::traitSlotOptions() const {
+    QStringList out;
+    if (!skills_ || traitSlotSkill().isEmpty()) return out;
+    for (const auto& [name, card] : skills_->items()) {
+        const auto tags = card.value("tags", nlohmann::json::array());
+        auto has = [&](const char* tag) { return std::find(tags.begin(), tags.end(), tag) != tags.end(); };
+        if (!has("Support") || card.contains("granted_by") || name.ends_with("(Noble)") || name.ends_with("(Magnificent)")) continue;
+        bool bound = false;
+        if (!has("Activation Medium"))   // theirs is a skill's first slot; the trait's line names them
+            for (const auto& block : card.value("description", nlohmann::json::array()))
+                for (const auto& line : block)
+                    bound = bound || (line.is_string() && line.get<std::string>().find("only be installed in the") != std::string::npos);
+        if (!bound) out << qs(name);
+    }
+    out.sort();
+    return out;
+}
+
+bool HeroEditor::setTraitSlot(const QString& support) {
+    const std::string skill = traitSlotSkill().toStdString();
+    if (skill.empty() || (!support.isEmpty() && !traitSlotOptions().contains(support))) return false;
+    if (support == traitSlotSupport()) return true;
+    nlohmann::json& traits = (*build_)["traits"];
+    nlohmann::json& held = traits["skill_slots"];
+    if (!held.is_object()) held = nlohmann::json::object();
+    if (support.isEmpty()) held.erase(skill);
+    else held[skill] = {{"name", support.toStdString()}};
+    if (held.empty()) traits.erase("skill_slots");
+    refreshBoard();
+    emit changed();
+    return true;
+}
+
+// The slot's hex, up and to the right of the trait that gives it.
+void HeroEditor::addTraitSlot(std::vector<BoardNode>& nodes) const {
+    if (!build_ || !build_->contains("traits") || !tree()) return;
+    const auto slot = tob::traitSkillSlot(*tree(), (*build_)["traits"]);
+    if (!slot) return;
+    for (const BoardNode& n : nodes) {
+        if ((n.kind != BoardNode::Trait && n.kind != BoardNode::Group) || !n.picked || n.name != qs(slot->trait)) continue;
+        BoardNode s;
+        s.kind = BoardNode::SkillSlot;
+        s.name = traitSlotSupport();
+        if (!s.name.isEmpty() && skills_) {
+            const std::string name = s.name.toStdString();
+            s.icon = skillIcon(skills_->contains(name) ? &(*skills_)[name] : nullptr, s.name);
+        }
+        s.radius = 28;
+        s.at = n.at + QPointF(n.radius + 26, -(n.radius * 0.5 + 12));
+        nodes.push_back(s);
+        return;
+    }
+}
+
+void HeroEditor::openTraitSlotPicker() {
+    if (!skills_) return;
+    std::vector<SkillPicker::Option> options;
+    for (const QString& name : traitSlotOptions()) options.push_back({name});
+    SkillPicker picker(*skills_, tr("Skill Slot of %1").arg(lang::skill(traitSlotSkill())), std::move(options), this);
+    picker.setRemovable(!traitSlotSupport().isEmpty());
+    if (picker.exec() != QDialog::Accepted) return;
+    if (picker.removeChosen()) setTraitSlot(QString());
+    else if (!picker.picked().isEmpty()) setTraitSlot(picker.picked().front());
+}
+
+void HeroEditor::showTraitSlotCard(const BoardNode& n) {
+    const QString title = tr("Skill Slot of %1").arg(lang::skill(traitSlotSkill()));
+    if (!n.name.isEmpty() && skills_) {
+        card_->hide();
+        const std::string name = n.name.toStdString();
+        SkillCard::showFor(skills_->contains(name) ? &(*skills_)[name] : nullptr, n.name, 20,
+                           title + ". " + tr("Click to change or remove it."), anchor_, nullptr, board_->screen());
+        return;
+    }
+    clearCard();
+    card_->setStyleSheet(QString("#heroCard { border-radius: " + QString::number(theme::radius()) + "px; border: 1px solid %1; background: #1e2130; }").arg(accent_.name()));
+    card_->layout()->addWidget(cardText(title, "color: #a8a6b8;"));
+    card_->layout()->addWidget(cardText(tr("Empty"), "color: #ecebf2;", 1.1));
+    card_->layout()->addWidget(cardText(tr("Click to pick a support or an Activation Medium."), "color: #8a88a0;"));
+    showCardAt(anchor_);
+}
+
 void HeroEditor::boardHovered(int index) {
     SkillCard::hideCard();   // a Special Ammo slot's support card, if one is up
     if (index < 0 || index >= static_cast<int>(board_->nodes().size())) {
@@ -3441,6 +3544,10 @@ void HeroEditor::boardHovered(int index) {
     anchor_ = QRect(board_->mapToGlobal(r.topLeft()), r.size());
     if (n.kind == BoardNode::Memory) {
         showMemoryCard(n.tier);
+        return;
+    }
+    if (n.kind == BoardNode::SkillSlot) {
+        showTraitSlotCard(n);
         return;
     }
     if (n.kind == BoardNode::Ammo && !n.name.isEmpty() && skills_) {

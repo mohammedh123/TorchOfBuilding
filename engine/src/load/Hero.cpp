@@ -128,10 +128,30 @@ void loadTraits(BuildState& b, const GameData& data, const nlohmann::json& trait
         }
 }
 
+// What is in the Trait Skill's slot (owner, 2026-12-31). The Trait Skills with one, Charge Calling and Holy Domain, are
+// held up all fight (owner, 2026-11-10), so an Activation Medium there changes nothing. Which supports go in it, and what
+// they do to the skill, the owner has yet to check in game: until then a support is listed as not counted.
+void traitSlotSupport(BuildState& b, const GameData& data, const nlohmann::json& traits) {
+    const nlohmann::json* tree = data.traitTree(traits.value("tree", ""));
+    const auto slot = tree ? traitSkillSlot(*tree, traits) : std::nullopt;
+    if (!slot) return;
+    const nlohmann::json& entry = obj(obj(traits, "skill_slots"), slot->skill.c_str());
+    const std::string name = entry.value("name", "");
+    if (name.empty()) return;
+    const std::string source = "Trait Skill: " + slot->skill;
+    const nlohmann::json* card = data.skill(name);
+    if (!card) b.lines.push_back({source, name, false, false, "unknown support"});
+    else if (std::ranges::find(arr(*card, "tags"), nlohmann::json("Activation Medium")) != arr(*card, "tags").end())
+        b.lines.push_back({source, name, true, true, "it casts the Trait Skill, which is held up all the time"});
+    else b.lines.push_back({source, name, false, false, "supports of a Trait Skill are not counted yet"});
+}
+
 } // namespace
 
 void LoadContext::heroTraits() {
-    if (build.contains("traits")) loadTraits(b, data, build["traits"]);
+    if (!build.contains("traits")) return;
+    loadTraits(b, data, build["traits"]);
+    traitSlotSupport(b, data, build["traits"]);
 }
 
 void LoadContext::heroMemories() {

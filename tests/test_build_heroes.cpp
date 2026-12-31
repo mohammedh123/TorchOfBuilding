@@ -3128,3 +3128,37 @@ TEST_CASE("Starfall Wasteland: the Seething Spirit uses Ranged Attack Projectile
     CHECK(rehan({uses, rage}, false, "Activation Medium: Rhythm").seethingSpiritDps == Approx(0.0));
     CHECK(rehan({uses, rage}, false, "Activation Medium: Motionless").seethingSpiritDps > 0.0);
 }
+
+TEST_CASE("The Trait Skill's slot: an Activation Medium changes nothing, a support is listed as not counted (owner, 2026-12-31)") {
+    GameData data = attackData();
+    data.traits.push_back(
+        {{"slug", "Test_Tree"},
+         {"nodes", {{{"name", "Test Wave"}, {"required_level", 45},
+                     {"levels", {{{"level", 1}, {"server_affix", nlohmann::json::array()},
+                                  {"affix", {"Gains a Skill Slot, in which a Support Skill or Activation Medium Support Skill can be "
+                                             "installed to support Trait Skill Charge Calling"}}}}}}}}});
+    data.skills["Test Power"] = {{"name", "Test Power"}, {"tags", {"Support"}}};
+    data.skills["Activation Medium: Test"] = {{"name", "Activation Medium: Test"}, {"tags", {"Activation Medium", "Support"}}};
+    auto build = [&](const char* support, bool picked = true) {
+        nlohmann::json b = attackBuild(false, false);
+        b["traits"] = {{"tree", "Test_Tree"}, {"nodes", nlohmann::json::array()}, {"skill_slots", {{"Charge Calling", {{"name", support}}}}}};
+        if (picked) b["traits"]["nodes"].push_back({{"name", "Test Wave"}, {"level", 1}});
+        return loadBuild(data, b);
+    };
+    auto report = [](const BuildState& b) -> const LineReport* {
+        const auto it = std::ranges::find(b.lines, std::string("Trait Skill: Charge Calling"), &LineReport::source);
+        return it == b.lines.end() ? nullptr : &*it;
+    };
+    const double without = calculateMainSkillDps(build("")).dps;
+    CHECK(report(build("")) == nullptr);
+    CHECK(report(build("Test Power", false)) == nullptr);   // the trait is not picked: no slot
+    const BuildState medium = build("Activation Medium: Test"), power = build("Test Power"), unknown = build("No Such Support");
+    REQUIRE(report(medium));
+    CHECK((report(medium)->ok && report(medium)->inert));
+    REQUIRE(report(power));
+    CHECK((report(power)->line == "Test Power" && !report(power)->ok && !report(power)->error.empty()));
+    REQUIRE(report(unknown));
+    CHECK_FALSE(report(unknown)->ok);
+    CHECK(calculateMainSkillDps(medium).dps == Approx(without));
+    CHECK(calculateMainSkillDps(power).dps == Approx(without));
+}

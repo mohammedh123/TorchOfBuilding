@@ -4,7 +4,9 @@
 #include "tob/Dummy.h"
 #include "tob/MinionDefence.h"
 
+#include <format>
 #include <optional>
+#include <tuple>
 
 using namespace tob;
 using namespace buildtest;
@@ -930,6 +932,7 @@ TEST_CASE("Charge Calling: Self-Destruct, one explosion per troop summoned, Fuel
         for (const char* l : lines) ring["lines"].push_back(l);
         build["items"].push_back(ring);
         build["config"]["vars"] = vars;
+        if (!vars.contains("self-destruct seconds")) build["config"]["vars"]["self-destruct seconds"] = 0.0;   // the timing has its own test
         return build;
     };
     const double crit = 0.95 + 0.05 * 1.5;
@@ -937,11 +940,11 @@ TEST_CASE("Charge Calling: Self-Destruct, one explosion per troop summoned, Fuel
     REQUIRE(guards.main.minions.skills.size() == 1);
     CHECK(guards.main.minions.skills[0].name == "Self-Destruct");
     const double troops = guards.main.minions.troops;
-    // Troops explode at once (owner, 2026-11-10): Fuel War's 10 casts a second x 2 at a time = 20 explosions a second,
+    // Exploding at once: Fuel War's 10 casts a second x 2 at a time = 20 explosions a second,
     // each 115% of 300, half taken by the dummy's armor.
     const double each = 300 * 1.15 * 0.5 * crit;
     CHECK(calculateMainSkillDps(guards).dps == Approx(20.0 * each));
-    // The Dummy's Cold Start: nothing explodes until those seconds after the first cast (none by default).
+    // The Dummy's Cold Start: nothing explodes until those seconds after the first cast.
     auto started = [&](const nlohmann::json& vars) {
         for (const ColdRamp& c : calculateMainSkillDps(loadBuild(data, troopBuild({calling, atATime, fuel}, vars))).coldRamps)
             if (c.var == "self-destruct started") return c.perSecond;
@@ -1002,6 +1005,41 @@ TEST_CASE("Charge Calling: Self-Destruct, one explosion per troop summoned, Fuel
     CHECK(with({"+100% Minion Attack Speed"}) == Approx(base));
     CHECK(with({essential, "+100% Minion Attack Speed"}) == Approx(base * 1.45));
     CHECK(with({essential, "+20% additional Minion Attack Speed"}) == Approx(base * 1.09));
+}
+
+// The owner's three clips of 2026-12-31 (Machine Guards, up to 3, 2 at a time): seconds from summon to explosion, and casts
+// that fill only the free places.
+TEST_CASE("Self-Destruct takes its time: a stand Minion Attack Speed shortens, a charge, and casts into free places (owner, 2026-12-31)") {
+    const GameData& data = gameData();
+    auto rates = [&](int level, double attackSpeed, double casts, std::optional<double> seconds = {}) {
+        nlohmann::json skill = {{"name", "Summon Machine Guard"}, {"level", level}, {"supports", nlohmann::json::array()}};
+        nlohmann::json build = {{"name", "troops"}, {"skills", {{"main", "Summon Machine Guard"}, {"active", {skill}}}}};
+        nlohmann::json lines = {"Allows you to click the Trait Skill to gain Charge Calling for 6 s. Cooldown: 6 s",
+                                "During Charge Calling, Synthetic Troop Minions summoned at a time +1 . All Synthetic Troop Minions will "
+                                "activate Self-Destruct Protocol and Charge at the enemy in the next 1 s, self-destructing upon colliding "
+                                "with an enemy or being defeated to deal Physical Attack Damage to enemies within the area"};
+        if (attackSpeed != 0.0) lines.push_back(std::format("{:+g}% Minion Attack Speed", attackSpeed));
+        build["items"] = {{{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}}};
+        build["config"]["vars"]["troop skill casts per second"] = casts;
+        if (seconds) build["config"]["vars"]["self-destruct seconds"] = *seconds;
+        const BuildState state = loadBuild(data, build);
+        const SkillDpsResult r = calculateMainSkillDps(state);
+        double toExplode = 0.0;
+        for (const ColdRamp& c : r.coldRamps)
+            if (c.var == "self-destruct started") toExplode = 1.0 / c.perSecond;
+
+        return std::tuple{toExplode, r.dps, state.main.minions.troops};
+    };
+    CHECK(std::get<0>(rates(10, -4.0, 1.25)) == Approx(0.44 / 0.96 + 0.13));
+    CHECK(std::get<0>(rates(10, 23.0, 1.25)) == Approx(0.44 / 1.23 + 0.13));
+    // 3 places and a cast every 0.533 s: with 0.65 s to explode 3 explosions every two casts (2, 1, 2, 1), 2.81 a second;
+    // exploding before the next cast, 2 each cast.
+    const auto [slow, slowDps, places] = rates(10, 0.0, 1.875, 0.65);
+    REQUIRE(places == 3);
+    const auto [quick, quickDps, same] = rates(10, 0.0, 1.875, 0.5);
+    CHECK(slowDps / quickDps == Approx(3.0 / 4.0));
+    // At a cast every 0.8 s both fill each cast.
+    CHECK(std::get<1>(rates(10, 0.0, 1.25, 0.65)) == Approx(std::get<1>(rates(10, 0.0, 1.25, 0.5))));
 }
 
 TEST_CASE("Troop and Magus skills are marked so the hero's skill slots leave them out (owner, 2026-12-04)") {
@@ -2275,7 +2313,7 @@ TEST_CASE("Charge Calling: a cast fills only the free places, one with Machine L
         "Triggers the Main Summon Skill on the closest enemy within 20m every 0.1 s"};
     auto dps = [&](std::vector<std::string> more) {
         more.insert(more.begin(), calling.begin(), calling.end());
-        return minionDps("Summon Machine Guard", more);
+        return minionDps("Summon Machine Guard", more, nullptr, nlohmann::json::array(), {{"self-destruct seconds", 0.0}});
     };
     const char* rally = "Synthetic Troop Minions summoned at a time +1";
     const char* machineLord = "The number of Max Synthetic Troops In Map is fixed at 1";
@@ -2311,6 +2349,9 @@ TEST_CASE("Minions: your Aura, Curse and Infiltration Effect scale what reaches 
         const double aura = minionDps(skill, nlohmann::json::array(), nullptr, order) / none - 1.0;
         REQUIRE(aura > 0.1);
         CHECK(minionDps(skill, {"+50% Aura Effect"}, nullptr, order) / none - 1.0 == Approx(aura * 1.5));
+        // Lone Walker's Boots, with the aura's own compensation, as for your hits.
+        CHECK(minionDps(skill, {"+2% Aura Effect per +3% Sealed Mana Compensation", "+30% Sealed Mana Compensation"}, nullptr, order) / none - 1.0 ==
+              Approx(aura * 1.2));
         const char* timid = "Triggers Lv. 20 Timid Curse when Minions deal damage to enemies. Cooldown: 0.2 s";
         const double curse = minionDps(skill, {timid}) / none - 1.0;
         REQUIRE(curse > 0.1);
@@ -2326,4 +2367,118 @@ TEST_CASE("Minions: your Aura, Curse and Infiltration Effect scale what reaches 
     const nlohmann::json none = nlohmann::json::array(), cold = {"Inflicts Cold Infiltration when this skill deals damage to enemies with 1 or more Frostbite Rating"};
     CHECK(frost(cold, none) / frost(none, none) == Approx(1.13));
     CHECK(frost(cold, {"+100% Cold Infiltration Effect"}) / frost(none, none) == Approx(1.26));
+}
+
+// The wide check of 2026-12-31: lines that name your Minions beside you and were counted for you alone.
+TEST_CASE("Added damage, Lucky and Spell Aggression for you and your Minions reach your Minions") {
+    const nlohmann::json none = nlohmann::json::array();
+    // A Rock Magus' Physical hits: the line as the Minion-only wording gives it, and nothing of a line that is yours alone.
+    const double plain = minionDps("Summon Rock Magus", none);
+    const double both = minionDps("Summon Rock Magus", {"Adds 60 - 60 Physical Damage to your and your Minions' Attacks and Spells"});
+    CHECK(both > plain * 1.01);
+    CHECK(both == Approx(minionDps("Summon Rock Magus", {"Adds 60 - 60 Physical Damage to Minions"})));
+    CHECK(minionDps("Summon Rock Magus", {"Adds 60 - 60 Physical Damage to Attacks and Spells"}) == Approx(plain));
+    // Lucky: min + 2/3 of the range instead of the middle, so 0-120 is worth 80 instead of 60; yours alone does nothing.
+    const char* range = "Adds 0 - 120 Physical Damage to Minions";
+    CHECK(minionDps("Summon Rock Magus", {range, "Your and Minions' damage gains Lucky"}) ==
+          Approx(minionDps("Summon Rock Magus", {"Adds 80 - 80 Physical Damage to Minions"})));
+    CHECK(minionDps("Summon Rock Magus", {range, "Lucky Damage"}) == Approx(minionDps("Summon Rock Magus", {range})));
+    // Spell Aggression: +7% additional Spell Damage and Cast Speed for a Minion that casts Spells, nothing for an attacker.
+    const char* aggression = "You and your Minions have Spell Aggression";
+    const char* same = "+7% additional Minion Spell Damage";
+    CHECK(minionDps("Module: Trog Mage", {aggression}) >= Approx(minionDps("Module: Trog Mage", {same})));
+    CHECK(minionDps("Module: Trog Mage", {aggression}) == Approx(minionDps("Module: Trog Mage", {same, "+7% additional Minion Cast Speed"})));
+    CHECK(minionDps("Module: Trog Mage", {aggression}) > minionDps("Module: Trog Mage", none) * 1.069);
+    CHECK(minionDps("Summon Machine Guard", {aggression}) == Approx(minionDps("Summon Machine Guard", none)));
+}
+
+TEST_CASE("Minions are allies: a follower's and the Bond Sentries' buffs for allies reach them (owner, 2026-12-31)") {
+    const nlohmann::json none = nlohmann::json::array();
+    auto dps = [&](const char* skill, const nlohmann::json& follower, const nlohmann::json& ring = nlohmann::json::array(), const nlohmann::json& more = nullptr) {
+        nlohmann::json active = {{{"name", skill}, {"level", 20}, {"supports", nlohmann::json::array()}}};
+        if (more.is_object()) active.push_back(more);
+        return calculateMainSkillDps(loadBuild(gameData(), {{"skills", {{"main", skill}, {"active", active}}},
+                                                            {"follower", {{"name", "Test"}, {"player_lines", follower}}},
+                                                            {"items", {{{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", ring}}}}})).dps;
+    };
+    // Each as the Minion wording of the same bonus gives it: an attacker, a Spell Module, a Physical and a Projectile Magus.
+    const char* guard = "Summon Machine Guard";
+    const char* mage = "Module: Trog Mage";
+    struct Case { const char* skill; const char* ally; std::vector<std::string> same; };
+    for (const Case& c : std::vector<Case>{
+             {guard, "+30% Damage for this unit and nearby allies for 3s when this skill is used", {"+30% Minion Damage"}},
+             {guard, "+32% Attack Speed for allies", {"+32% Minion Attack Speed"}},
+             {mage, "+20% Attack and Cast Speed for this unit and allies for 4s when casting this skill", {"+20% Minion Attack and Cast Speed"}},
+             {mage, "This unit and allies gain Hasten for 4s when this skill is used", {"Minions have Hasten"}},
+             {guard, "The Follower and nearby allies gain Attack Aggression for 4s for every 3 Steep Strikes cast by this skill",
+              {"Both you and your Minions have Attack Aggression"}},
+             {mage, "There is a +20% chance for this unit and allies to gain Spell Aggression for 4s when this skill is cast", {"You and your Minions have Spell Aggression"}},
+             {guard, "This unit and nearby allies gain Ferocity for 4s when this skill deals damage", {"+10% additional Minion Physical Damage"}},
+         }) {
+        INFO(c.skill << ": " << c.ally);
+        CHECK(dps(c.skill, {c.ally}) > dps(c.skill, none) * 1.01);
+        CHECK(dps(c.skill, {c.ally}) == Approx(dps(c.skill, none, c.same)));
+    }
+    // A line with an uptime counts for that share; one for you alone is not theirs.
+    CHECK(dps(guard, {{{"text", "+30% Damage for this unit and nearby allies for 3s when this skill is used"}, {"uptime", 0.5}}}) ==
+          Approx(dps(guard, none, {"+15% Minion Damage"})));
+    CHECK(dps(guard, {"+30% Damage"}) == Approx(dps(guard, none)));
+    // Lucky from a Shocked Terra: only the range matters.
+    const char* range = "Adds 0 - 120 Physical Damage to Minions";
+    const char* lucky = "Generates a Shocked Terra when casting this skill. Allies on the ground gain Lucky Damage for 5s";
+    CHECK(dps("Summon Rock Magus", {lucky}, {range}) == Approx(dps("Summon Rock Magus", none, {"Adds 80 - 80 Physical Damage to Minions"})));
+    // Thunderlight Bond's Euphoria is for allies, Lucky for the share of the time it is up; Dark Gate's is at your Empower Effect.
+    const nlohmann::json bond = {{"name", "Thunderlight Bond"}, {"level", 20}, {"supports", nlohmann::json::array()}};
+    const double plain = dps("Summon Rock Magus", none, {range}), bonded = dps("Summon Rock Magus", none, {range}, bond);
+    CHECK(bonded > plain * 1.001);
+    CHECK(bonded <= Approx(dps("Summon Rock Magus", {lucky}, {range})));
+    const nlohmann::json gate = {{"name", "Dark Gate"}, {"level", 20}, {"supports", nlohmann::json::array()}};
+    CHECK(dps("Summon Rock Magus", none, {"+100% Empower Effect"}, gate) > dps("Summon Rock Magus", none, none, gate) * 1.01);
+}
+
+TEST_CASE("Minions get Fervor and Blessings from a follower's lines for allies (owner, 2026-12-31)") {
+    auto result = [](const nlohmann::json& follower, const nlohmann::json& ring, const nlohmann::json& vars) {
+        const char* skill = "Summon Machine Guard";
+        return calculateMainSkillDps(loadBuild(gameData(), {{"skills", {{"main", skill}, {"active", {{{"name", skill}, {"level", 20}, {"supports", nlohmann::json::array()}}}}}},
+                                                            {"follower", {{"name", "Test"}, {"player_lines", follower}}},
+                                                            {"items", {{{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", ring}}}},
+                                                            {"config", {{"vars", vars}}}}));
+    };
+    const nlohmann::json none = nlohmann::json::array(), unset = nlohmann::json::object();
+    const char* focus = "This unit and allies gain 3 stack(s) of Focus Blessing when casting this skill";
+    const char* tenacity = "This unit and allies gain 3 stack(s) of Tenacity Blessing when casting this skill";
+    const char* fervor = "This unit and nearby allies gain Fervor for 4s when this skill launches a Steep Strike";
+    const double plain = result(none, none, unset).dps;
+    // Each Focus stack is +5% additional damage, the stacks adding up, as Commander's Gambit gives them; not without a source.
+    const nlohmann::json three = {{"minion focus blessing", 3}, {"minion tenacity blessing", 3}};
+    CHECK(result({focus}, none, three).dps == Approx(plain * 1.15));
+    CHECK(result(none, none, three).dps == Approx(plain));
+    // Tenacity: no damage, the stacks go to the Minions' defences.
+    CHECK(result({tenacity}, none, three).dps == Approx(plain));
+    CHECK(result({tenacity}, none, three).defences.minionTenacity == Approx(3.0));
+    // Fervor: +2% Critical Strike Rating a point, with the Fervor Effect for allies.
+    const nlohmann::json fifty = {{"minion fervor rating", 50}};
+    const char* effect = "+20% Fervor Effect for nearby allies for 4s when casting the supported skill";
+    CHECK(result({fervor}, none, fifty).dps > plain * 1.001);
+    CHECK(result({fervor}, none, fifty).dps == Approx(result(none, {"+100% Minion Critical Strike Rating"}, unset).dps));
+    CHECK(result({fervor, effect}, none, fifty).dps == Approx(result(none, {"+120% Minion Critical Strike Rating"}, unset).dps));
+    CHECK(result(none, none, fifty).dps == Approx(plain));
+    // Without the Config: a Minion that stays holds all 4 stacks and 100 Fervor Rating.
+    CHECK(result({focus}, none, unset).dps == Approx(plain * 1.20));
+    CHECK(result({tenacity}, none, unset).defences.minionTenacity == Approx(4.0));
+    CHECK(result({fervor}, none, unset).dps == Approx(result(none, {"+200% Minion Critical Strike Rating"}, unset).dps));
+    // Resummoned, it starts over: with every troop replaced within 3 s, half of 3 stacks by the share of the 3 s it lives.
+    for (const double casts : {2.0, 4.0}) {
+        INFO(casts);
+        const nlohmann::json resummoned = {{"troop skill casts per second", casts}};
+        const SkillDpsResult base = result(none, none, resummoned);
+        const double gain = result({focus}, none, resummoned).dps / base.dps - 1.0;
+        CHECK(gain > 0.0);
+        CHECK(gain < 0.15);
+        CHECK(result({fervor}, none, resummoned).dps > base.dps);
+        CHECK(result({fervor}, none, resummoned).dps < result(none, {"+100% Minion Critical Strike Rating"}, resummoned).dps);
+    }
+    const double slow = result({focus}, none, {{"troop skill casts per second", 2.0}}).dps / result(none, none, {{"troop skill casts per second", 2.0}}).dps - 1.0;
+    const double fast = result({focus}, none, {{"troop skill casts per second", 4.0}}).dps / result(none, none, {{"troop skill casts per second", 4.0}}).dps - 1.0;
+    CHECK(slow == Approx(fast * 2.0));   // twice the life
 }

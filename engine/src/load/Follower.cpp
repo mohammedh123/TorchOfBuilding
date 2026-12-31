@@ -35,6 +35,38 @@ static bool grantsAmplification(const GameData& data, const nlohmann::json& f) {
     return (innate != f.end() && grants(*innate)) || std::ranges::any_of(arr(f, "skills"), grants);
 }
 
+// Minions are allies too (owner, 2026-12-31): a buff for "allies" is theirs as well as yours. For the mods one line added, from
+// `first` on: a copy for the Minions, a state as their own (CalcContext::minionStates). Debuffs on the enemy reach them already.
+// Fervor and Blessings are theirs too (owner, 2026-12-31); how much they hold is in allyBlessings and minionFervor (Troops.cpp).
+void alliesToo(BuildState& b, std::size_t first) {
+    static constexpr std::pair<std::string_view, std::string_view> kStates[] = {{"Hasten", "MinionHasten"},
+                                                                                {"GainAttackAggression", "MinionAttackAggression"},
+                                                                                {"GainSpellAggression", "MinionSpellAggression"},
+                                                                                {"Ferocity", "MinionFerocity"},
+                                                                                {"FervorSource", "MinionFervorSource"},
+                                                                                {"FocusBlessingSource", "MinionFocusBlessingSource"},
+                                                                                {"AgilityBlessingSource", "MinionAgilityBlessingSource"},
+                                                                                {"TenacityBlessingSource", "MinionTenacityBlessingSource"},
+                                                                                {"HasProfane", "MinionProfane"}};
+    const std::size_t end = b.mods.mods().size();
+    for (std::size_t i = first; i < end; ++i) {
+        Mod own = b.mods.mods()[i];
+        if ((own.requiredTags & bit(SkillTag::Minion)) || own.effectStat == "ProfaneEffect" || own.stat.ends_with("DamageTaken")) continue;
+        if (own.type == ModType::Flag && own.stat != "LuckyDamage") {
+            const auto state = std::ranges::find(kStates, own.stat, [](const auto& s) { return s.first; });
+            if (state == std::end(kStates)) continue;
+            own.stat = state->second;   // read as a flag of yours, so without the Minion tag
+        } else own.requiredTags |= bit(SkillTag::Minion);
+        b.mods.add(std::move(own));
+    }
+}
+
+static void addFollowerLine(BuildState& b, const std::string& text, const std::string& source, const LineOptions& o = {}) {
+    const std::size_t before = b.mods.mods().size();
+    addLine(b, text, source, o);
+    if (normalizeText(text).find("allies") != std::string::npos) alliesToo(b, before);
+}
+
 void LoadContext::followerLines() {
     if (build.contains("follower")) {
         const auto& f = build["follower"];
@@ -45,7 +77,7 @@ void LoadContext::followerLines() {
         // 2026-12-05) through Config "<skill> uptime", which sets the share for all of the skill's lines.
         for (const auto& l : arr(f, "player_lines")) {
             if (l.is_string()) {
-                addLine(b, l.get<std::string>(), "Follower: " + f.value("name", ""));
+                addFollowerLine(b, l.get<std::string>(), "Follower: " + f.value("name", ""));
                 continue;
             }
             if (!l.is_object()) continue;
@@ -57,7 +89,7 @@ void LoadContext::followerLines() {
                 if (std::ranges::none_of(b.buffUptimes, [&](const BuildState::BuffUptime& u) { return u.follower && u.name == skill; }))
                     b.buffUptimes.push_back({skill, uptime, duration, cooldown, false, 0.0, "", true});
             }
-            addLine(b, l.value("text", ""), "Follower: " + f.value("name", ""), {.multiplier = uptime});
+            addFollowerLine(b, l.value("text", ""), "Follower: " + f.value("name", ""), {.multiplier = uptime});
         }
         // Projectile Amplification: its stacks are the Config's (owner, 2026-12-26); older files saved them with the follower.
         if (f.contains("projectile_amplification_stacks")) {

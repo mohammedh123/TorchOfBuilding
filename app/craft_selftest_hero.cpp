@@ -605,6 +605,43 @@ void checkFixedAffixTier(HeroEditor& page, nlohmann::json& build) {
     memory = before;
 }
 
+// The Trait Skill's slot (owner, 2026-12-31): Unstoppable Wave gives Charge Calling one; Rosa's two level-60 traits give
+// Holy Domain one, so what is in it stays when one is swapped for the other.
+void checkTraitSlot(HeroEditor& page, const nlohmann::json& from, const std::function<void(QWidget*, const char*)>& shot) {
+    auto slotHex = [&]() -> const BoardNode* {
+        if (auto* board = page.findChild<TraitBoard*>())
+            for (const BoardNode& n : board->nodes())
+                if (n.kind == BoardNode::SkillSlot) return &n;
+        return nullptr;
+    };
+    nlohmann::json build = from;
+    page.setBuild(&build);
+    page.chooseTree("Charge_Calling");
+    const bool none = page.traitSlotSkill().isEmpty() && !slotHex() && !page.setTraitSlot("Activation Medium: Rhythm");
+    page.clickTrait("Unstoppable Wave");
+    const bool open = page.traitSlotSkill() == "Charge Calling" && slotHex() && slotHex()->name.isEmpty();
+    shot(&page, "hero_moto_slot_empty.png");
+    const QStringList options = page.traitSlotOptions();
+    const bool listed = options.contains("Activation Medium: Rhythm") && options.contains("Cooldown Reduction") &&
+                        std::none_of(options.begin(), options.end(), [](const QString& n) { return n.endsWith("(Magnificent)") || n.endsWith("(Noble)"); });
+    const bool put = page.setTraitSlot("Activation Medium: Rhythm") && slotHex() && slotHex()->name == "Activation Medium: Rhythm" &&
+                     !slotHex()->icon.isNull() && build["traits"]["skill_slots"]["Charge Calling"].value("name", "") == "Activation Medium: Rhythm";
+    shot(&page, "hero_moto_slot.png");
+    check(none && open && listed && put, "Unstoppable Wave gives Charge Calling a slot for a support or an Activation Medium");
+    page.clickTrait("Unstoppable Wave");
+    const bool closed = page.traitSlotSkill().isEmpty() && !slotHex();
+    page.clickTrait("Unstoppable Wave");
+    check(closed && page.traitSlotSupport() == "Activation Medium: Rhythm" && page.setTraitSlot(QString()) && !build["traits"].contains("skill_slots"),
+          "the Trait Skill's slot goes with its trait, comes back with what was in it, and can be emptied");
+    page.chooseTree("High_Court_Chariot");
+    page.clickTrait("Unbreakable Stand");
+    page.clickTrait("Invulnerability");
+    const bool holy = page.traitSlotSkill() == "Holy Domain" && page.setTraitSlot("Cooldown Reduction");
+    page.clickTrait("Divine Intervention");
+    check(holy && page.traitSlotSupport() == "Cooldown Reduction" && slotHex(), "Holy Domain's slot is the same one from either level-60 trait");
+    shot(&page, "hero_rosa_slot.png");
+}
+
 void checkHeroPage(const Selftest& self) {
     const CraftData& data = self.data;
     const tob::GameData& game = self.game;
@@ -816,6 +853,7 @@ void checkHeroPage(const Selftest& self) {
               "an orb picked on the board shows on its hex, and the orbs close");
     }
     shot(&page, "hero_bing.png");
+    checkTraitSlot(page, mia2, shot);
     // Ranger of Glory's Special Ammo (owner, 2026-11-08): Ammo Expert opens slots 1-2 and Well Prepared slot 3, shown
     // as hexes round the base trait; only slot 3 takes Projectile skills' Magnificent and Noble supports.
     {

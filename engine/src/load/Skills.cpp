@@ -1050,7 +1050,10 @@ auto LoadContext::readEmpower(const nlohmann::json& card, int level, const std::
         if (rxMatch(lower, m, kPerStack)) buff.effectPerStack = std::stod(m[1].str());
         else if (rxMatch(lower, m, kAffliction)) buff.afflictionPerSecond = std::stod(m[1].str()) / std::stod(m[2].str());
         else if (rxSearch(lower, m, kAtMax)) buff.durationAtMax = std::stod(m[1].str());
-        else if (rxMatch(line, kGains)) inBuff = true;
+        else if (rxMatch(line, kGains)) {
+            inBuff = true;
+            buff.allies = buff.allies || lower.find("allies") != std::string::npos;
+        }
         else if (rxMatch(line, kLabel)) inBuff = false;
         else if (inBuff) {
             if (rxSearch(line, m, kLasting)) buff.duration = std::stod(m[1].str());
@@ -2411,6 +2414,7 @@ void LoadContext::empowerUptime() {
             addLines(b, buff.lines, "Empower: " + buff.name,
                      {.multiplier = uptime, .effectStat = "EmpowerEffect", .effectScope = buff.name, .condition = buff.condition});
         ailmentsTakeTheirOwnLine(b, before);
+        if (buff.allies) alliesToo(b, before);
         // Empowered Element's "while the supported skill lasts" (supportLines above): its share of the time.
         if (!buff.warcry) countAtShare(normalizeText(std::string(baseSkillName(buff.name))) + " is active", uptime);
         if (!buff.warcry && uptime > 0.0) empowersUp[std::string(baseSkillName(buff.name))] = uptime;

@@ -2179,6 +2179,12 @@ static void addPassedOverRules(std::vector<Rule>& r) {
                          out.push_back(make("MinionAttackAggression", ModType::Flag, 1.0));
                          return true;
                      }});
+    // Nether King's Divinity (Killer_Sage_forking).
+    r.push_back(Rule{re(R"(^you and your minions have spell aggression$)"), [](const std::smatch&, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("GainSpellAggression", ModType::Flag, 1.0));
+                         out.push_back(make("MinionSpellAggression", ModType::Flag, 1.0));
+                         return true;
+                     }});
     // Warlord (reworded in ModParserPreprocess.cpp).
     r.push_back(Rule{re(R"(^\+?([\d.]+) minion affliction inflicted per second$)"), [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
                          Mod mod = make("AfflictionPerSecond", ModType::Base, std::stod(m[1].str()));

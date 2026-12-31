@@ -8,11 +8,11 @@
 #include <vector>
 
 // One circle on the Hero Trait board: a trait, a trait group (Creative Genius: one hex holding several traits, opened
-// as small orbs around it), one of those orbs, a Hero Memory slot, or one of Ranger of Glory's Special Ammo slots
-// (hexes round the base trait, each holding a support or a "+"). Positions are in the board's 1000 x 640 canvas,
+// as small orbs around it), one of those orbs, a Hero Memory slot, one of Ranger of Glory's Special Ammo slots
+// (hexes round the base trait, each holding a support or a "+"), or the Trait Skill's slot (such a hex by its trait). Positions are in the board's 1000 x 640 canvas,
 // which is scaled to fit the widget.
 struct BoardNode {
-    enum Kind { Trait, Group, Option, Memory, Ammo };
+    enum Kind { Trait, Group, Option, Memory, Ammo, SkillSlot };
     Kind kind = Trait;
     QString name;          // the trait; for a memory slot its caption ("Origin", "Special")
     QPixmap icon;

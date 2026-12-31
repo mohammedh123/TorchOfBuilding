@@ -265,6 +265,28 @@ TagChange supportTagChange(const nlohmann::json& supportCard) {
     return change;
 }
 
+std::optional<TraitSkillSlot> traitSkillSlot(const nlohmann::json& tree, const nlohmann::json& traits) {
+    static const std::string kGains = "Gains a Skill Slot", kSupports = "to support Trait Skill ";
+    const auto picked = traits.is_object() ? traits.find("nodes") : traits.end();
+    const auto nodes = tree.is_object() ? tree.find("nodes") : tree.end();
+    if (!traits.is_object() || !tree.is_object() || picked == traits.end() || nodes == tree.end()) return std::nullopt;
+    for (const auto& pick : *picked)
+        for (const auto& node : *nodes) {
+            if (!pick.is_object() || node.value("name", "") != pick.value("name", "")) continue;
+            for (const auto& level : node.value("levels", nlohmann::json::array())) {
+                if (level.value("level", 0) != pick.value("level", 1)) continue;
+                for (const auto& line : level.value("affix", nlohmann::json::array())) {
+                    if (!line.is_string()) continue;
+                    const std::string& text = line.get_ref<const std::string&>();
+                    const std::size_t at = text.find(kSupports);
+                    if (text.starts_with(kGains) && at != std::string::npos)
+                        return TraitSkillSlot{node.value("name", ""), text.substr(at + kSupports.size())};
+                }
+            }
+        }
+    return std::nullopt;
+}
+
 SupportFit supportFits(const nlohmann::json& skillData, const std::string& skill, const std::string& support,
                        std::string* reason, const std::vector<std::string>& alongside) {
     if (!skillData.contains(skill) || !skillData.contains(support)) return SupportFit::Unknown;

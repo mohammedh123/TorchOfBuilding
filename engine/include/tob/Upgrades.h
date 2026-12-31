@@ -2,6 +2,7 @@
 
 #include <atomic>
 #include <functional>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -65,6 +66,16 @@ enum class SupportFit { Fits, DoesNotFit, Unknown };
 // Whirlwind takes Wind Projectiles only with Whirling Blade on).
 SupportFit supportFits(const nlohmann::json& skillData, const std::string& skill, const std::string& support,
                        std::string* reason = nullptr, const std::vector<std::string>& alongside = {});
+
+// The Skill Slot a picked trait gives for the hero's Trait Skill ("Gains a Skill Slot, in which a Support Skill or
+// Activation Medium Support Skill can be installed to support Trait Skill Charge Calling"; owner, 2026-12-31): the trait
+// and the Trait Skill, or nothing when no picked trait opens one. `tree` is the hero's trait tree, `traits` the build's
+// "traits"; what is in the slot is `traits.skill_slots.<Trait Skill>`, an entry like a skill's support.
+struct TraitSkillSlot {
+    std::string trait;
+    std::string skill;
+};
+std::optional<TraitSkillSlot> traitSkillSlot(const nlohmann::json& tree, const nlohmann::json& traits);
 
 // The tags a support card gives its skill and takes from it: "The supported skill now has / has / gains the X tag",
 // "... becomes an Empower / a Channeled Skill", "Removes the X tag from the supported skill". Tags the engine has no

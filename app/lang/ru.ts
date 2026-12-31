@@ -9400,6 +9400,14 @@ Ingredients</source>
         <source>Picking this instead of %2: %1 DPS</source>
         <translation type="unfinished">Если выбрать эту черту вместо «%2»: %1 DPS</translation>
     </message>
+    <message>
+        <source>Skill Slot of %1</source>
+        <translation type="unfinished">Слот навыка: %1</translation>
+    </message>
+    <message>
+        <source>Click to pick a support or an Activation Medium.</source>
+        <translation type="unfinished">Щёлкните, чтобы выбрать навык поддержки или эфир.</translation>
+    </message>
 </context>
 <context>
     <name>HexButton</name>

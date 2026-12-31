@@ -390,7 +390,7 @@ std::vector<std::pair<Re, std::string>> skillAndRulingRewrites() {
         {re(R"(^intimidated gains an additional base effect: \+?([\d.]+)% additional spell and ailment damage taken for each type of crowd control effect the target is under\. stacks up to (\d+) times?$)"),
          "intimidated spell damage taken $1 per crowd control type up to $2"},
         // Damage lines the keyword list in inertPatterns() used to drop (audit 2026-11-02, docs/review/dropped-damage-lines.md).
-        // Lucky and added damage "for you and your Minions": the player's part.
+        // Lucky and added damage "for you and your Minions": the player's part; ModParser.cpp adds the Minions'.
         {re(R"(^your and minions' damage gains lucky$)"), "lucky damage"},
         {re(R"(^adds ([\d.]+ - [\d.]+) (\w+) damage to your and your minions' attacks and spells$)"), "adds $1 $2 damage to attacks and spells"},
         // Phantom: "For every 16% Life Sealed when at Full Mana, Main Skill's level +1" (loadBuild works out the Sealed Life
