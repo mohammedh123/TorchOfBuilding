@@ -1535,6 +1535,24 @@ TEST_CASE("Legendary rulings of 2026-11-07") {
     const char* dirge = "+8% additional Attack Damage for each unique type of weapon equipped while Dual Wielding";
     CHECK(dual("One-Handed Sword", "One-Handed Axe", {dirge}) == Approx(dual("One-Handed Sword", "One-Handed Axe", {}) * 1.16));
     CHECK(dual("One-Handed Sword", "One-Handed Sword", {dirge}) == Approx(dual("One-Handed Sword", "One-Handed Sword", {}) * 1.08));
+    // Legendary weapons, saved with their name and no type (a player's two Oathkeepers, the second named "(copy)", 2026-12-31).
+    auto legendaries = [&](const char* main, const char* off, std::initializer_list<const char*> lines) {
+        nlohmann::json build = attackBuild(true, false);
+        for (const auto& [i, name] : {std::pair{0, main}, {1, off}}) {
+            build["items"][i].erase("type");
+            build["items"][i]["name"] = std::string(name) + " (copy)";
+            build["items"][i]["craft"] = {{"kind", "legendary"}, {"legendary", {{"name", name}}}};
+        }
+        build["config"]["flags"].push_back("dual wielding");
+        build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", std::vector<std::string>(lines.begin(), lines.end())}});
+        GameData named = attackData();
+        named.legendaryTypes = gameData().legendaryTypes;
+        return calculateMainSkillDps(loadBuild(named, build)).hitDps;
+    };
+    CHECK(gameData().legendaryTypes.at(looseKey("Oathkeeper")) == "One-Handed Sword");
+    CHECK(legendaries("Oathkeeper", "Oathkeeper", {dirge}) == Approx(legendaries("Oathkeeper", "Oathkeeper", {}) * 1.08));
+    const char* sword = "+10% additional Attack Damage while wielding a Sword";
+    CHECK(legendaries("Oathkeeper", "Oathkeeper", {sword}) == Approx(legendaries("Oathkeeper", "Oathkeeper", {}) * 1.1));
 
     // Iron and Bloom: a proc gives a strike the last strike's damage. A chain of 1 + 1.5 becomes 1.5 + 1.5 at 100%, half way at 50%.
     const GameData& data = gameData();

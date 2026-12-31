@@ -14,6 +14,10 @@ Spectral Slash
 Sage
 - Sword Lily Leaf counts: its Elixir gains Charging Progress when you Reap, at most once every 0.5 s.
 
+Legendary weapons
+- Lines that go by the kind of weapon you hold (Bladerunner's "+5% additional Attack Damage for each unique type of weapon
+  equipped", "while wielding a Sword") count with legendary weapons too. Before, they needed a switch in the Config tab.
+
 Lines that showed as unread
 - Nether King's Divinity's chance to trigger Scorching Pulse when Reaping counts in builds where it did not.
 - Frigid Transmission: Thin Ice's cooldown refresh is read. It does not change DPS.

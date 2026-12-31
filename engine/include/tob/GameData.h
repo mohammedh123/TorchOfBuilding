@@ -20,6 +20,8 @@ struct GameData {
     nlohmann::json pactspirits;     // pactspirits.json: Pactspirit levels and nodes
     nlohmann::json fates;           // fates.json: Micro/Medium Fates, Kismets and Dual Kismets
 
+    std::unordered_map<std::string, std::string> legendaryTypes;   // gear_types.json: a legendary's looseKey -> "One-Handed Sword"
+
     // Throws std::runtime_error if a required file is missing or malformed.
     // A path, not text: a folder with letters outside the PC's code page opens too (pass one made from wide text).
     static GameData load(const std::filesystem::path& dataDir);
