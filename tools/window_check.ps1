@@ -85,6 +85,8 @@ if ($Names -contains "exit") {
 $lastWith = [Math]::Min(3, $AtOnce - 1)
 $long = "language_results", "language_ru_results", "reload", "reload2", "results, autodps, loadouts", "config, wording", "exit", "import, dummy, summary"
 $runs = @($runs | Where-Object { $long -contains $_.name }) + @($runs | Where-Object { $long -notcontains $_.name })
+# Named, it runs in full unless TOB_UPGRADES_PART is set (.github/workflows/linux-app.yml).
+if ($env:TOB_UPGRADES_PART) { foreach ($r in $runs) { if ($r.name -eq "upgrades") { $r.env.TOB_UPGRADES_PART = "1" } } }
 if (-not $picked) { $runs += @{ name = "upgrades"; env = @{ TOB_UITEST_AREAS = "upgrades"; TOB_UPGRADES_PART = "1" }; last = $true } }
 
 # Two free ports for the stand-in servers.

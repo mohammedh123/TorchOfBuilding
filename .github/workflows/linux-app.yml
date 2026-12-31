@@ -108,7 +108,7 @@ jobs:
           retention-days: 3
 
   # The Crafter self-check and the window check, offscreen, with the Qt that is packed. The pictures are not in git: they
-  # come from the last release's Windows zip.
+  # come from the last release's Windows zip. Not the language runs: a text left in English is so on Windows too, where they run.
   check:
     needs: build
     runs-on: ubuntu-24.04
@@ -129,9 +129,8 @@ jobs:
           - window keywords controls config wording results autodps loadouts netherrealm
           - window upgrades
           - window fresh recover reopen restart exit themeswitch
-          - window language language_tabs language_slates language_follower language_results
-          - window language_ru language_ru_tabs language_ru_slates language_ru_follower language_ru_results
     env:
+      TOB_UPGRADES_PART: "1"   # one build's searches, as tools/check.ps1 has them
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       RUN: ${{ matrix.run }}
@@ -268,8 +267,8 @@ jobs:
           python3 -m http.server 47200 -d served > /dev/null 2>&1 &
           server=$!
           start() { mkdir -p "shots/$2"; docker run --rm --init --add-host host.docker.internal:host-gateway -v "$PWD/start.sh:/start.sh:ro" -v "$PWD/tools/release/linux/update_test.sh:/update_test.sh:ro" -v "$PWD/dist:/dist:ro" -v "$PWD/tob_app_linkcheck:/tob_app_linkcheck:ro" -v "$PWD/shots/$2:/shots" "$1" bash /start.sh > "$2.txt" 2>&1 && { echo "ok    $1"; tail -4 "$2.txt"; } || { echo "FAIL  $1"; tail -20 "$2.txt"; return 1; }; }
-          start debian:12 debian12 & a=$!; start ubuntu:22.04 ubuntu2204 & b=$!; start fedora:latest fedora & c=$!
-          bad=0; for p in $a $b $c; do wait $p || bad=1; done; kill $server; exit $bad
+          start ubuntu:22.04 ubuntu2204 & a=$!; start fedora:latest fedora & b=$!   # the oldest that is meant to run it, and new libraries
+          bad=0; for p in $a $b; do wait $p || bad=1; done; kill $server; exit $bad
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()

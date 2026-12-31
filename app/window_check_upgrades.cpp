@@ -194,6 +194,8 @@ void checkCost(UpgradesPage& page, QPushButton& find, const windowcheck::Check& 
     asking.start();
     while (asking.elapsed() < 15000 && !budget->isEnabled()) windowcheck::wait(20);   // the first request loads the network parts
     lines << QString("     prices came after %1 ms").arg(asking.elapsed());
+    // The sets drawn again are up an event later.
+    for (int k = 0; k < 50 && costsShown() != static_cast<int>(page.sets().size()); ++k) windowcheck::wait(20);
     check(server.asked == 1 && budget->isEnabled() && note->text().contains("tlicompanion.com") && costsShown() == static_cast<int>(page.sets().size()),
           "ticking it gets the prices once, credits them and puts a cost on every set");
     // Only crafting: this build's best sets are legendaries, which have no price.
