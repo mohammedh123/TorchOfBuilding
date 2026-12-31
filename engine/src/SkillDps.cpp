@@ -117,7 +117,7 @@ bool isModelledStat(std::string_view stat) {
         "CurseDuration", "FervorDuration", "NumbedDuration", "TangleDuration", "AuraArea", "HolyDomainRadius",
         "WarcryCooldownRecoverySpeed", "NumbedEffect", "FrailEffect", "FelineStimulantSource", "MaxFelineStimulant", "AutoThrowBombs", "PenFromMinElementalResistance", "SpellDamageAlsoAttack", "TrinityMultiplier", "MysticMercurySource", "RealmDrain", "MysticRetain", "RealmManaRestored", "BaptismRecord", "BaptismPts", "BaptismInfiltration", "MysticMercuryEffect", "MysticMercuryActive", "RealmOfMercuryEffect", "PureHeartSource", "MaxPureHeart", "NumbedBase", "InflictNumbedOnCrit",
         "NumbedExtraStacks", "CannotInflictElementalAilments", "AilmentLimit", "AilmentExtraStacks",
-        "IgniteExplosion", "ExplosionDamage", "ExplosionIgniteDamageTaken", "NoExplosion", "ChannelHeldAtMax", "RippleChance", "RipplePercent",
+        "IgniteExplosion", "IgniteTrail", "ExplosionDamage", "ExplosionIgniteDamageTaken", "NoExplosion", "ChannelHeldAtMax", "RippleChance", "RipplePercent",
         "MaxTenacityBlessing", "TenacityBlessingSource", "TenacityBase", "AllBlessingBase", "AllBlessingTaken", "BlessingMaxFixed",
         "MissingPoolsRestoreOnBlock",
         "EnergyShieldChargeSpeed", "EnergyShieldChargeInterval", "ShieldChargeStart", "ShieldChargeOnLow", "ShieldChargeFirm",
