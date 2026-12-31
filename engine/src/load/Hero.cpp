@@ -336,16 +336,40 @@ void LoadContext::rehansAnger() {
             }
             // Cast only the Mobility skill (handMobilitySkill): its hits fill Rage and trigger Burst as any Attack you use.
             if (b.handMobility && (b.mobility->tags & bit(SkillTag::Attack)) && std::ranges::find(others, b.mobility->name) == others.end()) others.push_back(b.mobility->name);
-            for (const std::string& name : others) {
-                nlohmann::json other = build;
-                other["skills"] = skills;
-                other["skills"]["main"] = name;
-                other["skills"]["real_main"] = realMain;
-                other["skills"]["uses_only"] = true;
-                b.burstTriggers.push_back(std::make_shared<BuildState>(loadBuild(data, other)));
-            }
+            for (const std::string& name : others) b.burstTriggers.push_back(usesOnly(name));
         }
+        berserkStarters();
         seethingSpirit();
+    }
+}
+
+// Another skill of the build, worked out for how often you use it.
+std::shared_ptr<const BuildState> LoadContext::usesOnly(const std::string& name) const {
+    nlohmann::json other = build;
+    other["skills"] = skills;
+    other["skills"]["main"] = name;
+    other["skills"]["real_main"] = realMain;
+    other["skills"]["uses_only"] = true;
+    return std::make_shared<BuildState>(loadBuild(data, other));
+}
+
+// The Melee Attacks that can start Berserk without being ticked for Full DPS (BuildState::berserkStarters). Loaded only when neither
+// the main skill nor a ticked one fills Rage.
+void LoadContext::berserkStarters() {
+    const EvalContext character{0, 0, &b.config, "", nullptr};
+    constexpr TagMask kMeleeAttack = bit(SkillTag::Melee) | bit(SkillTag::Attack);
+    auto fills = [&](const MainSkill& s) {
+        return (s.tags & kMeleeAttack) == kMeleeAttack ||
+               ((s.tags & bit(SkillTag::Ranged)) && b.mods.sum(ModType::Base, {"RagePerRangedUse"}, character) > 0.0);
+    };
+    if (b.mods.flag("RageOnAnyUse", character) || fills(b.main) ||
+        std::ranges::any_of(b.burstTriggers, [&](const auto& other) { return fills(other->main); }))
+        return;
+    for (const auto& slot : arr(skills, "active")) {
+        if (!slot.is_object() || !slotUsed(slot)) continue;
+        const std::string name = slot.value("name", "");
+        const nlohmann::json* card = data.skill(name);
+        if (card && name != b.main.name && (cardTags(*card) & kMeleeAttack) == kMeleeAttack) b.berserkStarters.push_back(usesOnly(name));
     }
 }
 

@@ -485,6 +485,9 @@ struct BuildState {
     // hits a second triggers Burst (owner, 2026-11-09: Rehan builds often trigger it with a skill that is not the main one),
     // and the Melee Attack gaining the most Rage a second fills it.
     std::vector<std::shared_ptr<const BuildState>> burstTriggers;
+    // Melee Attacks you cast by hand but have not ticked for Full DPS, when no skill in use fills Rage: they only start a Berserk that
+    // never ends (owner, 2026-12-31: Spiral Strike to enter it, then projectiles for ever).
+    std::vector<std::shared_ptr<const BuildState>> berserkStarters;
     // Ranger of Glory's Special Ammo (owner, 2026-11-08): the supports in the build's slots ("traits.special_ammo") and,
     // for every set of them a shot can carry, the build with those supports on the main skill and "special ammo consumed"
     // on (SkillDps blends them). Empty without picks, and in these passes themselves.

@@ -8321,6 +8321,26 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <source>Full Spell Burst does not trigger the main skill: Charge Speed %1 of the base, %2 needed</source>
         <translation type="unfinished">法术迸发充满时不触发核心技能：充能速度为基础值的 %1，需要 %2</translation>
     </message>
+    <message>
+        <source>Only to start Berserk, which then never ends</source>
+        <translation type="unfinished">仅用于进入暴气，之后暴气不会结束</translation>
+    </message>
+    <message>
+        <source>Berserk never starts</source>
+        <translation type="unfinished">不会进入暴气</translation>
+    </message>
+    <message>
+        <source>No Melee Attack</source>
+        <translation type="unfinished">没有近战攻击</translation>
+    </message>
+    <message>
+        <source>Only Melee Attacks build Rage</source>
+        <translation type="unfinished">只有近战攻击会积攒怒气</translation>
+    </message>
+    <message>
+        <source>Tick one for Full DPS on the Skills tab, or turn on &quot;Always in Berserk&quot; in the Config tab</source>
+        <translation type="unfinished">在“技能”标签页将一个近战攻击勾选计入总 DPS，或在“配置”标签页开启“始终处于暴气状态”</translation>
+    </message>
 </context>
 <context>
     <name>Feedback</name>

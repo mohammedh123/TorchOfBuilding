@@ -1876,14 +1876,16 @@ static double critBursts(double hits, double critChance, double cooldown) {
 }
 
 // The skill whose hits trigger Burst while Berserk: the Attack you use with the most hits a second, the main skill or one ticked
-// for Full DPS (owner, 2026-11-09); with Hero's Resourcefulness a Spell that hits too. Its hits a second, crit chance and name.
+// for Full DPS (owner, 2026-11-09). Shadows add none (Burst's cooldown, owner, 2026-12-31): ASSUMED they strike with you, so theirs
+// land while the Burst your own hit set off is on cooldown; for a Burst on crit any of them can be the one. With Hero's Resourcefulness a Spell that hits too. Its hits a second, crit chance and name.
 static std::tuple<double, double, std::string> burstTrigger(const BuildState& build, const SkillDpsResult& inBerserk,
                                                             const std::vector<SkillDpsResult>& others) {
     const bool anyHit = build.mods.flag("BurstOnAnyHit", EvalContext{0, 0, &build.config, "", nullptr});
     std::tuple<double, double, std::string> best{0.0, 0.0, ""};
     auto consider = [&](const BuildState& s, const SkillDpsResult& r) {
         if (!(s.main.tags & bit(SkillTag::Attack)) && !(anyHit && (s.main.tags & bit(SkillTag::Spell)) && r.averageHit > 0.0)) return;
-        if (const double h = r.castsPerSecond * std::max(1.0, r.hitsPerCast); h > std::get<0>(best)) best = {h, r.critChance, s.main.name};
+        const double h = r.castsPerSecond * std::max(1.0, r.hitsPerCast * r.ownHitShare);
+        if (h > std::get<0>(best)) best = {h, 1.0 - std::pow(1.0 - std::clamp(r.critChance, 0.0, 1.0), 1.0 + r.shadowCount), s.main.name};
     };
     consider(build, inBerserk);
     for (std::size_t i = 0; i < build.burstTriggers.size(); ++i) consider(*build.burstTriggers[i], others[i]);
@@ -1927,6 +1929,37 @@ static void burstRows(SkillDpsResult& r, const BuildState& build, double bursts,
         row("Burst radius", std::format("{:.2f} m", radius),
             {{"Base", std::format("{:g} m", kBurstRadius)}, {"Skill Area and Burst Area", std::format("x{:.3f}", scale)}});
     }
+}
+
+// The trait's rows on the results panel, with why when Berserk never starts.
+static void berserkTraits(SkillDpsResult& r, double gained, bool anyUse, const SkillDpsResult* spirit) {
+    const double uptime = r.berserkUptime;
+    calc::traitStat(r, "Berserk uptime", calc::traitPercent(uptime));
+    if (uptime <= 0.0 && !anyUse)
+        calc::traitStat(r, "Berserk never starts", "No Melee Attack",
+                        {{"Only Melee Attacks build Rage", ""},
+                         {"Tick one for Full DPS on the Skills tab, or turn on \"Always in Berserk\" in the Config tab", ""}});
+    calc::traitStat(r, "Berserk duration", r.berserkDuration <= 0.0 ? std::string("Always Up") : calc::traitSeconds(r.berserkDuration));
+    calc::traitStat(r, "Max Rage", std::format("{:g}", r.maxRage), {{"Built up in", gained > 0.0 ? calc::traitSeconds(r.rageBuildUp) : std::string("never")}});
+    if (r.burst) {
+        calc::traitStat(r, "Bursts a second while Berserk", std::format("{:.3g}", r.burstsPerSecond));
+        calc::traitStat(r, "Burst cooldown", std::format("{:.3f} s", r.burstCooldown));
+    }
+    if (spirit) calc::traitStat(r, "Seething Spirit casts a second", std::format("{:.3g}", spirit->castsPerSecond), {{"While Berserk", ""}});
+}
+
+// The Sheet's Missing Life of each part, for a build whose Life swings.
+static void missingLifeRows(SkillDpsResult& r, const LifeSwing& buildingLife, const LifeSwing& berserkLife) {
+    auto row = [&](const std::string& name, const std::string& value, std::vector<SheetSource> sources) {
+        r.sheet.push_back({"Berserk", name, value, std::move(sources)});
+    };
+    row("Missing Life (build-up)", SheetRows::pct(buildingLife.missingPercent),
+        {{"Average, as Life costs take it and Regain gives it back", ""},
+         {"Life consumed a second", std::format("{:.4g}", buildingLife.consumedPerSecond)}});
+    row("Missing Life (Berserk)", SheetRows::pct(berserkLife.missingPercent),
+        {{"Average, as self-damage and Life costs take it and Regain gives it back", ""},
+         {"Self-damage a second", std::format("{:.4g}", berserkLife.selfDamagePerSecond)},
+         {"Life consumed a second", std::format("{:.4g}", berserkLife.consumedPerSecond)}});
 }
 
 static SkillDpsResult berserkCycle(const BuildState& build, CycleLife& life) {
@@ -2021,8 +2054,8 @@ static SkillDpsResult berserkCycle(const BuildState& build, CycleLife& life) {
                               : lifeSwing(defences, buildingLoad);
         buildUpLifeRage = lifeRage(build, defences, buildingLife, character);
     }
-    const double gained = (perSecond + buildUpLifeRage) * rageMult;
-    const double buildUp = gained > 0.0 ? maxRage / gained : 0.0;
+    double gained = (perSecond + buildUpLifeRage) * rageMult;
+    double buildUp = gained > 0.0 ? maxRage / gained : 0.0;
 
     // Burst (Anger): triggered by the Attack you use with the most hits a second, the main skill or one ticked for Full DPS
     // (owner, 2026-11-09), while Berserk.
@@ -2154,6 +2187,17 @@ static SkillDpsResult berserkCycle(const BuildState& build, CycleLife& life) {
         spiritRage *= mult / rageMult;
         hysteriaRage *= mult / rageMult;
     }
+    // Nothing in use fills Rage, but Berserk would never end: a Melee Attack you have beside it starts it once (owner, 2026-12-31).
+    const bool started = !always && gained <= 0.0 && duration <= 0.0;
+    if (started)
+        for (const auto& starter : build.berserkStarters) {
+            const BuildState s = withRage(*starter, maxRage / 2.0, false);
+            if (const double v = rageFrom(s, mainSkillDpsOnce(s)) * rageMult; v > gained) {
+                gained = v;
+                buildUp = maxRage / gained;
+                rageSkill = s.main.name;
+            }
+        }
     if (swinging) {   // the next round's Life swings across both parts at these lengths
         life.buildUp = always ? 0.0 : buildUp;
         life.duration = always ? 0.0 : duration;
@@ -2283,14 +2327,7 @@ static SkillDpsResult berserkCycle(const BuildState& build, CycleLife& life) {
     else
         r.breakdown.add("DPS", std::format("Berserk: up {:.1f}% of the time ({}; build-up {:.2f} s at {:.3g} Rage a second)", uptime * 100.0,
                                            lasts, buildUp, gained));
-    calc::traitStat(r, "Berserk uptime", calc::traitPercent(uptime));
-    calc::traitStat(r, "Berserk duration", always || duration <= 0.0 ? std::string("Always Up") : calc::traitSeconds(duration));
-    calc::traitStat(r, "Max Rage", std::format("{:g}", maxRage), {{"Built up in", gained > 0.0 ? calc::traitSeconds(buildUp) : std::string("never")}});
-    if (burst) {
-        calc::traitStat(r, "Bursts a second while Berserk", std::format("{:.3g}", bursts));
-        calc::traitStat(r, "Burst cooldown", std::format("{:.3f} s", r.burstCooldown));
-    }
-    if (spirit) calc::traitStat(r, "Seething Spirit casts a second", std::format("{:.3g}", spirit->castsPerSecond), {{"While Berserk", ""}});
+    berserkTraits(r, gained, anyUse, spirit ? &*spirit : nullptr);
     // The Sheet's Berserk group (owner, Anger ruling 13).
     auto row = [&](const std::string& name, const std::string& value, std::vector<SheetSource> sources = {}) {
         r.sheet.push_back({"Berserk", name, value, std::move(sources)});
@@ -2300,6 +2337,7 @@ static SkillDpsResult berserkCycle(const BuildState& build, CycleLife& life) {
     row("Rage build-up", gained > 0.0 ? std::format("{:.2f} s", buildUp) : std::string("none"),
         {{"Rage a second", std::format("{:.3g}", gained)},
          {rageSkill.empty() ? std::string("No Melee Attack in use") : "From " + rageSkill + "'s uses", ""}});
+    if (started && gained > 0.0) r.sheet.back().sources.push_back({"Only to start Berserk, which then never ends", ""});
     std::vector<SheetSource> drainSources{{"Net Rage drain a second", std::format("{:.3g}", std::max(0.0, drain))}};
     if (fromTown && fromTown->duration > 0.0)
         drainSources.push_back({"Entered from 0 Rage and attacking on, it lasts", std::format("{:.2f} s", fromTown->duration)});
@@ -2312,20 +2350,12 @@ static SkillDpsResult berserkCycle(const BuildState& build, CycleLife& life) {
                                 std::format("{:.3g} a second", berserkUses)});
     row("Berserk duration", always || duration <= 0.0 ? std::string("Always Up") : std::format("{:.2f} s", duration), std::move(drainSources));
     row("Berserk uptime", SheetRows::pct(uptime * 100.0));
-    if (swinging) {
-        row("Missing Life (build-up)", SheetRows::pct(buildingLife.missingPercent),
-            {{"Average, as Life costs take it and Regain gives it back", ""},
-             {"Life consumed a second", std::format("{:.4g}", buildingLife.consumedPerSecond)}});
-        row("Missing Life (Berserk)", SheetRows::pct(berserkLife.missingPercent),
-            {{"Average, as self-damage and Life costs take it and Regain gives it back", ""},
-             {"Self-damage a second", std::format("{:.4g}", berserkLife.selfDamagePerSecond)},
-             {"Life consumed a second", std::format("{:.4g}", berserkLife.consumedPerSecond)}});
-    }
+    if (swinging) missingLifeRows(r, buildingLife, berserkLife);
     if (spirit)
         row("Seething Spirit", std::format("{:.3f} casts a second", spirit->castsPerSecond),
             {{"Casts " + build.seethingSpirit->main.name + " while Berserk", ""},
              {disarmed ? std::string("You are Disarmed while Berserk") : std::string("You attack too while Berserk"), ""}});
-    if (burst) burstRows(r, build, bursts, hits, onCrit, trigger);
+    if (burst) burstRows(r, build, r.burstsPerSecond, hits, onCrit, trigger);
     return r;
 }
 

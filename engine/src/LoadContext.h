@@ -270,6 +270,8 @@ struct LoadContext {
     void coldPulseTrait();
     void rehansAnger();
     void seethingSpirit();   // called from rehansAnger
+    void berserkStarters();   // and this
+    std::shared_ptr<const BuildState> usesOnly(const std::string& name) const;
 
     // --- Slates.cpp -----------------------------------------------------------------------------------------
     void divinitySlates();

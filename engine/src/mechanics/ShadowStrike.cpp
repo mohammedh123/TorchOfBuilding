@@ -51,6 +51,7 @@ void CalcContext::shadowAttacks() {
         }
         r.hitsPerCast *= 1.0 + weight + recourse;
         shadowShare = (weight + recourse) / (1.0 + weight + recourse);
+        r.ownHitShare = 1.0 - shadowShare;
         shadowCount = shadows;
         r.shadowCount = shadows;
         r.shadowScale = shadowScale;

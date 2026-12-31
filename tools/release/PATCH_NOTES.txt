@@ -26,6 +26,12 @@ Pactspirits
   it, or a line such as "Triggers the Main Active Skill". Other builds with it read lower. "Feline Stimulant stacks" in the
   Config tab sets the count.
 
+Rehan: Anger
+- With a Berserk that never ends (Righteous Fury), a Melee Attack you cast by hand starts it without being ticked for Full DPS, so a
+  projectile main skill then keeps triggering Burst.
+- When Berserk never starts, the results panel says so and why.
+- Shadows, such as Haunt's, no longer trigger Bursts of their own: they strike with you, during Burst's cooldown.
+
 Trait skills
 - The Skill Slot some traits give Charge Calling and Holy Domain is on the hero board: click it to pick a support or an
   Activation Medium. It is saved with the build and read from the game log. Supports in it do not count for DPS yet.

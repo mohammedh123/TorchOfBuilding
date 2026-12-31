@@ -276,6 +276,7 @@ struct SkillDpsResult : OwnDefences {
     double projectiles = 1.0;       // whole projectiles per cast or attack
     // Shadow Strike: the Shadows attacking with each cast (a fraction: a chance for one more) and their Shadow Damage scale;
     // the first at full damage, the rest at kShadowLaterHit. The Dummy rolls each Shadow's hits on their own.
+    double ownHitShare = 1.0;   // of hitsPerCast, your own hits without the Shadows'
     double shadowCount = 0.0, shadowScale = 1.0;
     // Returning and Recalled projectiles (owner, 2026-12-07): each Return or Recall is an instance of its own that keeps the
     // first pass's crit roll (a crit going out crits coming back). Their passes a cast (a return chance gives a fraction)

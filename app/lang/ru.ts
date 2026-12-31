@@ -8321,6 +8321,26 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <source>Full Spell Burst does not trigger the main skill: Charge Speed %1 of the base, %2 needed</source>
         <translation type="unfinished">Полный заряд запуска заклинания не запускает основной навык: скорость зарядки %1 от базовой, нужно %2</translation>
     </message>
+    <message>
+        <source>Only to start Berserk, which then never ends</source>
+        <translation type="unfinished">Только чтобы войти в статус берсерка, который затем не заканчивается</translation>
+    </message>
+    <message>
+        <source>Berserk never starts</source>
+        <translation type="unfinished">Статус берсерка не наступает</translation>
+    </message>
+    <message>
+        <source>No Melee Attack</source>
+        <translation type="unfinished">Нет атаки ближнего боя</translation>
+    </message>
+    <message>
+        <source>Only Melee Attacks build Rage</source>
+        <translation type="unfinished">Ярость дают только атаки ближнего боя</translation>
+    </message>
+    <message>
+        <source>Tick one for Full DPS on the Skills tab, or turn on &quot;Always in Berserk&quot; in the Config tab</source>
+        <translation type="unfinished">Отметьте одну для полного DPS на вкладке «Навыки» или включите «Всегда в статусе берсерка» на вкладке «Конфигурация»</translation>
+    </message>
 </context>
 <context>
     <name>Feedback</name>

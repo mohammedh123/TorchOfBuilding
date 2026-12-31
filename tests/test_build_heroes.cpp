@@ -649,6 +649,65 @@ TEST_CASE("Anger: Rage, Berserk and Burst (owner, 2026-11-09)") {
     }
 }
 
+// A Melee Attack starts a Berserk that never ends, unticked too (owner, 2026-12-31: Spiral Strike, then projectiles for ever).
+TEST_CASE("Anger: an unticked Melee Attack starts a Berserk that never ends") {
+    auto run = [](const char* main, const char* beside, std::vector<std::string> nodes, bool byHand = true, bool ticked = false) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = main;
+        build["skills"]["active"] = {{{"name", main}}};
+        if (beside) build["skills"]["active"].push_back({{"name", beside}, {"hand_cast", byHand}, {"full_dps", ticked}});
+        nlohmann::json picked = nlohmann::json::array();
+        for (const std::string& n : nodes) picked.push_back({{"name", n}, {"level", 1}});
+        build["traits"] = {{"tree", "Anger"}, {"nodes", picked}};
+        return calculateMainSkillDps(loadBuild(gameData(), build));
+    };
+    auto hinted = [](const SkillDpsResult& r) {
+        return std::ranges::any_of(r.traitStats, [](const auto& s) { return s.name == "Berserk never starts"; });
+    };
+    const std::vector<std::string> endless{"Anger", "Righteous Fury"};
+    const SkillDpsResult alone = run("Split Shot", nullptr, endless);
+    CHECK(alone.berserkUptime == 0.0);
+    CHECK(alone.burstDps == 0.0);
+    CHECK(hinted(alone));
+    const SkillDpsResult started = run("Split Shot", "Spiral Strike", endless);
+    CHECK(started.berserkUptime == 1.0);
+    CHECK(started.rageBuildUp > 0.0);
+    CHECK(started.burstsPerSecond == Approx(started.castsPerSecond));   // its own hits trigger Burst, not Spiral Strike's
+    CHECK(started.burstDps > 0.0);
+    CHECK_FALSE(hinted(started));
+    // Not cast by hand, or a Berserk that ends: nothing starts it again.
+    CHECK(run("Split Shot", "Spiral Strike", endless, false).berserkUptime == 0.0);
+    CHECK(run("Split Shot", "Spiral Strike", {"Anger"}).berserkUptime == 0.0);
+    CHECK(run("Split Shot", "Spiral Strike", {"Anger"}, true, true).berserkUptime > 0.0);
+    // A Spell main skill still triggers no Burst.
+    const SkillDpsResult spell = run("Chain Lightning", "Spiral Strike", endless);
+    CHECK(spell.berserkUptime == 1.0);
+    CHECK(spell.burstDps == 0.0);
+}
+
+// Shadows strike with you, inside Burst's cooldown (owner, 2026-12-31: Haunt read +142%).
+TEST_CASE("Anger: Shadows trigger no Bursts of their own") {
+    auto run = [](std::vector<std::string> lines) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = "Frost Spike";
+        build["skills"]["active"] = {{{"name", "Frost Spike"}}};
+        build["traits"] = {{"tree", "Anger"}, {"nodes", {{{"name", "Anger"}, {"level", 1}}}}};
+        build["config"]["flags"] = {"always berserk"};
+        build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}});
+        return calculateMainSkillDps(loadBuild(gameData(), build));
+    };
+    const char* two = "+2 Shadow Quantity";
+    const SkillDpsResult plain = run({}), shadows = run({two});
+    REQUIRE(shadows.hitsPerCast > plain.hitsPerCast * 2.0);
+    CHECK(plain.burstsPerSecond == Approx(plain.castsPerSecond));
+    CHECK(shadows.burstsPerSecond == Approx(plain.burstsPerSecond));
+    CHECK(shadows.burstDps == Approx(plain.burstDps));
+    // Furious Roar's Burst on crit: each Shadow rolls its own crit, so one comes sooner.
+    const char* roar = "Attacks trigger Burst once on Critical Strike while Berserk is active. Cooldown: 0.3s";
+    CHECK(run({two, roar}).burstsPerSecond > run({roar}).burstsPerSecond);
+    CHECK(run({two, roar}).burstsPerSecond < run({roar}).burstsPerSecond * 1.3);
+}
+
 TEST_CASE("Seething Silhouette: the Berserk cycle and the Seething Spirit (owner, 2026-11-09)") {
     GameData data = seethingSilhouetteData();
     auto rehan = [&](std::vector<std::string> nodes, std::vector<const char*> lines = {}, bool always = false, bool offHand = false) {
