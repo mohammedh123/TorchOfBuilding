@@ -28,6 +28,8 @@
 #include "LoadoutBar.h"
 #include "NotesPage.h"
 #include "DefenceGlance.h"
+#include "tob/Build.h"
+#include "tob/SkillDps.h"
 #include "Feedback.h"
 #include "BuildLinks.h"
 #include "GameLog.h"
@@ -761,7 +763,7 @@ MainWindow::~MainWindow() {
     delete gameItems_;   // this run's price-checked items go with the window
 }
 
-MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
+MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), state_(std::make_unique<tob::BuildState>()) {
     dataDir_ = findDataDir();
     DataFiles files = startReading(dataDir_);
     // The toolbar: File, Undo and Redo, then Import / Share, View and Help as drop-downs (the build's name is in the
@@ -1899,7 +1901,7 @@ void MainWindow::startRecalcTimer(bool clicked) {
 // The Config tab after a recalculation: what it read, and what it read each as. Keeps the rows when the same ones show,
 // so a box being edited keeps its focus.
 void MainWindow::rebuildConfigPanel() {
-    if (configPage_) configPage_->refresh(state_, configReads_, configValues_);
+    if (configPage_) configPage_->refresh(*state_, configReads_, configValues_);
 }
 
 bool MainWindow::recalculationWaits() const { return recalcTimer_->isActive(); }
@@ -2372,7 +2374,7 @@ void MainWindow::showDefenceRows() {
     for (const auto& [ailment, ehp] : d.ailmentEhp)
         defRow(tr("%1 Damage survived").arg(engineWord(ailment)), std::isfinite(ehp) ? whole(ehp) : tr("Immune"));
     addHitSurvival(defenceStats_, d);
-    const std::vector<tob::MinionDefences> minions = tob::minionDefences(state_, d);
+    const std::vector<tob::MinionDefences> minions = tob::minionDefences(*state_, d);
     addMinions(defenceStats_, minions, critHit);
     addTransferred(defenceStats_, minions, d, critHit);
     defenceStats_->end();
@@ -2384,9 +2386,9 @@ void MainWindow::calculateBuild() {
     QElapsedTimer clock;
     clock.start();
     try {
-        state_ = loadBuild(data_, build_);
-        if (skillsEditor_) skillsEditor_->setSkillLevels(state_.skillLevels, state_.slotNames);
-        r = calculateMainSkillDps(state_);
+        *state_ = loadBuild(data_, build_);
+        if (skillsEditor_) skillsEditor_->setSkillLevels(state_->skillLevels, state_->slotNames);
+        r = calculateMainSkillDps(*state_);
         statusBar()->showMessage(tr("Recalculated in %1 ms").arg(clock.elapsed()));
     } catch (const std::exception& e) {
         output_->setHtml("<h2>" + tr("Calculation failed") + "</h2><p>" + html(e.what()) + "</p>");
@@ -2396,12 +2398,12 @@ void MainWindow::calculateBuild() {
         clearDetails();
         return;
     }
-    if (state_.main.name.empty()) {
+    if (state_->main.name.empty()) {
         output_->setHtml(tr("<h2>No main skill</h2><p>Pick a main skill on the <i>Skills</i> tab.</p>"));
         dpsRows_->clear();
         dpsParts_->hide();
         dpsSkill_->hide();
-        defences_->setDefences(calculateDefences(state_));
+        defences_->setDefences(calculateDefences(*state_));
         shownDefences_.reset();
         defenceStats_->clear();
         clearDetails();
@@ -2410,7 +2412,7 @@ void MainWindow::calculateBuild() {
     }
 
     int unsupported = 0;
-    for (const LineReport& l : state_.lines) unsupported += l.ok ? 0 : 1;
+    for (const LineReport& l : state_->lines) unsupported += l.ok ? 0 : 1;
 
     // Styled like the Sheet tab: a muted caption, the headline number, and rows in the App style's boxes (StatRows).
     output_->begin();
@@ -2452,7 +2454,7 @@ void MainWindow::calculateBuild() {
                                    extra->dps * share, *extra});
             }
     };
-    if (full.parts.empty()) addEntry(lang::skill(QString::fromStdString(state_.main.name)), r.dps, r);
+    if (full.parts.empty()) addEntry(lang::skill(QString::fromStdString(state_->main.name)), r.dps, r);
     for (const FullDpsPart& part : full.parts) {
         QString label = lang::skill(QString::fromStdString(part.skill)) + (part.main ? tr(" (main skill)") : "");
         if (part.rotationCasts > 0.0)
@@ -2470,7 +2472,7 @@ void MainWindow::calculateBuild() {
         output_->addNote(QString("<span style='font-size:xx-large; font-weight:bold'>%1</span> <span style='color:%2; "
                                  "font-size:large; font-weight:bold'>DPS</span>").arg(shortNumber(full.parts.empty() ? r.dps : full.dps), muted));
     } else {
-        output_->addNote(QString("<span style='color:%1; font-size:large'>%2</span>").arg(muted, lang::skill(QString::fromStdString(state_.main.name)).toHtmlEscaped()));
+        output_->addNote(QString("<span style='color:%1; font-size:large'>%2</span>").arg(muted, lang::skill(QString::fromStdString(state_->main.name)).toHtmlEscaped()));
         output_->addNote(QString("<span style='font-size:xx-large; font-weight:bold'>%1</span> <span style='color:%2; "
                                  "font-size:large; font-weight:bold'>DPS</span>").arg(shortNumber(r.dps), muted));
     }
@@ -2540,7 +2542,7 @@ void MainWindow::showSkillPickers() {
 // The Sheet's Area tab: the Full DPS skills, or the main skill alone.
 void MainWindow::showAreas(const FullDpsResult& full, const SkillDpsResult& main) {
     std::vector<std::pair<std::string, const SkillDpsResult*>> skills;
-    if (full.parts.empty()) skills.emplace_back(state_.main.name, &main);
+    if (full.parts.empty()) skills.emplace_back(state_->main.name, &main);
     for (const FullDpsPart& part : full.parts) skills.emplace_back(part.skill, &part.result);
     areaPage_->setMap(tob::areaMap(skills), true);
 }
@@ -2571,10 +2573,10 @@ void MainWindow::showDpsRows(const SkillDpsResult& shown) {
     if (shown.deteriorationDps > 0) row(tr("Deterioration DPS"), shortNumber(shown.deteriorationDps));
     // Not on the dummy (infinite life): a prediction for an Elite, in the DPS above only with Config "ill omen".
     if (shown.depravityDps > 0)
-        row(state_.config.flag("onset of depravity") ? tr("Onset of Depravity DPS") : tr("Predicted Onset of Depravity DPS (not on dummy)"),
+        row(state_->config.flag("onset of depravity") ? tr("Onset of Depravity DPS") : tr("Predicted Onset of Depravity DPS (not on dummy)"),
             shortNumber(shown.depravityDps));
     if (shown.illOmenDps > 0)
-        row(state_.config.flag("ill omen") ? tr("Ill Omen DPS") : tr("Predicted Ill Omen DPS (not on dummy)"), shortNumber(shown.illOmenDps));
+        row(state_->config.flag("ill omen") ? tr("Ill Omen DPS") : tr("Predicted Ill Omen DPS (not on dummy)"), shortNumber(shown.illOmenDps));
     row(tr("Average hit"), shortNumber(shown.averageHit));
     row(tr("Casts / attacks per second"), QString::number(shown.castsPerSecond, 'f', 3));
     row(tr("Hits per cast"), QString::number(shown.hitsPerCast, 'f', 2));
@@ -2589,10 +2591,10 @@ void MainWindow::showDpsRows(const SkillDpsResult& shown) {
         row(tr("Spell Bursts per second"), tr("%1 x %2 casts").arg(shown.spellBurstsPerSecond, 0, 'f', 3).arg(shown.spellBurstCasts));
     if (shown.multistrikeAttacks > 1) row(tr("Attacks per Multistrike"), QString::number(shown.multistrikeAttacks, 'f', 2));
     // Energy: character level and gear Energy, spent on unlocking support skill slots.
-    const double energy = state_.config.var("energy").value_or(0.0);
-    const double spent = state_.config.var("energy spent").value_or(0.0);
+    const double energy = state_->config.var("energy").value_or(0.0);
+    const double spent = state_->config.var("energy spent").value_or(0.0);
     const double over = energy - spent;   // "remaining energy" stops at 0 (Config.cpp)
-    const double remaining = over < 0.0 ? over : state_.config.var("remaining energy").value_or(over);
+    const double remaining = over < 0.0 ? over : state_->config.var("remaining energy").value_or(over);
     QString energyText = tr("%1 left (%2 of %3 on support slots)").arg(remaining).arg(spent).arg(energy);
     if (remaining < 0) energyText = checkcolour::span(energyText);   // amber: a check, not an error (owner, 2026-12-04)
     row(tr("Energy"), energyText);
@@ -2708,7 +2710,7 @@ void MainWindow::showUnsupported() {
     table->verticalHeader()->hide();
     table->setEditTriggers(QAbstractItemView::NoEditTriggers);
     table->setWordWrap(true);
-    for (const LineReport& l : state_.lines) {
+    for (const LineReport& l : state_->lines) {
         if (l.ok) continue;
         const int row = table->rowCount();
         table->insertRow(row);

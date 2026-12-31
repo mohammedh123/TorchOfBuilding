@@ -1,12 +1,14 @@
 #pragma once
 
-#include "tob/SkillDps.h"
+#include "tob/AreaCircle.h"
 
 #include <string>
 #include <utility>
 #include <vector>
 
 namespace tob {
+
+struct SkillDpsResult;
 
 // The Sheet's Area tab: the circles of every Full DPS skill, at the radius the calculation uses (SkillDpsResult::areas).
 struct AreaMap {

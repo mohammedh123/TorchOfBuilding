@@ -2,9 +2,7 @@
 
 #include "CraftDialog.h"
 #include "Theme.h"
-#include "tob/Build.h"
 #include "tob/GameData.h"
-#include "tob/SkillDps.h"
 
 #include <QElapsedTimer>
 #include <QMainWindow>
@@ -56,6 +54,9 @@ class GameItemsDialog;
 struct PriceCheckedItem;
 struct GameItemsShelf;
 namespace gamelog { struct PriceCheck; enum class CheckKind; }
+// Not included here: every MainWindow*.cpp and window check would be rebuilt with each edit of the engine's result and
+// build structs. A file that reads them includes tob/Build.h, tob/SkillDps.h or tob/Defence.h itself.
+namespace tob { struct BuildState; struct Defences; struct FullDpsResult; struct SkillDpsResult; }
 
 // Build planner window. The build JSON is the single source of truth: the editors (skills, gear,
 // config) change it in place, the engine recalculates from it, and Save writes it back.
@@ -280,5 +281,5 @@ private:
     std::function<bool()> lastInputClicked_;   // the last input was a finished click or drop (ClickWatch)
     qint64 recalcMs_ = 0;                      // how long the last edit's recalculation took, and when it ended
     QElapsedTimer sinceRecalc_;
-    tob::BuildState state_;
+    std::unique_ptr<tob::BuildState> state_;   // never null
 };

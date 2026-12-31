@@ -7,8 +7,6 @@
 #include "SlateEditor.h"
 #include "Theme.h"
 
-#include "tob/Build.h"
-#include "tob/SkillDps.h"
 #include "tob/Upgrades.h"
 
 #include <QElapsedTimer>
@@ -600,7 +598,7 @@ void checkSlateBoard(const Selftest& self) {
     nlohmann::json slateBuild = readJson(dataDir / "builds" / "youga_ultimate_one.json");
     SlateEditor slates(data.slates);
     slates.setBuild(&slateBuild);
-    check(std::abs(tob::calculateMainSkillDps(tob::loadBuild(game, slateBuild)).dps - before) <= before * 1e-9,
+    check(std::abs(mainSkillDps(game, slateBuild) - before) <= before * 1e-9,
           "same DPS after the Slates tab loads the build");
     check(slateBuild["slates"][2].value("shape", "") == "Fallen Starlight" && slateBuild["slates"][4].value("shape", "") == "S" &&
               slateBuild["slates"][4].value("flip", false),

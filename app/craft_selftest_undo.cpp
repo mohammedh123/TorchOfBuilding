@@ -7,7 +7,6 @@
 #include "HeroEditor.h"
 #include "SlateEditor.h"
 
-#include "tob/Build.h"
 #include "tob/Upgrades.h"
 
 #include <QElapsedTimer>

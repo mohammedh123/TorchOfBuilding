@@ -86,8 +86,8 @@ void MainWindow::shareCurrentBuild(const QStringList& logNotes, const std::strin
     upload.build = &build_;
     upload.dps = headlineDps_;
     if (build_.contains("hero") && build_["hero"].is_string()) upload.hero = QString::fromStdString(build_["hero"].get<std::string>());
-    upload.skill = QString::fromStdString(state_.main.name);
-    for (const tob::LineReport& l : state_.lines)
+    upload.skill = QString::fromStdString(state_->main.name);
+    for (const tob::LineReport& l : state_->lines)
         if (!l.ok) upload.unsupported << QString::fromStdString(l.line);
     upload.logNotes = logNotes;
     // The game's own sheet from the log (the last one the game wrote for this character), to compare with the app's.

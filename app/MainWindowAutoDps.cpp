@@ -6,6 +6,7 @@
 #include "LoadoutBar.h"
 #include "StatRows.h"
 #include "Theme.h"
+#include "tob/Build.h"
 
 #include <QHBoxLayout>
 #include <QLabel>
@@ -65,7 +66,7 @@ void MainWindow::showStale(bool stale) {
         // Left out rather than shown wrong: the Energy (no slot locked, none counted in the support picker), the levels with
         // "+X Skill Level" modifiers and the loadouts' DPS.
         if (skillsEditor_) {
-            skillsEditor_->setSkillLevels({}, state_.slotNames);
+            skillsEditor_->setSkillLevels({}, state_->slotNames);
             skillsEditor_->setEnergy(-1.0, 0.0);
         }
         if (loadouts_) loadouts_->setStale();

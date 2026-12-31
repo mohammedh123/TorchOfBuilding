@@ -14,7 +14,6 @@
 #include "PrismDialog.h"
 #include "SlateEditor.h"
 
-#include "tob/Build.h"
 #include "tob/GameData.h"
 #include "tob/Upgrades.h"
 

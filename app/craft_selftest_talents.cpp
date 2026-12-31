@@ -11,8 +11,6 @@
 #include "TalentEditor.h"
 #include "Theme.h"
 
-#include "tob/Build.h"
-#include "tob/SkillDps.h"
 #include "tob/Upgrades.h"
 
 #include <QComboBox>
@@ -952,7 +950,7 @@ void checkTalentPages(const Selftest& self) {
         check(std::any_of(capped.begin(), capped.end(), [](const QString& s) { return s.startsWith("Too many points: 116"); }),
               "more than 115 points is a rule break");
     }
-    check(std::abs(tob::calculateMainSkillDps(tob::loadBuild(game, talentBuild)).dps - before) <= before * 1e-9,
+    check(std::abs(mainSkillDps(game, talentBuild) - before) <= before * 1e-9,
           "same DPS after the Talents tab loads the build");
     {
         // Rules are enforced: clicking every talent of a fresh god page once leaves no rule broken, and the

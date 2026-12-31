@@ -12,7 +12,6 @@
 #include "UpgradeCard.h"
 #include "UpgradeMoreCards.h"
 
-#include "tob/Build.h"
 #include "tob/Defence.h"
 #include "tob/Upgrades.h"
 

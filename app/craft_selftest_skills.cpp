@@ -72,7 +72,7 @@ void checkSkillsTabFullDps(const tob::GameData& game, SkillsEditor& skillTab, nl
 // The skill pickers' numbers (2026-12-10): the main skill's slot shows the DPS each skill gives there, another slot the
 // change; each the DPS of the build once the skill is picked at that level, best first.
 void checkSkillRanks(const tob::GameData& game, SkillsEditor& cards, const nlohmann::json& build) {
-    const auto dpsOf = [&](const nlohmann::json& b) { return tob::calculateMainSkillDps(tob::loadBuild(game, b)).dps; };
+    const auto dpsOf = [&](const nlohmann::json& b) { return mainSkillDps(game, b); };
     for (const auto& [kind, index] : {std::pair<std::string, int>{"active", 0}, {"active", 2}, {"passive", 0}}) {
         std::unique_ptr<SkillPicker> picker = cards.skillPicker(kind, index);
         picker->offerLevel(20);
@@ -339,7 +339,7 @@ void checkGemLevels(const Selftest& self) {
     nlohmann::json leveled = readJson(dataDir / "builds" / "youga_ultimate_one.json");
     SkillsEditor levels(game.skills, game.traits);
     levels.setBuild(&leveled);
-    const double at20 = tob::calculateMainSkillDps(tob::loadBuild(game, leveled)).dps;
+    const double at20 = mainSkillDps(game, leveled);
     QSpinBox* mainLevel = nullptr;
     int levelBoxes = 0;
     for (QSpinBox* box : levels.findChildren<QSpinBox*>())
@@ -361,11 +361,11 @@ void checkGemLevels(const Selftest& self) {
     }
     if (mainLevel) {
         mainLevel->setValue(15);
-        const double at15 = tob::calculateMainSkillDps(tob::loadBuild(game, leveled)).dps;
+        const double at15 = mainSkillDps(game, leveled);
         check(leveled["skills"]["active"][0].value("level", 0) == 15 && at15 < at20, "a level-15 main skill deals less");
         mainLevel->setValue(20);
         check(!leveled["skills"]["active"][0].contains("level") &&
-                  std::abs(tob::calculateMainSkillDps(tob::loadBuild(game, leveled)).dps - at20) <= at20 * 1e-9,
+                  std::abs(mainSkillDps(game, leveled) - at20) <= at20 * 1e-9,
               "back at level 20 the build is unchanged");
     }
     // Item Energy: saved on the inventory item, mirrored to worn gear, and counted by the engine.
@@ -397,7 +397,7 @@ void checkSkillHoverCards(const Selftest& self) {
     SkillsEditor cards(game.skills, game.traits);
     cards.setBuild(&gemma);
     cards.setSkillLevels(tob::loadBuild(game, gemma).skillLevels);
-    cards.setDpsFunction([&](const nlohmann::json& b) { return tob::calculateMainSkillDps(tob::loadBuild(game, b)).dps; });
+    cards.setDpsFunction([&](const nlohmann::json& b) { return mainSkillDps(game, b); });
     cards.selectSkillForTest("active", 0);
     cards.resize(1300, 760);
     cards.show();
@@ -660,7 +660,7 @@ void checkDragAndDrop(const Selftest& self) {
     nlohmann::json moved = readJson(dataDir / "builds" / "youga_ultimate_one.json");
     SkillsEditor drag(game.skills, game.traits);
     drag.setBuild(&moved);
-    const double start = tob::calculateMainSkillDps(tob::loadBuild(game, moved)).dps;
+    const double start = mainSkillDps(game, moved);
     // Main skill: Activation Medium in 1, Clockwork Core (trait) in 2, Magnificent in 3, Noble in 5.
     check(!drag.canMoveSupport(3, 1) && !drag.canMoveSupport(1, 3), "the trait's Clockwork Core slot is fixed");
     check(!drag.moveSupport(2, 0) && !drag.moveSupport(4, 0) && !drag.moveSupport(0, 2) && !drag.moveSupport(2, 3),
@@ -672,7 +672,7 @@ void checkDragAndDrop(const Selftest& self) {
           "a skill dragged out of slot 1 leaves the trait's support behind");
     check(drag.moveSkill("active", 1, 0) && moved["skills"]["main"] == main &&
               active[0]["supports"][1].value("name", "") == "Clockwork Core" &&
-              std::abs(tob::calculateMainSkillDps(tob::loadBuild(game, moved)).dps - start) <= start * 1e-9,
+              std::abs(mainSkillDps(game, moved) - start) <= start * 1e-9,
           "dragged back, the trait places Clockwork Core again and DPS is unchanged");
     // Slot 4 holds Selves of All Realms, placed by Spacetime Overlord: a skill cannot be dragged there, so slot 5.
     moved["skills"]["active"][2]["supports"] = {{{"name", "Multiple Projectiles"}}, nullptr, nullptr, nullptr, nullptr};
@@ -767,7 +767,7 @@ void checkBarrierBurst(const Selftest& self) {
     const auto& first = build["skills"]["active"][0];
     check(first.value("name", "") == "Barrier Burst" && first.value("level", 0) == 20 && first.value("granted_by", "") == "Necklace of Firebird",
           "Necklace of Firebird puts Barrier Burst in slot 1");
-    check(tob::calculateMainSkillDps(tob::loadBuild(game, build)).dps > 0.0, "Barrier Burst deals damage from the skill data's own card");
+    check(mainSkillDps(game, build) > 0.0, "Barrier Burst deals damage from the skill data's own card");
     // Only the necklace's trigger casts it: its Hand Cast box is off and greyed out, also where the skill before it had the box off,
     // and comes back with a skill you cast (owner, 2026-12-29).
     build["skills"]["active"][0]["hand_cast"] = false;
@@ -1027,7 +1027,7 @@ void checkSkillSlots(const Selftest& self) {
               "a Terra spell cannot be tangled, a non-channelled beam can");
     }
     build["skills"]["active"][0]["supports"] = mainSupports;
-    const double slotted = tob::calculateMainSkillDps(tob::loadBuild(game, build)).dps;
+    const double slotted = mainSkillDps(game, build);
     const auto& hfb = build["skills"]["active"][0];
     std::cout << "Homing Frost Bolt support slots:";
     for (const auto& s : hfb["supports"]) std::cout << " [" << (s.is_object() ? s.value("name", "") : "-") << "]";

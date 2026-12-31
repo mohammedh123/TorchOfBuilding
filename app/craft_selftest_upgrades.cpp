@@ -6,7 +6,6 @@
 #include "SkillCard.h"
 #include "UpgradesPage.h"
 
-#include "tob/Build.h"
 #include "tob/Defence.h"
 #include "tob/Upgrades.h"
 

@@ -13,9 +13,7 @@
 #include "Theme.h"
 #include "UpgradesPage.h"
 
-#include "tob/Build.h"
 #include "tob/Loadouts.h"
-#include "tob/SkillDps.h"
 #include "tob/Upgrades.h"
 
 #include <QComboBox>
@@ -285,7 +283,7 @@ void checkEveryTab(const Selftest& self) {
     FollowerEditor follower(data.followers, game.skills);
     SkillsEditor skills(game.skills, game.traits);
     GearEditor gearTab(data);
-    auto dps = [&] { return tob::calculateMainSkillDps(tob::loadBuild(game, shared)).dps; };
+    auto dps = [&] { return mainSkillDps(game, shared); };
     const std::pair<const char*, std::function<void()>> steps[] = {
         {"Hero", [&] { memoryHero.setBuild(&shared); }},       {"Talents", [&] { talents.setBuild(&shared); }},
         {"Slates", [&] { slates.setBuild(&shared); }},   {"Pactspirits", [&] { pacts.setBuild(&shared); }},

@@ -30,6 +30,10 @@ void check(bool ok, const std::string& what);
 // The same for a check on the game's pictures: skipped with a note where they were not downloaded.
 void checkPicture(bool ok, const std::string& what);
 
+// A build's main skill DPS by the full calculation (here, so an area that wants only this number is not compiled again
+// with every edit of tob/Build.h and tob/SkillDps.h).
+double mainSkillDps(const tob::GameData& game, const nlohmann::json& build);
+
 nlohmann::json readJson(const std::filesystem::path& p);
 // A dev switch's value (an environment variable), or nullptr when it is not set.
 const char* env(const char* name);

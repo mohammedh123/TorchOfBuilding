@@ -10,7 +10,6 @@
 #include "Theme.h"
 
 #include "tob/Build.h"
-#include "tob/SkillDps.h"
 #include "tob/Upgrades.h"
 
 #include <QComboBox>
@@ -614,7 +613,7 @@ void checkPactspirits(const Selftest& self) {
     nlohmann::json pactBuild = readJson(dataDir / "builds" / "youga_ultimate_one.json");
     PactEditor pacts(data.pactspirits, data.fates);
     pacts.setBuild(&pactBuild);
-    check(std::abs(tob::calculateMainSkillDps(tob::loadBuild(game, pactBuild)).dps - before) <= before * 1e-9,
+    check(std::abs(mainSkillDps(game, pactBuild) - before) <= before * 1e-9,
           "same DPS after the Pactspirits tab loads the build");
     std::string dual, micro;
     for (const auto& f : data.fates) {
@@ -885,7 +884,7 @@ void checkFollowerTab(const Selftest& self) {
     nlohmann::json followBuild = readJson(dataDir / "builds" / "youga_ultimate_one.json");
     FollowerEditor follow(data.followers, game.skills);
     follow.setBuild(&followBuild);
-    check(std::abs(tob::calculateMainSkillDps(tob::loadBuild(game, followBuild)).dps - before) <= before * 1e-9,
+    check(std::abs(mainSkillDps(game, followBuild) - before) <= before * 1e-9,
           "same DPS after the Follower tab loads the build");
     // Youga's follower as older files wrote it, custom lines and no letter: kept as written, same DPS.
     nlohmann::json legacy = followBuild;
@@ -893,7 +892,7 @@ void checkFollowerTab(const Selftest& self) {
                           {"projectile_amplification_stacks", 40}, {"ailments", {"Trauma", "Ignite", "Wilt", "Numbed"}}};
     follow.setBuild(&legacy);
     check(legacy["follower"]["player_lines"] == nlohmann::json{"+40% Projectile Speed"}, "older follower lines kept");
-    check(std::abs(tob::calculateMainSkillDps(tob::loadBuild(game, legacy)).dps - before) <= before * 1e-9,
+    check(std::abs(mainSkillDps(game, legacy) - before) <= before * 1e-9,
           "an older file's follower gives the same DPS");
     follow.setBuild(&followBuild);
     {

@@ -65,6 +65,10 @@ QString loadPictures(const QString& dataDir) {
 
 } // namespace
 
+double mainSkillDps(const tob::GameData& game, const nlohmann::json& build) {
+    return tob::calculateMainSkillDps(tob::loadBuild(game, build)).dps;
+}
+
 nlohmann::json readJson(const std::filesystem::path& p) {
     std::ifstream in(p);
     return nlohmann::json::parse(in);
@@ -198,7 +202,7 @@ int main(int argc, char* argv[]) {
                tob::GameData::load(dataDir.string()), iconDir};
     const QString folder = QString::fromStdString(dataDir.string());
     keywords::load(folder, gameNames(self.game, self.data, folder));
-    self.yougaDps = tob::calculateMainSkillDps(tob::loadBuild(self.game, readJson(dataDir / "builds" / "youga_ultimate_one.json"))).dps;
+    self.yougaDps = mainSkillDps(self.game, readJson(dataDir / "builds" / "youga_ultimate_one.json"));
 
     for (const Area& a : areas) {
         std::cout << "== " << a.name << std::endl;

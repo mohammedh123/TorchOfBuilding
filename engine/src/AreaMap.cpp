@@ -1,4 +1,5 @@
 #include "tob/AreaMap.h"
+#include "tob/SkillDps.h"
 
 #include <algorithm>
 

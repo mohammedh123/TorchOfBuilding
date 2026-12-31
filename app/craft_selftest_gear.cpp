@@ -12,8 +12,6 @@
 #include "SlateEditor.h"
 #include "Theme.h"
 
-#include "tob/Build.h"
-#include "tob/SkillDps.h"
 #include "tob/Upgrades.h"
 
 #include <atomic>
@@ -399,10 +397,10 @@ void checkInventoryMigration(const Selftest& self) {
     const tob::GameData& game = self.game;
     const std::filesystem::path& dataDir = self.dataDir;
     nlohmann::json build = readJson(dataDir / "builds" / "youga_ultimate_one.json");
-    const double before = tob::calculateMainSkillDps(tob::loadBuild(game, build)).dps;
+    const double before = mainSkillDps(game, build);
     GearEditor gear(data);
     gear.setBuild(&build);
-    const double after = tob::calculateMainSkillDps(tob::loadBuild(game, build)).dps;
+    const double after = mainSkillDps(game, build);
     std::cout << "Youga DPS before " << before << ", after inventory migration " << after << "\n";
     check(build["inventory"].size() == build["items"].size(), "every item is in the inventory and worn");
 
@@ -411,13 +409,13 @@ void checkInventoryMigration(const Selftest& self) {
     custom["inventory"].push_back({{"id", 99}, {"slot", "Custom"}, {"name", "Custom modifiers"}, {"lines", {"+10% damage"}}});
     custom["equipped"]["Custom"] = 99;
     custom["items"].push_back({{"slot", "Custom"}, {"name", "Custom modifiers"}, {"lines", {"+10% damage"}}});
-    const double withItem = tob::calculateMainSkillDps(tob::loadBuild(game, custom)).dps;
+    const double withItem = mainSkillDps(game, custom);
     GearEditor moved(data);
     moved.setBuild(&custom);
     check(custom["extra_lines"] == nlohmann::json{"+10% damage"} && !custom["equipped"].contains("Custom") &&
               custom["inventory"].size() == build["inventory"].size(),
           "a Custom gear item moves to Extra modifiers");
-    check(std::abs(tob::calculateMainSkillDps(tob::loadBuild(game, custom)).dps - withItem) <= withItem * 1e-9,
+    check(std::abs(mainSkillDps(game, custom) - withItem) <= withItem * 1e-9,
           "same DPS after moving Custom lines");
     check(std::abs(after - before) <= before * 1e-9, "same DPS after migration");
 }

@@ -1,6 +1,7 @@
 #pragma once
 
-#include "tob/Build.h"
+#include "tob/ModDB.h"
+#include "tob/RestorationTrigger.h"
 
 #include <algorithm>
 #include <functional>
@@ -10,6 +11,8 @@
 #include <vector>
 
 namespace tob {
+
+struct BuildState;
 
 // The character's Max Life, Max Mana and Max Energy Shield, and the Mana (or Life) sealed by passive skills
 // (tlidb Life, Mana, Shield, Seal and Sealed Mana Compensation; owner, 2026-10-27):

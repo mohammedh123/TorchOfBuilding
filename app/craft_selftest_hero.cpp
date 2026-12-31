@@ -8,7 +8,6 @@
 #include "SkillCard.h"
 
 #include "tob/Build.h"
-#include "tob/SkillDps.h"
 #include "tob/Upgrades.h"
 
 #include <QComboBox>
@@ -550,7 +549,7 @@ void checkHeroTab(const Selftest& self) {
         for (int i = 0; i < box->count(); ++i)
             if (box->itemData(i).toString() == "+330 Max Life") baseNames << box->itemText(i);
     check(!baseNames.isEmpty() && baseNames.front() == "Max Life", "base stat listed as \"Max Life\"");
-    check(std::abs(tob::calculateMainSkillDps(tob::loadBuild(game, heroBuild)).dps - before) <= before * 1e-9,
+    check(std::abs(mainSkillDps(game, heroBuild) - before) <= before * 1e-9,
           "same DPS after the Hero tab loads the build");
     checkMemoryRevival(self, hero, heroBuild, nodesBefore);
 
@@ -618,12 +617,12 @@ void checkHeroPage(const Selftest& self) {
         w->grab().save(QDir(shots).filePath(name));
     };
     nlohmann::json youga = readJson(dataDir / "builds" / "youga_ultimate_one.json");
-    const double yougaDps = tob::calculateMainSkillDps(tob::loadBuild(game, youga)).dps;
+    const double yougaDps = mainSkillDps(game, youga);
     HeroEditor page(game.traits, data.crafting);
     page.setSkills(game.skills);
     page.resize(1500, 860);
     page.setBuild(&youga);
-    auto dpsOf = [&](const nlohmann::json& b) { return tob::calculateMainSkillDps(tob::loadBuild(game, b)).dps; };
+    auto dpsOf = [&](const nlohmann::json& b) { return mainSkillDps(game, b); };
     check(std::abs(dpsOf(youga) - yougaDps) <= yougaDps * 1e-9, "same DPS after the Hero page loads Youga");
     const QStringList traits = page.boardTraits();
     check(traits.contains("I Meet the Selves|picked|3") && traits.contains("I Need Not Lift a Finger|picked|3") &&
