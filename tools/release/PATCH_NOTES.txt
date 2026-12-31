@@ -21,6 +21,29 @@ Pactspirits
   it, or a line such as "Triggers the Main Active Skill". Other builds with it read lower. "Feline Stimulant stacks" in the
   Config tab sets the count.
 
+Trait skills
+- The Skill Slot some traits give Charge Calling and Holy Domain is on the hero board: click it to pick a support or an
+  Activation Medium. It is saved with the build and read from the game log. Supports in it do not count for DPS yet.
+
+Moto: Charge Calling
+- Self-Destruct takes time: a troop stands a moment, less with Minion Attack Speed, then runs in and explodes. Measured in game
+  with Machine Guards; other troops are taken as the same.
+- A cast or trigger summons only into free places, so with Machine Lord's one troop, triggers while it is alive are lost. Fast
+  trigger builds can read much lower.
+
+Minions
+- Aura, Curse and Infiltration Effect, Lone Walker's included, count on what reaches your Minions. "You and your Minions" lines
+  reach them too.
+- Buffs for "allies" from your follower, Bonds and Empower Skills reach your Minions: they build their own Fervor Rating and
+  hold the Blessings the follower gives them.
+- Isomorphic Arms gives Minions your weapon's Base Damage with the lines other items add to it.
+
+Mana
+- Triggered casts cost no Mana, those of an Activation Medium included. Still Attack and Motionless still pay.
+
+Weapons
+- A Cudgel counts as a two-handed weapon.
+
 0.14.4-alpha
 ------------
 Builds

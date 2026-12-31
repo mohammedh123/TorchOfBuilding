@@ -8301,6 +8301,18 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <source>Additional Elixir Skill Effect: %1</source>
         <translation type="unfinished">额外灵药技能效果：%1</translation>
     </message>
+    <message>
+        <source>Minions&apos; Focus Blessing from the follower: %1 stacks</source>
+        <translation type="unfinished">追随者给予召唤物的聚能祝福：%1 层</translation>
+    </message>
+    <message>
+        <source>Minions&apos; Fervor: %1 Rating on average, %2 hits a second each</source>
+        <translation type="unfinished">召唤物的战意：平均 %1 点战意值，每个每秒击中 %2 次</translation>
+    </message>
+    <message>
+        <source>Fervor (%1 Rating)</source>
+        <translation type="unfinished">战意（%1 点战意值）</translation>
+    </message>
 </context>
 <context>
     <name>Feedback</name>
