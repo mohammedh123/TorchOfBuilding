@@ -9,6 +9,7 @@
 #include <QDesktopServices>
 #include <QDialog>
 #include <QDialogButtonBox>
+#include <QFileInfo>
 #include <QFormLayout>
 #include <QGuiApplication>
 #include <QHBoxLayout>
@@ -86,8 +87,10 @@ QString text(const nlohmann::json& j, const char* key) {
     return j.contains(key) && j[key].is_string() ? QString::fromStdString(j[key].get<std::string>()) : QString();
 }
 
-// "Hero: main skill" from the build, as the link's suggested title (TLI Companion keeps up to 80 characters).
-QString suggestedTitle(const nlohmann::json& build) {
+// The link's suggested title (TLI Companion keeps up to 80 characters): the build's file name, without its folder or
+// ".json"; "Hero: main skill" for a build not saved yet.
+QString suggestedTitle(const nlohmann::json& build, const QString& path) {
+    if (const QString name = QFileInfo(path).completeBaseName().trimmed(); !name.isEmpty()) return name.left(80);
     QString hero = text(build, "hero").section('|', -1).trimmed();
     if (hero == "Pin") hero = "Bing";   // tlidb names Bing "Pin"
     const QString skill = build.contains("skills") && build["skills"].is_object() ? text(build["skills"], "main") : QString();
@@ -207,7 +210,7 @@ std::optional<nlohmann::json> importDialog(QWidget* parent) {
     return dialog.exec() == QDialog::Accepted ? result : std::nullopt;
 }
 
-void shareDialog(QWidget* parent, const nlohmann::json& build) {
+void shareDialog(QWidget* parent, const nlohmann::json& build, const QString& path) {
     // The code is made now: the player may keep editing while the link is made.
     const QString code = sharecode::encode(build);
     QDialog dialog(parent);
@@ -225,7 +228,7 @@ void shareDialog(QWidget* parent, const nlohmann::json& build) {
     intro->setOpenExternalLinks(true);
     layout->addWidget(intro);
     auto* form = new QFormLayout;
-    auto* title = new QLineEdit(suggestedTitle(build));
+    auto* title = new QLineEdit(suggestedTitle(build, path));
     title->setObjectName("shareLinkTitle");
     title->setMaxLength(80);
     auto* author = new QLineEdit;

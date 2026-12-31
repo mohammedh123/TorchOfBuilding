@@ -831,7 +831,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), state_(std::make_
     shareLink->setObjectName("shareLink");
     shareLink->setToolTip(tr("Upload this build to TLI Companion and get a short link to post (asks first)"));
     shareLink->setVisible(buildlinks::enabled());
-    connect(shareLink, &QAction::triggered, this, [this] { if (loaded_) buildlinks::shareDialog(this, sharedBuild(data_, craftData_, dataDir_, build_)); });
+    connect(shareLink, &QAction::triggered, this, [this] { if (loaded_) buildlinks::shareDialog(this, sharedBuild(data_, craftData_, dataDir_, build_), buildPath_); });
     connect(copyCode, &QAction::triggered, this, [this] {
         if (!loaded_) return;
         const QString code = sharecode::encode(sharedBuild(data_, craftData_, dataDir_, build_));   // with its DPS and ids now

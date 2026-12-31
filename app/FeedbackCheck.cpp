@@ -165,7 +165,7 @@ void checkBuildLinks(QWidget& w, const std::function<void(bool, const QString&)>
         auto* remove = dialog ? dialog->findChild<QPushButton*>("shareLinkRemove") : nullptr;
         auto* status = dialog ? dialog->findChild<QLabel*>("shareLinkStatus") : nullptr;
         check(title && author && create && link && remove && status && title->text() == "Sage: Chain Lightning",
-              "Share as link opens, titled after the hero and main skill");
+              "Share as link opens, a build not saved yet titled after the hero and main skill");
         if (!title || !author || !create || !link || !remove || !status) return;
         author->setText("Window Check");
         create->click();
@@ -184,7 +184,17 @@ void checkBuildLinks(QWidget& w, const std::function<void(bool, const QString&)>
         if (!removed) lines << "     " + status->text();
         static_cast<QDialog*>(dialog)->accept();
     });
-    buildlinks::shareDialog(&w, build);
+    buildlinks::shareDialog(&w, build, "");
+
+    // A saved build: titled after its file, which the player can change before the link is made.
+    QTimer::singleShot(0, &w, [&] {
+        QWidget* dialog = openDialog("shareLinkDialog");
+        auto* title = dialog ? dialog->findChild<QLineEdit*>("shareLinkTitle") : nullptr;
+        check(title && title->text() == "Mia_Sage_2" && title->isEnabled() && !title->isReadOnly(),
+              "Share as link titles a saved build after its file, and the title can be changed");
+        if (dialog) static_cast<QDialog*>(dialog)->reject();
+    });
+    share->trigger();
     checkLinkScheme(w, check, lines);
 }
 

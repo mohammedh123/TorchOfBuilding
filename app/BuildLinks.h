@@ -50,7 +50,7 @@ void fetchPrices(QObject* context, std::function<void(bool ok, const std::map<in
 // or nothing when cancelled.
 std::optional<nlohmann::json> importDialog(QWidget* parent);
 // Import / Share -> Share as link: says what is uploaded and where, then makes the link and offers Copy, Open and
-// Remove.
-void shareDialog(QWidget* parent, const nlohmann::json& build);
+// Remove. The title starts as the name of the build's file (`path`, "" when not saved yet) and can be changed.
+void shareDialog(QWidget* parent, const nlohmann::json& build, const QString& path);
 
 } // namespace buildlinks

@@ -50,8 +50,8 @@ Short build links are made and stored by **TLI Companion** ([tlicompanion.com](h
 by another developer, not by TorchOfBuilding. The app uses it only when you ask:
 
 - **Import / Share → Share as link**, and only when you press **Create link**: it uploads the build's share code
-  (the whole build file, including your Config, notes and dummy runs if the build has any) and the title and name you
-  typed. **Anyone with the link can see the build.** No install id or API key is sent. The app keeps the link's
+  (the whole build file, including your Config, notes and dummy runs if the build has any) and the title and name in
+  the window (the title starts as the build's file name, without its folder; change it there if you like). **Anyone with the link can see the build.** No install id or API key is sent. The app keeps the link's
   delete key on your PC, so **Remove link** can take it down again; TLI Companion's own terms and privacy apply to
   what it stores.
 - **Import / Share → Import share code or link**, when you paste a link: it fetches that build's share code from
