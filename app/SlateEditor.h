@@ -188,6 +188,7 @@ public:
     // "Place on the board", "Delete" (false when not offered, or the slate does not count after).
     bool slateAction(int index, const QString& action);
     QStringList slateActionsForTest(int index);
+    QString sharedTextForTest() const;   // the crafting window's note on the loadouts sharing the slate, empty when hidden
     const nlohmann::json& slateData() const { return data_; }   // slates.json
     QStringList inventoryForTest() const;   // the inventory's tiles, by slate name
     // Batch delete (owner, 2026-11-22): the inventory slates ticked in the picker, after one question (`ask`); slates on
@@ -398,6 +399,10 @@ private:
     DpsStrip* craftDps_ = nullptr;   // the crafting window's DPS strip
     CraftUndo* craftUndo_ = nullptr;   // and its Undo / Redo
     QWidget* makeCraftUndo();
+    QStringList sharedWith(int index);   // the other loadouts with this slate on their board
+    void takeOwnCopy(int index);
+    QWidget* makeSharedNote();
+    void showSharedNote();
     ModDps* modDps_ = nullptr;
     std::vector<BoardSlot*> craftSlotRows_;   // one per craftSlots()
     std::vector<PickRow*> craftOptionRows_;   // one per craftShown_
@@ -420,6 +425,8 @@ private:
     QLabel* craftPicture_ = nullptr;
     QLabel* craftTitle_ = nullptr;
     QLabel* craftKind_ = nullptr;
+    QWidget* craftShared_ = nullptr;   // "also on the board of", with the button for a copy of its own
+    QLabel* craftSharedText_ = nullptr;
     QVBoxLayout* craftSlotsBox_ = nullptr;
     QLineEdit* craftSearch_ = nullptr;
     std::map<QString, QPushButton*> craftFilters_;

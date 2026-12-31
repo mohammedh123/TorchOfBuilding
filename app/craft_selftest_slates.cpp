@@ -8,6 +8,7 @@
 #include "Theme.h"
 
 #include "tob/Build.h"
+#include "tob/Loadouts.h"
 #include "tob/SkillDps.h"
 #include "tob/Upgrades.h"
 
@@ -771,6 +772,38 @@ void checkSlateDuplicate(const CraftData& data) {
     check(done && editor.slateAction(1, "Shape: L") && bag["slates"][0] == before, "editing the copy leaves the first slate alone");
 }
 
+// A slate the other loadouts have on their boards (issue #70): the crafting window names them, and its button puts a copy in
+// the slate's place that this loadout alone has.
+void checkSharedSlate(const CraftData& data) {
+    nlohmann::json one = {{"slates", nlohmann::json::array()}};
+    SlateEditor editor(data.slates);
+    editor.setBuild(&one);
+    editor.addSlate(editor.newSlate("god", "Goddess of Knowledge", "Z"));
+    editor.placeSlate(0, {2, 2}, std::pair{0, 0});
+    editor.selectSlateForTest(0);
+    editor.openCrafter();
+    check(editor.sharedTextForTest().isEmpty() && !editor.slateActionsForTest(0).contains("Own copy"),
+          "a slate of a build with one loadout has no note on others");
+    nlohmann::json two = tob::addLoadout(one, "Boss", true);
+    const nlohmann::json shared = two["slates"][0];
+    editor.setBuild(&two);
+    editor.selectSlateForTest(0);
+    editor.openCrafter();
+    check(editor.sharedTextForTest() == "Also used in: Default. Changes here change it there too.",
+          "the crafting window names the other loadouts with the slate");
+    auto* own = editor.crafterForTest()->findChild<QPushButton*>("ownCopy");
+    if (!own) return check(false, "the crafting window offers a copy for this loadout");
+    own->click();
+    const bool copied = two["slates"].size() == 2 && !two["slates"][0].contains("cell") && two["slates"][1]["cell"] == shared["cell"] &&
+                        !two["slates"][1].contains("unsettled") && editor.sharedTextForTest().isEmpty();
+    check(copied, "the copy takes the slate's place, and the slate goes to the inventory");
+    if (!copied) return;
+    editor.slateAction(1, "Shape: L");
+    const nlohmann::json back = tob::switchLoadout(two, 0);
+    check(back["slates"][0]["cell"] == shared["cell"] && back["slates"][0]["shape"] == shared["shape"] && !back["slates"][1].contains("cell"),
+          "the other loadout keeps the slate as it was");
+}
+
 // The Slate Inventory (owner, 2026-11-02): Add Slate crafts into it, a drop places a slate, one that does not
 // fit (or is over its kind's cap) lands but is not counted until moved to a free spot; right-click actions.
 void checkSlateInventory(const Selftest& self) {
@@ -1207,6 +1240,7 @@ void checkCopyingSlates(const Selftest& self) {
 
 void selftestSlates(const Selftest& self) {
     checkSlateDuplicate(self.data);
+    checkSharedSlate(self.data);
     checkPicture(!slateImage("", "Goddess of Knowledge", "S", false).isNull() && !slateImage("Pedigree of Gods", "", "", false).isNull(),
                  "god and named slates have their pictures");
     checkSlateDpsSearch(self);

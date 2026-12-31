@@ -33,6 +33,21 @@ bool copiedFromBoard(const json& slate) {   // copying slates and the Nether Kin
     return kind == "sparks" || kind == "netherking";
 }
 
+// The stored loadouts' entries (the active one's has no parts).
+const json& storedLoadouts(const json& build) {
+    static const json none = json::array();
+    const auto it = build.find("loadouts");
+    return it != build.end() && it->is_object() ? arrayOr(*it, "list") : none;
+}
+
+const json& partOf(const json& loadout, const char* key) {
+    static const json none;
+    const auto parts = loadout.find("parts");
+    if (parts == loadout.end() || !parts->is_object()) return none;
+    const auto it = parts->find(key);
+    return it != parts->end() ? *it : none;
+}
+
 json defaultList() { return json::array({json{{"name", "Default"}}}); }
 
 json& listOf(json& build) {
@@ -48,8 +63,7 @@ void setActive(json& build, int index) { build["loadouts"]["active"] = index; }
 // A "uid" on every slate and every prism and Inverse Image (in the inventories, on the talent pages, and in the stored
 // loadouts' pages), so a loadout finds them again.
 void ensureUids(json& build) {
-    long long slateNext = 1;
-    for (const auto& s : arrayOr(build, "slates")) slateNext = std::max(slateNext, s.value("uid", 0LL) + 1);
+    long long slateNext = nextItemId(build, "slates");
     if (build.contains("slates") && build["slates"].is_array())
         for (auto& s : build["slates"])
             if (!s.contains("uid")) s["uid"] = slateNext++;
@@ -375,6 +389,38 @@ std::vector<std::string> loadoutDifferences(const json& build, int a, int b) {
         if (field(A, key) != field(B, key)) out.push_back(label);
     if (field(A, "config") != field(B, "config") || field(A, "extra_lines") != field(B, "extra_lines")) out.push_back("Config");
     return out;
+}
+
+long long nextItemId(const json& build, const std::string& inventory) {
+    const bool slates = inventory == "slates";
+    long long last = 0;
+    for (const auto& entry : arrayOr(build, inventory.c_str())) last = std::max(last, entry.value(slates ? "uid" : "id", 0LL));
+    if (slates) {
+        for (const auto& l : storedLoadouts(build))
+            for (const auto& at : partOf(l, "slate_board")) last = std::max(last, at.value("uid", 0LL));
+        return last + 1;
+    }
+    const char* worn = inventory == "memory_inventory" ? "memory_equipped" : "equipped";
+    const auto count = [&last](const json& slots) {
+        for (const auto& id : slots)
+            if (id.is_number_integer()) last = std::max(last, id.get<long long>());
+    };
+    if (build.contains(worn)) count(build[worn]);
+    for (const auto& l : storedLoadouts(build)) count(partOf(l, worn));
+    return last + 1;
+}
+
+std::vector<std::string> otherLoadoutsWithSlate(const json& build, long long uid) {
+    std::vector<std::string> names;
+    if (uid <= 0) return names;
+    const json& list = storedLoadouts(build);
+    const int active = activeLoadout(build);
+    for (std::size_t i = 0; i < list.size(); ++i) {
+        const json& board = partOf(list[i], "slate_board");
+        if (static_cast<int>(i) != active && std::any_of(board.begin(), board.end(), [uid](const json& at) { return at.value("uid", 0LL) == uid; }))
+            names.push_back(list[i].value("name", ""));
+    }
+    return names;
 }
 
 } // namespace tob

@@ -3250,6 +3250,26 @@
         <source>Next breakpoint: +%1 Cast Speed for %2 DPS</source>
         <translation type="unfinished">Следующий порог: +%1 к скорости заклинания, %2 DPS</translation>
     </message>
+    <message>
+        <source>reaches an Attack Speed breakpoint</source>
+        <translation type="unfinished">достигает порога скорости атаки</translation>
+    </message>
+    <message>
+        <source>falls below an Attack Speed breakpoint</source>
+        <translation type="unfinished">опускается ниже порога скорости атаки</translation>
+    </message>
+    <message>
+        <source>+%1 Attack Speed to next breakpoint</source>
+        <translation type="unfinished">до следующего порога +%1 к скорости атаки</translation>
+    </message>
+    <message>
+        <source>%1 Attack Speed to spare</source>
+        <translation type="unfinished">запас скорости атаки %1</translation>
+    </message>
+    <message>
+        <source>Next breakpoint: +%1 Attack Speed for %2 DPS</source>
+        <translation type="unfinished">Следующий порог: +%1 к скорости атаки, %2 DPS</translation>
+    </message>
 </context>
 <context>
     <name>DpsStrip</name>
@@ -8120,6 +8140,26 @@ The App Prediction line stays the app&apos;s DPS.</source>
     <message>
         <source>Cast Speed to spare before the last one</source>
         <translation type="unfinished">Запас скорости заклинания до предыдущего порога</translation>
+    </message>
+    <message>
+        <source>To next Attack Speed breakpoint</source>
+        <translation type="unfinished">До следующего порога скорости атаки</translation>
+    </message>
+    <message>
+        <source>%1 Attack Speed</source>
+        <translation type="unfinished">%1 к скорости атаки</translation>
+    </message>
+    <message>
+        <source>A combo&apos;s attacks now</source>
+        <translation type="unfinished">Атаки комбо сейчас</translation>
+    </message>
+    <message>
+        <source>A combo&apos;s attacks and their Multistrike repeats now</source>
+        <translation type="unfinished">Атаки комбо и их повторы мультиудара сейчас</translation>
+    </message>
+    <message>
+        <source>Attack Speed to spare before the last one</source>
+        <translation type="unfinished">Запас скорости атаки до предыдущего порога</translation>
     </message>
 </context>
 <context>
@@ -14041,6 +14081,18 @@ Hold Alt over a Nether King&apos;s Source cell to see only its Source talent.</s
     <message>
         <source>Lists the talents by the DPS each would add, best first</source>
         <translation type="unfinished">Располагает таланты по приросту DPS, лучшие первыми</translation>
+    </message>
+    <message>
+        <source>Make a copy for this loadout</source>
+        <translation type="unfinished">Сделать копию для этого варианта</translation>
+    </message>
+    <message>
+        <source>Puts a copy in this slate&apos;s place, so your changes stay in this loadout. The other loadouts keep the slate as it is.</source>
+        <translation type="unfinished">Кладёт копию на место этой скрижали, и ваши изменения остаются в этом варианте. В других вариантах скрижаль не меняется.</translation>
+    </message>
+    <message>
+        <source>Also used in: %1. Changes here change it there too.</source>
+        <translation type="unfinished">Также используется в: %1. Изменения здесь меняют её и там.</translation>
     </message>
 </context>
 <context>

@@ -3250,6 +3250,26 @@
         <source>Next breakpoint: +%1 Cast Speed for %2 DPS</source>
         <translation type="unfinished">下一个档位：+%1 施法速度，%2 DPS</translation>
     </message>
+    <message>
+        <source>reaches an Attack Speed breakpoint</source>
+        <translation type="unfinished">达到一个攻击速度档位</translation>
+    </message>
+    <message>
+        <source>falls below an Attack Speed breakpoint</source>
+        <translation type="unfinished">跌破一个攻击速度档位</translation>
+    </message>
+    <message>
+        <source>+%1 Attack Speed to next breakpoint</source>
+        <translation type="unfinished">距下一个档位还需 +%1 攻击速度</translation>
+    </message>
+    <message>
+        <source>%1 Attack Speed to spare</source>
+        <translation type="unfinished">攻击速度富余 %1</translation>
+    </message>
+    <message>
+        <source>Next breakpoint: +%1 Attack Speed for %2 DPS</source>
+        <translation type="unfinished">下一个档位：+%1 攻击速度，%2 DPS</translation>
+    </message>
 </context>
 <context>
     <name>DpsStrip</name>
@@ -8120,6 +8140,26 @@ The App Prediction line stays the app&apos;s DPS.</source>
     <message>
         <source>Cast Speed to spare before the last one</source>
         <translation type="unfinished">跌落到上一档位前的施法速度富余</translation>
+    </message>
+    <message>
+        <source>To next Attack Speed breakpoint</source>
+        <translation type="unfinished">距下一个攻击速度档位</translation>
+    </message>
+    <message>
+        <source>%1 Attack Speed</source>
+        <translation type="unfinished">%1 攻击速度</translation>
+    </message>
+    <message>
+        <source>A combo&apos;s attacks now</source>
+        <translation type="unfinished">一套连携的攻击当前</translation>
+    </message>
+    <message>
+        <source>A combo&apos;s attacks and their Multistrike repeats now</source>
+        <translation type="unfinished">一套连携的攻击及其连续攻击当前</translation>
+    </message>
+    <message>
+        <source>Attack Speed to spare before the last one</source>
+        <translation type="unfinished">跌落到上一档位前的攻击速度富余</translation>
     </message>
 </context>
 <context>
@@ -14041,6 +14081,18 @@ Hold Alt over a Nether King&apos;s Source cell to see only its Source talent.</s
     <message>
         <source>Lists the talents by the DPS each would add, best first</source>
         <translation type="unfinished">按各天赋能增加的 DPS 排列，最好的在前</translation>
+    </message>
+    <message>
+        <source>Make a copy for this loadout</source>
+        <translation type="unfinished">为此方案制作副本</translation>
+    </message>
+    <message>
+        <source>Puts a copy in this slate&apos;s place, so your changes stay in this loadout. The other loadouts keep the slate as it is.</source>
+        <translation type="unfinished">在此石板的位置放入一个副本，您的更改只影响此方案。其他方案中的石板保持不变。</translation>
+    </message>
+    <message>
+        <source>Also used in: %1. Changes here change it there too.</source>
+        <translation type="unfinished">也用于：%1。在此处的更改也会影响那里。</translation>
     </message>
 </context>
 <context>

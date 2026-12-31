@@ -9,6 +9,7 @@
 #include "UpgradeTalents.h"
 
 #include "tob/GameData.h"
+#include "tob/Loadouts.h"
 #include "tob/Upgrades.h"
 
 #include <algorithm>
@@ -461,8 +462,7 @@ void UpgradeOptions::keepOldMemories(nlohmann::json& build, const std::vector<in
     for (int i : which)
         if (const UpgradeChange& c = changes_[static_cast<std::size_t>(i)]; c.kind == Kind::Memory) changed.insert(c.skill);
     if (changed.empty() || !build.contains("memory_equipped") || !build["memory_equipped"].is_object()) return;
-    long long id = 0;
-    for (const auto& m : arrayOf(build, "memory_inventory")) id = std::max(id, m.value("id", 0LL));
+    long long id = tob::nextItemId(build, "memory_inventory") - 1;
     static constexpr const char* kSlots[] = {"Origin", "Discipline", "Progress", "Base"};
     for (int slot : changed) {
         nlohmann::json entry = build["hero_memories"][static_cast<std::size_t>(slot)];

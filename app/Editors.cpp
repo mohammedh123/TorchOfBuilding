@@ -13,6 +13,7 @@
 #include "NewItemWizard.h"
 
 #include "tob/Build.h"
+#include "tob/Loadouts.h"
 #include "tob/Upgrades.h"
 
 #include <QCheckBox>
@@ -2439,9 +2440,8 @@ nlohmann::json* GearEditor::itemById(long long id) {
 }
 
 long long GearEditor::nextId() {
-    long long id = 0;
-    for (const auto& item : inventory()) id = std::max(id, item.value("id", 0LL));
-    return id + 1;
+    inventory();   // there, for a build without one yet
+    return tob::nextItemId(*build_, "inventory");
 }
 
 nlohmann::json* GearEditor::selectedItem() { return build_ && selectedId_ ? itemById(selectedId_) : nullptr; }
