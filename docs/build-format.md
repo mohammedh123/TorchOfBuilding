@@ -111,6 +111,11 @@ request is still served.
 | `reported` | object | no | only in share codes the app makes: its DPS for each loadout then ([share-code-format.md](share-code-format.md)); dropped on opening |
 | `_comment` | string | no | free text |
 
+**Empty slots:** in `skills`, an empty skill or support slot is `null`. In `talents` and `pactspirits` the app writes
+an empty entry: `{"board": "", "core": [], "nodes": []}` and `{"kind": "custom", "name": "", "lines": []}`. The
+other lists leave it out. From the release after 0.14.2, `null` is read as empty in all of these lists; 0.14.2 and
+earlier can crash on it, so write the empty entries.
+
 Any other top-level field is carried along untouched (§14).
 
 ## 4. Hero traits

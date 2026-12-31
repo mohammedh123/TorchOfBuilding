@@ -29,6 +29,7 @@
 #include "NotesPage.h"
 #include "DefenceGlance.h"
 #include "tob/Build.h"
+#include "tob/EmptyEntries.h"
 #include "tob/SkillDps.h"
 #include "Feedback.h"
 #include "BuildLinks.h"
@@ -1688,6 +1689,7 @@ bool MainWindow::saveBuild() {
 }
 
 void MainWindow::setBuild(nlohmann::json build, bool keepHistory) {
+    fillNullEntries(build);   // another tool's empty slots: the tabs read every entry as an object
     if (keepHistory) commitEdit();   // an edit still waiting for the pause is its own step
     // A new or opened build: the last import's checks no longer apply.
     if (!keepHistory)

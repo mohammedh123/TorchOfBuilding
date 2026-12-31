@@ -1,4 +1,5 @@
 #include "tob/Build.h"
+#include "tob/EmptyEntries.h"
 #include "tob/Defence.h"
 #include "LoadContext.h"
 
@@ -384,6 +385,11 @@ void load::LoadContext::run() {
 // the uncapped total, as every "for every X% Resistance" line (owner, 2026-11-02). They are taken off the Config again
 // after the load: the calculation works out its own.
 BuildState loadBuild(const GameData& data, const nlohmann::json& file) {
+    if (hasNullEntries(file)) {   // another tool's empty slots
+        nlohmann::json filled = file;
+        fillNullEntries(filled);
+        return loadBuild(data, filled);
+    }
     nlohmann::json picksOff;
     nlohmann::json copiesNamed;   // the same active skill in two slots: each copy under its own name
     const nlohmann::json& build = *withCopiesNamed(data, *load::withPicksOff(data, file, picksOff), copiesNamed);

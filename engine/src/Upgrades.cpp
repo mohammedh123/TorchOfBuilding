@@ -1,4 +1,6 @@
 #include "tob/Upgrades.h"
+
+#include "tob/EmptyEntries.h"
 #include "tob/GameData.h"
 
 #include "tob/Build.h"
@@ -381,6 +383,11 @@ std::vector<StatWeight> statWeights(const GameData& data, const nlohmann::json& 
 }
 
 std::vector<Contribution> contributions(const GameData& data, const nlohmann::json& build, const std::atomic<bool>* cancel) {
+    if (hasNullEntries(build)) {   // another tool's empty slots
+        nlohmann::json filled = build;
+        fillNullEntries(filled);
+        return contributions(data, filled, cancel);
+    }
     const double base = buildDps(data, build);
     std::vector<Contribution> out;
     auto add = [&](std::string group, std::string name, const nlohmann::json& changed) {

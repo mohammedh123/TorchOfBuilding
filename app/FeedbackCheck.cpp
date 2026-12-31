@@ -11,6 +11,8 @@
 #include "MainWindow.h"
 #include "ShareCode.h"
 
+#include "tob/EmptyEntries.h"
+
 #include <QAbstractButton>
 #include <QAction>
 #include <QApplication>
@@ -251,9 +253,18 @@ void checkLinkScheme(QWidget& w, const std::function<void(bool, const QString&)>
     mw->setDirty(true);
     check(hand("torchofbuilding://import/" + code) && waitFor([&] { return mw->property("linkOpened").toInt() == opened + 2; }),
           "a torchofbuilding://import/TOB1:... link opens its code (over unsaved edits, after asking)");
+    // Another tool's code with null for its empty slots, in the build and in a loadout.
+    nlohmann::json nulls = build;
+    for (const char* list : {"talents", "pactspirits", "items", "inventory", "hero_memories", "memory_inventory", "prism_inventory", "inverse_inventory", "slates"})
+        nulls[list] = nlohmann::json::array({nullptr, nullptr});
+    nulls["loadouts"] = nlohmann::json::parse(R"({"active": 0, "list": [{"name": "A"}, {"name": "B", "parts": {"talents": [null], "pactspirits": [null], "items": [null]}}]})");
+    mw->setDirty(true);
+    check(hand("torchofbuilding://import/" + sharecode::encode(nulls)) && waitFor([&] { return mw->property("linkOpened").toInt() == opened + 3; }) &&
+              !tob::hasNullEntries(mw->build_) && mw->build_["pactspirits"].size() >= 2,
+          "a code with null for its empty slots opens, each as an empty one");
     check(hand("torchofbuilding://import/Wrong123"), "a link to no build is handed over too");
     QWidget* error = openDialog("linkError");
-    check(error && mw->property("linkOpened").toInt() == opened + 2, "a link to no build says why and keeps the build");
+    check(error && mw->property("linkOpened").toInt() == opened + 3, "a link to no build says why and keeps the build");
     if (error) error->close();
     discard.stop();
     if (!handed) lines << "     links: the window's link listener did not answer";
