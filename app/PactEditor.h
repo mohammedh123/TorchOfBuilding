@@ -16,7 +16,6 @@
 #include "DpsRank.h"
 
 class QButtonGroup;
-class QComboBox;
 class QLabel;
 class QLineEdit;
 class QListWidget;
@@ -110,7 +109,6 @@ public:
     QString pactDpsText(const QString& name) const;
     QString fateDpsText(const QString& fate) const;
     QString levelDpsText(int level) const;
-    QString variantDpsText(const QString& variant) const;   // empty: no Undetermined Fate
     // A board place's lines as its hover asks for them: nullopt while worked out in the background.
     std::optional<QString> askPlaceDps(const Pick& pick);
     void waitForDps();
@@ -168,7 +166,6 @@ private:
     DpsAsk pactAsk(const QString& name) const;
     DpsAsk fateAsk(const QString& fate) const;
     DpsAsk levelAsk(int level) const;
-    DpsAsk variantAsk(const QString& variant) const;
     QString syncText(const DpsAsk& ask) const;
     // A hover card's DPS lines added, when worked out (the last hover's kept while the pointer stays on it).
     // listed: the inventory entry's label and name; its number in the list, when it stands there, is the card's.
@@ -225,7 +222,13 @@ private:
     QLabel* nodeText_;
     RollEditor* roll_;
     QWidget* undPage_;
-    QComboBox* undetermined_;
+    // The Undetermined Fates as tiles, each with the slots it opens.
+    QLineEdit* variantSearch_;
+    QListWidget* variantList_;
+    QString pickedVariant_;   // what a click there chose; empty: none
+    QWidget* buildVariants();
+    void filterVariants();
+    void showVariant(const QString& current);
     QWidget* extraPage_;
     QLabel* extraText_;
     RollEditor* extraRoll_;

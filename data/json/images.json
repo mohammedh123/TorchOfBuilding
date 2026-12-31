@@ -9933,6 +9933,11 @@
    "slug": "Dual_Kismet_Ribbon",
    "name": "Dual Kismet: Ribbon",
    "image": "fates/UI_S9Pet_Destiny117_128.png"
+  },
+  {
+   "slug": "Undetermined_Fate",
+   "name": "Undetermined Fate",
+   "image": "fates/UI_S9Pet_UndeterminedFate_128.png"
   }
  ],
  "heroes": [
@@ -12145,112 +12150,134 @@
   {
    "slug": "Ethereal_Prism_One_For_All",
    "name": "Ethereal Prism: One For All",
-   "image": "prisms/UI_S12_LengJing_Purple02.png"
+   "image": "prisms/UI_S12_LengJing_Purple02.png",
+   "rare": "prisms/UI_S12_LengJing_Blue02.png"
   },
   {
    "slug": "Ethereal_Prism_Unwavering_Fortress",
    "name": "Ethereal Prism: Unwavering Fortress",
-   "image": "prisms/UI_S12_LengJing_Purple03.png"
+   "image": "prisms/UI_S12_LengJing_Purple03.png",
+   "rare": "prisms/UI_S12_LengJing_Blue03.png"
   },
   {
    "slug": "Ethereal_Prism_Unstoppable_Force",
    "name": "Ethereal Prism: Unstoppable Force",
-   "image": "prisms/UI_S12_LengJing_Purple04.png"
+   "image": "prisms/UI_S12_LengJing_Purple04.png",
+   "rare": "prisms/UI_S12_LengJing_Blue04.png"
   },
   {
    "slug": "Ethereal_Prism_Hares_Agility",
    "name": "Ethereal Prism: Hare's Agility",
-   "image": "prisms/UI_S12_LengJing_Purple05.png"
+   "image": "prisms/UI_S12_LengJing_Purple05.png",
+   "rare": "prisms/UI_S12_LengJing_Blue05.png"
   },
   {
    "slug": "Ethereal_Prism_Sweeping_Fury",
    "name": "Ethereal Prism: Sweeping Fury",
-   "image": "prisms/UI_S12_LengJing_Purple06.png"
+   "image": "prisms/UI_S12_LengJing_Purple06.png",
+   "rare": "prisms/UI_S12_LengJing_Blue06.png"
   },
   {
    "slug": "Ethereal_Prism_Keen_Intellect",
    "name": "Ethereal Prism: Keen Intellect",
-   "image": "prisms/UI_S12_LengJing_Purple08.png"
+   "image": "prisms/UI_S12_LengJing_Purple08.png",
+   "rare": "prisms/UI_S12_LengJing_Blue08.png"
   },
   {
    "slug": "Ethereal_Prism_Towering_Presence",
    "name": "Ethereal Prism: Towering Presence",
-   "image": "prisms/UI_S12_LengJing_Purple09.png"
+   "image": "prisms/UI_S12_LengJing_Purple09.png",
+   "rare": "prisms/UI_S12_LengJing_Blue09.png"
   },
   {
    "slug": "Ethereal_Prism_Spell_Ripple",
    "name": "Ethereal Prism: Spell Ripple",
-   "image": "prisms/UI_S12_LengJing_Purple10.png"
+   "image": "prisms/UI_S12_LengJing_Purple10.png",
+   "rare": "prisms/UI_S12_LengJing_Blue10.png"
   },
   {
    "slug": "Ethereal_Prism_Juggernaut",
    "name": "Ethereal Prism: Juggernaut",
-   "image": "prisms/UI_S12_LengJing_Purple11.png"
+   "image": "prisms/UI_S12_LengJing_Purple11.png",
+   "rare": "prisms/UI_S12_LengJing_Blue11.png"
   },
   {
    "slug": "Ethereal_Prism_Adaptive_Defense",
    "name": "Ethereal Prism: Adaptive Defense",
-   "image": "prisms/UI_S12_LengJing_Purple12.png"
+   "image": "prisms/UI_S12_LengJing_Purple12.png",
+   "rare": "prisms/UI_S12_LengJing_Blue12.png"
   },
   {
    "slug": "Ethereal_Prism_Unmatched_Valor",
    "name": "Ethereal Prism: Unmatched Valor",
-   "image": "prisms/UI_S12_LengJing_Purple13.png"
+   "image": "prisms/UI_S12_LengJing_Purple13.png",
+   "rare": "prisms/UI_S12_LengJing_Blue13.png"
   },
   {
    "slug": "Ethereal_Prism_Self-Delusion",
    "name": "Ethereal Prism: Self-Delusion",
-   "image": "prisms/UI_S12_LengJing_Purple14.png"
+   "image": "prisms/UI_S12_LengJing_Purple14.png",
+   "rare": "prisms/UI_S12_LengJing_Blue14.png"
   },
   {
    "slug": "Ethereal_Prism_Escalating_Affliction",
    "name": "Ethereal Prism: Escalating Affliction",
-   "image": "prisms/UI_S12_LengJing_Purple15.png"
+   "image": "prisms/UI_S12_LengJing_Purple15.png",
+   "rare": "prisms/UI_S12_LengJing_Blue15.png"
   },
   {
    "slug": "Ethereal_Prism_Commanders_Gambit",
    "name": "Ethereal Prism: Commander's Gambit",
-   "image": "prisms/UI_S12_LengJing_Purple17.png"
+   "image": "prisms/UI_S12_LengJing_Purple17.png",
+   "rare": "prisms/UI_S12_LengJing_Blue17.png"
   },
   {
    "slug": "Ethereal_Prism_Circle_of_Life",
    "name": "Ethereal Prism: Circle of Life",
-   "image": "prisms/UI_S12_LengJing_Purple18.png"
+   "image": "prisms/UI_S12_LengJing_Purple18.png",
+   "rare": "prisms/UI_S12_LengJing_Blue18.png"
   },
   {
    "slug": "Ethereal_Prism_Miraculous_Touch",
    "name": "Ethereal Prism: Miraculous Touch",
-   "image": "prisms/UI_S12_LengJing_Purple19.png"
+   "image": "prisms/UI_S12_LengJing_Purple19.png",
+   "rare": "prisms/UI_S12_LengJing_Blue19.png"
   },
   {
    "slug": "Ethereal_Prism_Dark_Advance",
    "name": "Ethereal Prism: Dark Advance",
-   "image": "prisms/UI_S12_LengJing_Purple20.png"
+   "image": "prisms/UI_S12_LengJing_Purple20.png",
+   "rare": "prisms/UI_S12_LengJing_Blue20.png"
   },
   {
    "slug": "Ethereal_Prism_Effortless_Command",
    "name": "Ethereal Prism: Effortless Command",
-   "image": "prisms/UI_S12_LengJing_Purple21.png"
+   "image": "prisms/UI_S12_LengJing_Purple21.png",
+   "rare": "prisms/UI_S12_LengJing_Blue21.png"
   },
   {
    "slug": "Ethereal_Prism_Crushing_Blast",
    "name": "Ethereal Prism: Crushing Blast",
-   "image": "prisms/UI_S12_LengJing_Purple22.png"
+   "image": "prisms/UI_S12_LengJing_Purple22.png",
+   "rare": "prisms/UI_S12_LengJing_Blue22.png"
   },
   {
    "slug": "Ethereal_Prism_Storms_Command",
    "name": "Ethereal Prism: Storm's Command",
-   "image": "prisms/UI_S12_LengJing_Purple24.png"
+   "image": "prisms/UI_S12_LengJing_Purple24.png",
+   "rare": "prisms/UI_S12_LengJing_Blue24.png"
   },
   {
    "slug": "Ethereal_Prism_Fires_Allure",
    "name": "Ethereal Prism: Fire's Allure",
-   "image": "prisms/UI_S12_LengJing_Purple25.png"
+   "image": "prisms/UI_S12_LengJing_Purple25.png",
+   "rare": "prisms/UI_S12_LengJing_Blue25.png"
   },
   {
    "slug": "Ethereal_Prism_Fiery_Fantasy",
    "name": "Ethereal Prism: Fiery Fantasy",
-   "image": "prisms/UI_S12_LengJing_Purple26.png"
+   "image": "prisms/UI_S12_LengJing_Purple26.png",
+   "rare": "prisms/UI_S12_LengJing_Blue26.png"
   },
   {
    "slug": "Inverse_Image",

@@ -64,6 +64,7 @@ void autodps(Run& run);
 void settings(Run& run);
 void builds(Run& run);
 void wording(Run& run);
+void controls(Run& run);
 void keywordCards(Run& run);   // "keywords" (the namespace's name)
 
 // The runs with a start of their own.

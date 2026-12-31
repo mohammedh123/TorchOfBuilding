@@ -44,6 +44,7 @@ protected:
     void paintEvent(QPaintEvent*) override;
     void mouseMoveEvent(QMouseEvent*) override;
     void mousePressEvent(QMouseEvent*) override;
+    void keyPressEvent(QKeyEvent*) override;   // Space and Enter, where it takes the focus
     void enterEvent(QEnterEvent*) override;
     void leaveEvent(QEvent*) override;
 
@@ -66,6 +67,7 @@ class PickRow : public QWidget {
 public:
     explicit PickRow(QWidget* parent = nullptr);
     void setContent(const QString& text, const QString& tier, const QColor& colour, bool enabled, const QString& why = {});
+    void setIcon(const QPixmap& icon);   // on the left
     void setShown(const QString& text, const QString& why);   // painted in place of them: the same in the app's language
     QString shown() const;   // as painted: the line and the reason under it
     void setSelected(bool selected);
@@ -90,6 +92,9 @@ protected:
 
 private:
     QFont textFont() const;
+    int textLeft() const { return icon_.isNull() ? 12 : 54; }
+    int tierWidth() const { return tier_.isEmpty() && !icon_.isNull() ? 12 : 56; }   // a row with a picture and no tier has no box for one
+    QPixmap icon_;
     keywords::Text words_;   // the text as painted, with its keywords
     QString text_, shown_, tier_, why_;
     QColor colour_;

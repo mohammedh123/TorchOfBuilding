@@ -4,6 +4,7 @@
 
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QKeyEvent>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPainterPath>
@@ -153,7 +154,7 @@ void BoardSlot::paintEvent(QPaintEvent*) {
         p.drawEllipse(ring);
     }
     p.setBrush(Qt::NoBrush);
-    p.setPen(QPen(selected_ ? t.textStrong : hover_ ? t.borderStrong : t.border, selected_ ? 2 : 1));
+    p.setPen(QPen(hasFocus() ? t.highlight : selected_ ? t.textStrong : hover_ ? t.borderStrong : t.border, selected_ || hasFocus() ? 2 : 1));
     p.drawPath(rowBox(r));
 }
 
@@ -161,6 +162,11 @@ void BoardSlot::mouseMoveEvent(QMouseEvent* e) { pointAt(this, words_, e->positi
 
 void BoardSlot::mousePressEvent(QMouseEvent* e) {
     if (e->button() == Qt::LeftButton) emit clicked();
+}
+
+void BoardSlot::keyPressEvent(QKeyEvent* e) {
+    if (e->key() == Qt::Key_Space || e->key() == Qt::Key_Return || e->key() == Qt::Key_Enter) emit clicked();
+    else QWidget::keyPressEvent(e);
 }
 
 void BoardSlot::enterEvent(QEnterEvent*) {
@@ -204,6 +210,12 @@ void PickRow::setShown(const QString& text, const QString& why) {
     update();
 }
 
+void PickRow::setIcon(const QPixmap& icon) {
+    icon_ = icon;
+    updateGeometry();
+    update();
+}
+
 void PickRow::setSelected(bool selected) {
     selected_ = selected;
     update();
@@ -219,8 +231,8 @@ void PickRow::setDps(const ModDpsValue& value) {
 
 int PickRow::heightForWidth(int width) const {
     const QFontMetrics metrics(textFont());
-    const QRect text = metrics.boundingRect(QRect(0, 0, std::max(80, width - 20 - 56 - (hasDps_ ? kModDpsWidth : 0)), 10000), Qt::TextWordWrap, shown());
-    return std::max(40, text.height() + 16);
+    const QRect text = metrics.boundingRect(QRect(0, 0, std::max(80, width - textLeft() - 8 - tierWidth() - (hasDps_ ? kModDpsWidth : 0)), 10000), Qt::TextWordWrap, shown());
+    return std::max(icon_.isNull() ? 40 : 48, text.height() + 16);
 }
 
 void PickRow::paintEvent(QPaintEvent*) {
@@ -237,12 +249,17 @@ void PickRow::paintEvent(QPaintEvent*) {
     p.drawPath(rowBox(r));
     p.setFont(textFont());
     p.setPen(enabled_ ? t.textStrong : t.muted);
-    const QRectF words(r.left() + 12, r.top(), r.width() - 12 - 56 - (hasDps_ ? kModDpsWidth : 0), r.height());
+    if (!icon_.isNull()) {
+        const QPixmap pic = icon_.scaled(QSize(36, 36) * devicePixelRatioF(), Qt::KeepAspectRatio, Qt::SmoothTransformation);
+        const QSizeF size = QSizeF(pic.size()) / devicePixelRatioF();
+        p.drawPixmap(QRectF(r.left() + 27 - size.width() / 2, r.center().y() - size.height() / 2, size.width(), size.height()), pic, QRectF(pic.rect()));
+    }
+    const QRectF words(r.left() + textLeft(), r.top(), r.width() - textLeft() - tierWidth() - (hasDps_ ? kModDpsWidth : 0), r.height());
     words_.set(shown(), textFont(), words.width(), p.pen().color());
     words_.draw(p, words, Qt::AlignVCenter);
     if (hasDps_) {
         p.setFont(scaled(font(), 1.05));
-        paintModDps(p, QRectF(r.right() - 56 - kModDpsWidth, r.top(), kModDpsWidth - 4, r.height()), dps_, ground);
+        paintModDps(p, QRectF(r.right() - tierWidth() - kModDpsWidth, r.top(), kModDpsWidth - 4, r.height()), dps_, ground);
     }
     if (!tier_.isEmpty()) {
         QPixmap box = tierBox(tier_, enabled_ ? colour_ : colour_.darker(200), 1.2);

@@ -67,6 +67,23 @@ QColor tierColor(int tier) {
     return QColor("#72c4ed");
 }
 
+QFrame* cardBox(const ItemCard::Row& row) {
+    auto* box = new QFrame;
+    box->setObjectName("cardBox");
+    const bool framed = row.frame.isValid() && row.frame.alpha() > 0, affix = row.marker.isValid();
+    box->setProperty("tempered", framed && affix);
+    const QString ground = !framed ? QString("transparent")
+                           : affix ? QString("qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 rgba(70, 84, 170, 60), "
+                                             "stop:0.5 rgba(70, 84, 170, 15), stop:1 rgba(70, 84, 170, 60))")
+                                   : QString("rgba(255, 255, 255, 12)");
+    box->setStyleSheet(QString("#cardBox { border: 1px solid %1; border-radius: %3px; background: %2; }")
+                           .arg(framed ? row.frame.name() : QString("transparent"), ground).arg(affix ? 0 : theme::radiusSmall()));
+    auto* line = new QHBoxLayout(box);
+    line->setContentsMargins(6, 3, 6, 3);
+    line->setSpacing(8);
+    return box;
+}
+
 QPixmap blendingPot(bool ultimate, int size) {
     const QColor light = ultimate ? QColor("#e0504a") : QColor("#f5c75a");   // gold; red for an Aromatic Talent
     const QColor dark = ultimate ? QColor("#8c1e1e") : QColor("#a8741e");
@@ -791,13 +808,22 @@ void ItemCardPopup::showCard(const ItemCard& card, const QRect& tileGlobal) {
         const QColor text = row.textColor.isValid() ? row.textColor : ink;
         const QString shown = details_ && !row.detailText.isEmpty() ? row.detailText : row.text;
         if (!row.marker.isValid() && !row.ritual) {
-            v->addWidget(label(shown, text));
+            keywords::Label* plain = label(shown, text);
+            if (row.frame.isValid()) {
+                QFrame* box = cardBox(row);
+                if (row.section == 0) plain->setAlignment(Qt::AlignCenter);
+                box->layout()->addWidget(plain);
+                v->addWidget(box);
+            } else {
+                v->addWidget(plain);
+            }
             continue;
         }
-        auto* line = new QHBoxLayout;
+        QFrame* box = row.frame.isValid() ? cardBox(row) : nullptr;
+        auto* line = box ? static_cast<QHBoxLayout*>(box->layout()) : new QHBoxLayout;
         line->setSpacing(8);
         // A Blending Ritual has the game's pot and its name as a link; other lines a diamond or a ring.
-        QLabel* mark = label(row.circle ? QString::fromUtf8("○") : row.brand ? QString::fromUtf8("◈") : QString::fromUtf8("◆"), row.marker);
+        QLabel* mark = label(row.circle ? QString::fromUtf8("○") : row.brand ? QString::fromUtf8("◈") : row.hollow ? QString::fromUtf8("◇") : QString::fromUtf8("◆"), row.marker);
         if (row.ritual) {
             mark->setWordWrap(false);   // a word-wrapped label sizes to its (empty) text and hides the picture
             // The diamonds' size and column: as wide as a diamond, as tall as a line of text, centred in it.
@@ -823,7 +849,8 @@ void ItemCardPopup::showCard(const ItemCard& card, const QRect& tileGlobal) {
             if (const keywords::Word* talent = keywords::core(shown)) body->setWhole(talent);
         }
         line->addWidget(body, 1);
-        v->addLayout(line);
+        if (box) v->addWidget(box);
+        else v->addLayout(line);
     }
     if (!card.wornIn.isEmpty()) {
         v->addWidget(rule());

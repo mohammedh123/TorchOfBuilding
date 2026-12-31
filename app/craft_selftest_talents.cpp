@@ -7,6 +7,7 @@
 #include "GameImages.h"
 #include "HoverStyle.h"
 #include "PactEditor.h"
+#include "CraftUndo.h"
 #include "PrismDialog.h"
 #include "TalentEditor.h"
 #include "Theme.h"
@@ -394,7 +395,7 @@ void checkTalentCards(const Selftest& self, const nlohmann::json& talentBuild, T
             int hazes = 0;
             for (const auto& base : data.prisms["base"]) {
                 const std::string baseText = base.value("text", "");
-                const nlohmann::json made = PrismDialog(data.prisms, {{"rarity", "rare"}, {"base_text", baseText}}).prism();
+                const nlohmann::json made = PrismDialog(data.prisms, {{"rarity", base.value("kind", "") == "amplify" ? "legendary" : "rare"}, {"base_text", baseText}}).prism();
                 if (prismImage(prismName(made).toStdString()).isNull()) bare << prismName(made) + " (" + QString::fromStdString(baseText) + ")";
                 if (base.value("kind", "") != "addition") continue;
                 const nlohmann::json old = {{"name", "Ethereal Prism"}, {"base_text", baseText}};
@@ -592,6 +593,47 @@ void checkTalentPrisms(const Selftest& self) {
     }
 }
 
+// A Phantasmagoria is offered the affixes with its +75% in them, every other prism the plain ones (owner, 2026-12-31); one
+// already chosen takes the new base's numbers, and a saved mismatch opens as it was saved.
+void checkPrismPools(const CraftData& data) {
+    const auto& prisms = data.prisms;
+    const std::string area = "All Legendary Medium Talent within the area also gain: ", two = "When activating 2 Legendary Medium Talent within the area, ";
+    const std::string phantasmagoria = prisms["base"][0].value("text", "");
+    std::string ripple;
+    for (const auto& base : prisms["base"])
+        if (base.value("core", "") == "Spell Ripple") ripple = base.value("text", "");
+    PrismDialog craft(prisms, {{"rarity", "legendary"}, {"base_text", ripple}, {"slot2_text", area + "+9% Steep Strike chance."},
+                               {"slot3_text", two + "+1 to Max Tenacity Blessing Stacks"}});
+    const auto boxes = craft.findChildren<QComboBox*>();   // rarity, base, area, slot 2, slot 3
+    const auto has = [&](int box, const std::string& text) { return boxes[box]->findData(QString::fromStdString(text)) >= 0; };
+    const auto pools = [&](bool boosted) {
+        return boxes[3]->count() == 67 && has(3, area + "+9% Steep Strike chance.") != boosted && has(3, area + "+16% Steep Strike chance.") == boosted &&
+               has(4, two + "+1 to Max Tenacity Blessing Stacks") != boosted && has(4, two + "+2 to Max Tenacity Blessing Stacks") == boosted;
+    };
+    const auto chosen = [&](const std::string& slot2, const std::string& slot3) {
+        const nlohmann::json p = craft.prism();
+        return p.value("slot2", "") == area + slot2 && p.value("slot3", "") == two + slot3;
+    };
+    const nlohmann::json first = craft.prism();
+    const bool plain = pools(false) && chosen("+9% Steep Strike chance.", "+1 to Max Tenacity Blessing Stacks");
+    for (int i = 0; i < boxes[1]->count(); ++i)
+        if (boxes[1]->itemData(i).toInt() == 0) boxes[1]->setCurrentIndex(i);
+    const bool boosted = craft.prism().value("base_text", "") == phantasmagoria && pools(true) &&
+                         chosen("+16% Steep Strike chance.", "+2 to Max Tenacity Blessing Stacks");
+    check(has(3, area + "+26% Numbed Effect") && !has(3, area + "26.5% Numbed Effect"), "a Phantasmagoria's Numbed Effect is the game's +26%");
+    craft.undoHistory()->undo();
+    check(plain && boosted && craft.prism() == first && pools(false),
+          "a Phantasmagoria is offered only the boosted affixes, another prism only the plain ones; the chosen ones follow the base");
+    const nlohmann::json odd = PrismDialog(prisms, {{"rarity", "legendary"}, {"base_text", ripple}, {"slot2_text", area + "+16% Steep Strike chance."}}).prism();
+    PrismDialog rare(prisms, {{"rarity", "rare"}, {"base_text", ripple}});
+    const auto* slot2 = rare.findChildren<QComboBox*>()[3];
+    const auto offers = [&](const char* text) { return slot2->findData(QString(text)) >= 0; };
+    check(slot2->count() == 33 && offers("All Micro Talent within the area also gain: +6% Minion Damage") &&
+              !offers("All Micro Talent within the area also gain: +10 Strength") && !offers("All Legendary Medium Talent within the area also gain: +6% Aura Effect"),
+          "a rare prism's slot 2 offers its 32 affixes");
+    check(odd.value("slot2", "") == area + "+16% Steep Strike chance.", "a saved prism with the other kind's affix keeps it");
+}
+
 // Inverse Image (owner): on Prophet's +8% Frostbite Effect (5, 1) it reflects the 3x3 round it half a turn
 // about the centre onto columns 1-3, rows 3-5, replacing what the page has there; an empty source leaves the
 // cell empty. Reflected talents need no linked prerequisites, only their column's points.
@@ -631,6 +673,23 @@ void checkInverseImage(const Selftest& self) {
     }
     check(all, "the Prophet reflection lands in game order");
     check(cell(0, 2) && cell(0, 2)->isHidden(), "an empty source leaves its reflected cell empty");
+    // Its hover (owner's screenshot, 2026-12-31): the Tempered affixes framed, the one at -100% not.
+    inverseEditor.show();
+    inverseEditor.showPage(1);
+    QApplication::processEvents();
+    if (QToolButton* slot = cell(5, 1)) {
+        QEnterEvent enter(QPointF(5, 5), QPointF(5, 5), slot->mapToGlobal(QPointF(5, 5)));
+        QApplication::sendEvent(slot, &enter);
+    }
+    QString framed;
+    if (auto* card = inverseEditor.findChild<QWidget*>("prismCard")) {
+        for (const QFrame* box : card->findChildren<QFrame*>("cardBox").mid(2)) framed   // after its area and what it does
+                += box->property("tempered").toBool() ? '1' : '0';
+        if (const char* shot = env("TOB_TALENT_SHOT")) card->grab().save(QString(shot).replace(".png", "_inverse.png"));
+        card->hide();
+    }
+    inverseEditor.hide();
+    check(framed == "101", "an Inverse Image's hover frames its Tempered affixes: " + framed.toStdString());
     checkInverseLinks(game, data, ib);
     check(inverseEditor.removeInverse(1) && !ib["talents"][1].contains("inverse") && ib["inverse_inventory"].size() == 1,
           "the Inverse Image goes back to its inventory");
@@ -683,6 +742,7 @@ void checkInverseImage(const Selftest& self) {
     rippleEditor.setBuild(&rb);
     check(cardsShown() > 1, "with a mutation the page keeps its core options");
 
+    checkPrismPools(data);
     // Crafting (owner): a legendary prism never rolls a Haze-type base (one that adds to the core talent),
     // a rare one may; slot 3 offers only the mutation of the base's core talent.
     {
@@ -716,6 +776,7 @@ void checkInverseImage(const Selftest& self) {
             rarity->setCurrentIndex(rarity->findData("rare"));
             check(items(base).join("\n").contains("Add to core talent") && base->currentText().contains("Spell Ripple"),
                   "a rare prism offers Haze-type bases and keeps Spell Ripple");
+            check(!items(base).join("\n").contains("effects of Random Affixes"), "a rare prism is not offered Phantasmagoria");
         }
     }
     if (const char* shot = env("TOB_PRISM_SHOT")) {

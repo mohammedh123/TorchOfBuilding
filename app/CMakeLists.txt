@@ -58,11 +58,16 @@ add_library(tob_app_ui STATIC
     TalentEditor.cpp
     PrismDialog.h
     PrismDialog.cpp
+    PrismBoard.cpp PrismCard.cpp
     SlateEditor.h
     SlateEditor.cpp
     Effects.h
     HoverStyle.h
     HoverStyle.cpp
+    MenuStyle.h
+    MenuStyle.cpp
+    ValueSlider.h
+    ValueSlider.cpp
     KeywordNames.h
     KeywordNames.cpp
     Keywords.h
@@ -212,6 +217,7 @@ add_library(tob_app_main OBJECT
     window_check.cpp
     window_check_builds.cpp
     window_check_config.cpp
+    window_check_controls.cpp
     window_check_dummy.cpp
     window_check_import.cpp
     window_check_language.cpp
@@ -293,7 +299,7 @@ if(Qt6LinguistTools_FOUND)
         CraftUndo.cpp DpsAsk.cpp DpsStrip.cpp ModDps.cpp Searchable.cpp SkillBoard.cpp SkillCard.cpp SkillPicker.cpp
         MainWindow.cpp MainWindowAutoDps.cpp MainWindowFeedback.cpp MainWindowGameItems.cpp MainWindowLinks.cpp MainWindowUpdate.cpp MainWindowBuilds.cpp BuildBrowser.cpp BuildFiles.cpp
         DefenceGlance.cpp LoadoutBar.cpp GameItemsDialog.cpp BuildLinks.cpp Feedback.cpp Updater.cpp
-        HeroEditor.cpp HeroBoard.cpp TraitWords.cpp TalentEditor.cpp PrismDialog.cpp SlateEditor.cpp SlateModDps.cpp PactEditor.cpp PactGives.cpp FollowerEditor.cpp ConfigCatalog.cpp ConfigPage.cpp ConfigWords.cpp PositionBox.cpp RangeMap.cpp AreaPage.cpp
+        HeroEditor.cpp HeroBoard.cpp TraitWords.cpp TalentEditor.cpp PrismDialog.cpp PrismBoard.cpp PrismCard.cpp SlateEditor.cpp SlateModDps.cpp PactEditor.cpp PactGives.cpp FollowerEditor.cpp ConfigCatalog.cpp ConfigPage.cpp ConfigWords.cpp PositionBox.cpp RangeMap.cpp AreaPage.cpp
         NotesPage.cpp SummaryPage.cpp EngineWordsSheet.cpp EngineWordsCalcs.cpp EngineWordsUpgrades.cpp EngineWordsDummy.cpp
         NetherrealmPage.cpp NetherrealmPanel.cpp MobTable.cpp VoidChartWindow.cpp EngineWordsNetherrealm.cpp
         DummyPage.cpp UpgradesPage.cpp UpgradeCard.cpp UpgradeRules.cpp UpgradeMoreCards.cpp -ts ${tob_ts}

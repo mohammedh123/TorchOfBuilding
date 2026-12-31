@@ -12,7 +12,6 @@
 
 #include <QAbstractButton>
 #include <QButtonGroup>
-#include <QComboBox>
 #include <QCursor>
 #include <QFormLayout>
 #include <QHBoxLayout>
@@ -765,7 +764,45 @@ private:
     int maxColumns_;
 };
 
+// The Undetermined Fate's own icon (owner, 2026-12-31) with the slots this one opens along its foot: a gold node for each Medium
+// one, a smaller blue one for each Micro one.
+QPixmap variantPicture(const Variant& v) {
+    static std::map<std::string, QPixmap> made;   // drawn with every tile
+    QPixmap& out = made[v.name];
+    if (!out.isNull()) return out;
+    constexpr double size = 128;
+    out = QPixmap(size, size);
+    out.fill(Qt::transparent);
+    QPainter p(&out);
+    p.setRenderHints(QPainter::Antialiasing | QPainter::SmoothPixmapTransform);
+    if (const QPixmap icon = fateImage("Undetermined Fate"); !icon.isNull()) p.drawPixmap(QRectF(10, 0, 108, 108), icon, QRectF(icon.rect()));
+    constexpr double medium = 15, micro = 10.5, gap = 3;
+    double x = size / 2 - (v.medium * (2 * medium + gap) + v.micro * (2 * micro + gap) - gap) / 2;
+    for (int i = 0; i < v.medium + v.micro; ++i) {
+        const double radius = i < v.medium ? medium : micro;
+        p.setPen(QPen(QColor(20, 20, 26), 4));
+        p.setBrush(fateColour(i < v.medium ? "Medium Fate" : "Micro Fate"));
+        p.drawEllipse(QPointF(x + radius, size - medium - 3), radius, radius);
+        x += 2 * radius + gap;
+    }
+    return out;
+}
+
 } // namespace
+
+// Tiles in rows, as many to a row as fit, each with its picture and whole name (FateTileDelegate).
+static void asTiles(QListWidget* list) {
+    list->setViewMode(QListView::ListMode);
+    list->setFlow(QListView::LeftToRight);
+    list->setWrapping(true);
+    list->setResizeMode(QListView::Adjust);
+    list->setMovement(QListView::Static);
+    list->setGridSize(FateTileDelegate::kTile);
+    list->setUniformItemSizes(true);
+    list->setItemDelegate(new FateTileDelegate(list));
+    list->setMouseTracking(true);
+    list->viewport()->setAttribute(Qt::WA_Hover);
+}
 
 // A board place's key in the hover DPS cache.
 static QString placeKey(const PactEditor::Pick& pick) {
@@ -1411,24 +1448,8 @@ PactEditor::PactEditor(const nlohmann::json& pacts, const nlohmann::json& fates,
     nodeLayout->addWidget(roll_);
     side->addWidget(nodePage_);
 
-    undPage_ = new QWidget;
-    auto* undLayout = new QVBoxLayout(undPage_);
-    undLayout->setContentsMargins(0, 0, 0, 0);
-    undetermined_ = new QComboBox;
-    undetermined_->setObjectName("undetermined");
-    undetermined_->addItem(tr("(None: %1)").arg(linesShown(qtLines(tob::pact::defaultUndetermined())).join(", ")), QString());
-    for (const Variant& var : kVariants) undetermined_->addItem(tr("Undetermined Fate: %1").arg(wordShown(var.name)), var.name);
-    auto* undHint = new QLabel(tr("Opens extra Fate slots on the board. They do not count toward the 9 Micro and 4 Medium Fates."));
-    undHint->setWordWrap(true);
-    undLayout->addWidget(undetermined_);
-    undLayout->addWidget(undHint);
-    side->addWidget(undPage_);
-    auto* variantCards = new TileCards(undetermined_->view(), [this](const QModelIndex& item) {
-        Card c;
-        variantCard(item, c);
-        return c;
-    });
-    rehovers_.push_back([variantCards] { return variantCards->rehover(); });
+    undPage_ = buildVariants();
+    side->addWidget(undPage_, 10);
 
     extraPage_ = new QWidget;
     auto* extraLayout = new QVBoxLayout(extraPage_);
@@ -1468,17 +1489,7 @@ PactEditor::PactEditor(const nlohmann::json& pacts, const nlohmann::json& fates,
     invLayout->addWidget(fateKinds_);
     fateList_ = new FateList;
     fateList_->setObjectName("fateInventory");
-    // Tiles in rows, as many to a row as fit, each with its picture and whole name (FateTileDelegate).
-    fateList_->setViewMode(QListView::ListMode);
-    fateList_->setFlow(QListView::LeftToRight);
-    fateList_->setWrapping(true);
-    fateList_->setResizeMode(QListView::Adjust);
-    fateList_->setMovement(QListView::Static);
-    fateList_->setGridSize(FateTileDelegate::kTile);
-    fateList_->setUniformItemSizes(true);
-    fateList_->setItemDelegate(new FateTileDelegate(fateList_));
-    fateList_->setMouseTracking(true);
-    fateList_->viewport()->setAttribute(Qt::WA_Hover);
+    asTiles(fateList_);
     fateList_->setMinimumHeight(180);   // the panel still fits a small window
     invLayout->addWidget(fateList_, 1);
     auto* fateCards = new TileCards(fateList_, [this](const QModelIndex& item) {
@@ -1530,9 +1541,6 @@ PactEditor::PactEditor(const nlohmann::json& pacts, const nlohmann::json& fates,
     sideBox->setMinimumWidth(320);
     outer->addWidget(sideBox, 2);
 
-    connect(undetermined_, &QComboBox::currentIndexChanged, this, [this] {
-        if (!updating_) detailsEdited(undetermined_);
-    });
     connect(levels_, &QButtonGroup::idClicked, this, [this] {
         if (!updating_) detailsEdited(levels_);
     });
@@ -1678,7 +1686,7 @@ void PactEditor::showDetails() {
     const Variant* var = variantNamed(und.value("variant", ""));
     if (pick_.part == Part::Undetermined) {
         where = wordShown("Undetermined slot");
-        undetermined_->setCurrentIndex(var ? std::max(0, undetermined_->findData(qs(var->name))) : 0);
+        showVariant(var ? QString(var->name) : QString());
     }
     if (var && pick_.part == Part::Extra) {
         const int e = pick_.index;
@@ -1840,8 +1848,8 @@ void PactEditor::detailsEdited(QObject* from) {
         if (pick_.part == Part::Undetermined) switchUndetermined(p, -1);
         else if (pick_.part == Part::Extra) switchUndetermined(p, pick_.index);
         else switchChain(p, pick_.part == Part::Major ? kMajorStep : chainStep(pick_.index));
-    } else if (from == undetermined_) {
-        const QString variant = undetermined_->currentData().toString();
+    } else if (from == variantList_) {
+        const QString variant = pickedVariant_;
         if (p.value("undetermined", nlohmann::json::object()).value("variant", "") != variant.toStdString()) setVariant(p, variant);
     }
     finish();
@@ -1912,6 +1920,7 @@ nlohmann::json PactEditor::edited(nlohmann::json build, int pact, const std::fun
 QListWidget* PactEditor::rankedList() const {
     if (!build_) return nullptr;
     if (pick_.part == Part::Portrait || pick_.part == Part::Major) return pactList_;
+    // Not the Undetermined Fates: each opens with empty slots, whose DPS says nothing (owner, 2026-12-31).
     return pick_.part == Part::Undetermined || inventory_->isHidden() ? nullptr : fateList_;
 }
 
@@ -2107,18 +2116,6 @@ DpsAsk PactEditor::levelAsk(int lv) const {
     return a.ask;
 }
 
-// An Undetermined Fate chosen in the selected Undetermined slot, its extra slots empty (empty: none, the +6% back).
-DpsAsk PactEditor::variantAsk(const QString& variant) const {
-    if (!build_ || pick_.part != Part::Undetermined) return {};
-    const nlohmann::json& p = entry(pick_.pact);
-    if (p.value("kind", "") != "pact" || !pacts_.contains(p.value("name", ""))) return {};
-    const Variant* now = variantNamed(p.value("undetermined", nlohmann::json::object()).value("variant", ""));
-    if ((now ? QString(now->name) : QString()) == variant) return {};
-    AskBuilder a{*build_, pick_.pact, {}, [this](int i, const auto& edit) { return withEntry(i, edit); }};
-    a.add(tr("Choosing it: %1 DPS"), [variant](nlohmann::json& e) { setVariant(e, variant); });
-    return a.ask;
-}
-
 QString PactEditor::syncText(const DpsAsk& ask) const {
     return dpsOf_ ? dpsLinesText(dpsLines(ask, dpsOfAll(ask, dpsOf_))) : QString();
 }
@@ -2126,7 +2123,6 @@ QString PactEditor::placeDpsText(const Pick& pick) const { return syncText(place
 QString PactEditor::pactDpsText(const QString& name) const { return syncText(pactAsk(name)); }
 QString PactEditor::fateDpsText(const QString& fate) const { return syncText(fateAsk(fate)); }
 QString PactEditor::levelDpsText(int level) const { return syncText(levelAsk(level)); }
-QString PactEditor::variantDpsText(const QString& variant) const { return syncText(variantAsk(variant)); }
 
 std::optional<QString> PactEditor::askPlaceDps(const Pick& pick) {
     if (!dpsOf_ || !build_) return QString();
@@ -2237,7 +2233,72 @@ bool PactEditor::levelCard(int lv, Card& card) {
     return true;
 }
 
-// An Undetermined Fate's entry in its dropdown: the slots it opens, and the DPS change of choosing it.
+// The Undetermined Fates (owner, 2026-12-30: they were a drop-down): a tile each, one click chooses; Enter in the search takes
+// the first one it leaves.
+QWidget* PactEditor::buildVariants() {
+    auto* page = new QWidget;
+    auto* layout = new QVBoxLayout(page);
+    layout->setContentsMargins(0, 0, 0, 0);
+    auto* hint = new QLabel(tr("Opens extra Fate slots on the board. They do not count toward the 9 Micro and 4 Medium Fates."));
+    hint->setWordWrap(true);
+    layout->addWidget(hint);
+    variantSearch_ = new QLineEdit;
+    variantSearch_->setObjectName("variantSearch");
+    variantSearch_->setPlaceholderText(tr("Search Undetermined Fates"));
+    variantSearch_->setClearButtonEnabled(true);
+    layout->addWidget(variantSearch_);
+    variantList_ = new FateList({134, FateTileDelegate::kTile.height()});   // two to a row in the narrowest panel
+    variantList_->setObjectName("undetermined");
+    asTiles(variantList_);
+    variantList_->setMinimumHeight(180);
+    const auto add = [this](const Variant* v, const QString& text) {
+        auto* item = new PictureTile([this, v] {
+            // None: the empty node's own icon, the +6% one of the Pactspirit chosen (owner, 2026-12-31).
+            return v ? variantPicture(*v) : build_ ? pactNodeImage(entry(pick_.pact).value("name", ""), 11) : QPixmap();
+        }, text, variantList_);
+        item->setData(Qt::UserRole, v ? QString(v->name) : QString());
+        item->setData(Qt::UserRole + 2, (text + " " + (v ? v->name : "none")).toLower());
+        item->setForeground(v ? fateColour(v->medium ? "Medium Fate" : "Micro Fate") : kUndeterminedColour.lighter(150));
+    };
+    add(nullptr, tr("None"));   // its hover card has the empty slot's own effect
+    for (const Variant& v : kVariants) add(&v, wordShown(v.name));
+    layout->addWidget(variantList_, 1);
+    auto* cards = new TileCards(variantList_, [this](const QModelIndex& item) {
+        Card c;
+        variantCard(item, c);
+        return c;
+    });
+    rehovers_.push_back([cards] { return cards->rehover(); });
+    const auto choose = [this](QListWidgetItem* item) {
+        if (updating_ || !item) return;
+        pickedVariant_ = item->data(Qt::UserRole).toString();
+        detailsEdited(variantList_);
+    };
+    connect(variantSearch_, &QLineEdit::textChanged, this, [this] { filterVariants(); });
+    connect(variantSearch_, &QLineEdit::returnPressed, this, [this, choose] {
+        for (int i = 0; i < variantList_->count(); ++i)
+            if (!variantList_->item(i)->isHidden()) return choose(variantList_->item(i));
+    });
+    connect(variantList_, &QListWidget::itemClicked, this, choose);
+    connect(variantList_, &QListWidget::itemActivated, this, choose);   // Enter on the list
+    return page;
+}
+
+// The words as typed, in their order: "2 medium 1 micro" is not "1 Medium + 2 Micro".
+void PactEditor::filterVariants() {
+    const auto plain = [](QString text) { return text.toLower().replace('+', ' ').simplified(); };
+    const QString typed = plain(variantSearch_->text());
+    for (int i = 0; i < variantList_->count(); ++i)
+        variantList_->item(i)->setHidden(!plain(variantList_->item(i)->data(Qt::UserRole + 2).toString()).contains(typed));
+}
+
+void PactEditor::showVariant(const QString& current) {
+    variantList_->clearSelection();
+    for (int i = 0; i < variantList_->count(); ++i)
+        if (variantList_->item(i)->data(Qt::UserRole).toString() == current) variantList_->item(i)->setSelected(true);
+}
+
+// An Undetermined Fate's tile: the slots it opens.
 void PactEditor::variantCard(const QModelIndex& item, Card& card) {
     const QString variant = item.data(Qt::UserRole).toString();
     const Variant* v = variantNamed(variant.toStdString());
@@ -2245,8 +2306,8 @@ void PactEditor::variantCard(const QModelIndex& item, Card& card) {
     if (v && v->medium) adds << tr("Adds %1 Medium Destiny Slot(s)").arg(v->medium);
     if (v && v->micro) adds << tr("Adds %1 Micro Destiny Slot(s)").arg(v->micro);
     card = v ? Card{"Undetermined Fate", wordShown(v->name), "Ultimate", fateImage("Undetermined Fate"), adds, true}
-             : Card{tr("Undetermined slot"), tr("Empty: its own effect"), {}, {}, qtLines(tob::pact::defaultUndetermined())};
-    addDps(card, QString("variant:%1:%2").arg(pick_.pact).arg(variant), [this, variant] { return variantAsk(variant); });
+             : Card{tr("Undetermined slot"), tr("Empty: its own effect"), {}, pactNodeImage(entry(pick_.pact).value("name", ""), 11),
+                  qtLines(tob::pact::defaultUndetermined())};
 }
 
 // Remove (the Pactspirit) and the Fate inventory's Restore / Empty button: the DPS change of a click.

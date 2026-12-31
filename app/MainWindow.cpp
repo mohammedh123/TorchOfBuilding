@@ -1025,8 +1025,10 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), state_(std::make_
     try {
         data_ = files.engine.get();
         craftData_ = files.editors.get();
-        setSkillIconDir(QDir(dataDir_).filePath("icons"));
-        loadGameImages(dataDir_);
+        // Dev: TOB_ICON_DIR=<folder> reads the pictures there instead (a git worktree has none), as the Crafter self-check does.
+        const QString icons = qEnvironmentVariable("TOB_ICON_DIR", QDir(dataDir_).filePath("icons"));
+        setSkillIconDir(icons);
+        loadGameImages(dataDir_, icons);
         keywords::load(dataDir_, gameNames(data_, craftData_, dataDir_));
     } catch (const std::exception& e) {
         dataError_ = QString::fromStdString(e.what());

@@ -20,7 +20,8 @@ QPixmap coreTalentImage(const std::string& boardSlug, const std::string& name); 
 QPixmap talentImage(const std::string& boardSlug, int col, int row);
 QPixmap pactspiritImage(const std::string& name);   // "Red Umbrella"
 QPixmap fateImage(const std::string& name);         // "Micro Fate: Fire Resistance"
-QPixmap prismImage(const std::string& name);        // "Ethereal Prism: Haze", "Inverse Image"
+// "Ethereal Prism: Haze", "Inverse Image"; rare: a replacement prism's purple picture (the gold one while that is not there).
+QPixmap prismImage(const std::string& name, bool rare = false);
 // A Pactspirit's wheel node by its "order": 1-9 the branch, 10 the Major node, 11 the Undetermined slot, 12+ the
 // Destiny slots it opens.
 QPixmap pactNodeImage(const std::string& pactspirit, int order);

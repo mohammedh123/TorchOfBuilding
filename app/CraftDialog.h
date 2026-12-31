@@ -29,6 +29,7 @@ struct ModDpsAsk;
 struct ModDpsPass;
 struct ModDpsValue;
 class CraftUndo;
+class ValueSlider;
 class QComboBox;
 class QFormLayout;
 class QGroupBox;
@@ -390,7 +391,13 @@ private:
     void buildLegendaryBoard();
     void refreshLegendaryBoard();
     QVBoxLayout* legendarySlotsLayout_ = nullptr;
-    QFormLayout* headForm_ = nullptr;   // Item, Gear type, Base, Item level, Corrosion
+    QFormLayout* headForm_ = nullptr;   // Item, Gear type, Base, Item level, Corrosion, Energy
+    // The item's Energy (gearenergy), set while it is crafted: at its most it stays so when another base holds more or less.
+    ValueSlider* energy_ = nullptr;   // null when only read for its card
+    int energyMost_ = 0;              // for the base as it is
+    void addHeadRows();
+    void refreshEnergy(bool first = false);
+    void setEnergy(int energy);
     QLabel* legendaryDetailHint_ = nullptr;
     std::vector<BoardSlot*> legendaryButtons_;
     std::vector<QWidget*> legendaryHolders_;

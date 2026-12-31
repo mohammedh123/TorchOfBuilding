@@ -942,20 +942,49 @@ def _named_mutation(f: Fetcher, text: str, ids: dict[str, str], sep: str) -> str
     return text[:m.start(1)] + f"[{name}] " + sep.join(lines)
 
 
+def _as_in_game(text: str) -> str:
+    """A Phantasmagoria's Numbed Effect is +26% in game (the owner's odds list, 2026-12-31, whose other 65 affixes read as
+    tlidb's); tlidb has 26.5%."""
+    return re.sub(r"(^|also gain: )26\.5% Numbed Effect$", r"\1+26% Numbed Effect", text)
+
+
+# What slot 2 of a rare prism can roll, each for Micro and for Medium talents at 3.125% (the owner's in-game odds list of a
+# Haze, 2026-12-31; tlidb does not tell the rarities apart).
+PRISM_RARE_SLOT2 = [
+    "+6% Attack Damage", "+6% Spell Damage", "+6% Damage Over Time", "+6% Minion Damage", "+6% Affliction Effect",
+    "+2% Attack and Cast Speed | +2% Minion Attack and Cast Speed", "+10% Critical Strike Rating | +10% Minion Critical Strike Rating",
+    "+6% Critical Strike Damage | +6% Minion Critical Strike Damage", "+2% Max Life", "+4% Max Mana", "+2% Defense",
+    "+1% Elemental and Erosion Resistance", "+4% Cold Resistance", "+4% Fire Resistance", "+4% Lightning Resistance", "+4% Erosion Resistance",
+]
+
+
+def _amplified(html: str) -> dict[str, str]:
+    """Slot 2 and 3 affixes of a prism with a replacement core talent -> the same affix on a Phantasmagoria, whose +75%
+    is already in it. The Craft page has each affix once per kind of prism, told apart by the id's first digits: 1214 the
+    plain numbers again, 1224 the boosted ones, 1234 a replacement's (as the owner's prisms in the game log)."""
+    texts: dict[str, str] = {}
+    for tr in BeautifulSoup(html, "html.parser").select("tr"):
+        tds = tr.find_all("td")
+        if len(tds) == 3 and tds[2].get_text(strip=True).startswith("Prism Gauge"):
+            texts[tr.select_one("[data-modifier-id]")["data-modifier-id"]] = _as_in_game(" | ".join(text_lines(tds[0])))
+    return {text: texts["1224" + i[4:]] for i, text in texts.items() if i.startswith("1234") and texts["1224" + i[4:]] != text}
+
+
 def cmd_prisms(f: Fetcher) -> None:
     """Ethereal Prism pools from tlidb's Craft page (owner's slot rules):
     base affixes (an addition to the page's core talent, a replacement core talent, or the +75% random
     affix effect), slot 1 areas, slot 2 "within the area" effects (Rare gauges), slot 3 legendary effects
-    (Legendary gauges and core talent mutations). Replacement core talents' effects come from the
+    (Legendary gauges and core talent mutations), "amplified" which of them a Phantasmagoria has instead (owner,
+    2026-12-31: each prism is offered only its own). Replacement core talents' effects come from the
     "[Name] ..." text of the mutation rows."""
     rows = []
     craft = f.get("Craft")
     ids = _modifier_texts(craft)
     for table in parse_tables(craft):
         if table["rows"] and _cell(table["rows"][0], "Source") == "Ethereal Prism":
-            rows = [{"text": _cell(r, "Affix Effect"), "type": _cell(r, "Type")} for r in table["rows"]]
+            rows = [{"text": _as_in_game(_cell(r, "Affix Effect")), "type": _cell(r, "Type")} for r in table["rows"]]
     seen = set()
-    data = {"base": [], "area": [], "slot2": [], "slot3": [], "replacements": {}}
+    data = {"base": [], "area": [], "slot2": [], "slot3": [], "amplified": _amplified(craft), "replacements": {}}
     for r in rows:
         text, kind = r["text"], r["type"]
         if (text, kind) in seen:
@@ -990,6 +1019,9 @@ def cmd_prisms(f: Fetcher) -> None:
         if base["kind"] == "replacement" and name not in data["replacements"]:
             if lines := _core_effect(f, name):
                 data["replacements"][name] = lines
+    data["rare_slot2"] = [f"All {kind} Talent within the area also gain: {line}" for kind in ("Micro", "Medium") for line in PRISM_RARE_SLOT2]
+    if missing := set(data["rare_slot2"]) - set(data["slot2"]):
+        raise SystemExit(f"rare prism affixes tlidb words otherwise: {sorted(missing)}")
     data["area"] = sorted(set(data["area"]), key=lambda a: [int(x) for x in a.split("x")])
     print(f"  {len(data['base'])} base, {len(data['area'])} areas, {len(data['slot2'])} slot 2, "
           f"{len(data['slot3'])} slot 3, {len(data['replacements'])} replacement cores")
@@ -1148,7 +1180,7 @@ def cmd_ids(f: Fetcher) -> None:
                       ("divinity", "Divinity_Slate")):
         out[key] = _modifier_texts(f.get(slug))
     for key in ("affixes", "prisms"):
-        out[key] = {i: _named_mutation(f, text, out["prisms"], " ") for i, text in out[key].items()}
+        out[key] = {i: _as_in_game(_named_mutation(f, text, out["prisms"], " ")) for i, text in out[key].items()}
     # Nether King slate talents: talent cards ("data-talent-id") rather than modifier ids; a card's lines joined " | ".
     out["slate_talents"] = {}
     for slug in ("Nether_Kings_Divinity",):
@@ -1825,6 +1857,7 @@ def cmd_images(f: Fetcher) -> None:
         ("slates", "slates", ["Nether_Kings_Divinity"], "TalentSlate"),
         ("pactspirits", "pactspirits", ["Pactspirit"], "Pet"),
         ("fates", "fates", ["Destiny"], "DestinyFate"),
+        ("fates", "fates", ["Destiny"], "Item"),   # the Undetermined Fate, apart from the others
         ("heroes", "heroes", ["Hero"], "Portrait"),
         ("follower_skills", "skills", ["Modularization_Skill", "Tartarus_Skill", "Origin_Tartarus_Skill"], "CommonSkill"),
         ("followers", "followers", ["Follower"], "S16"),
@@ -1837,10 +1870,14 @@ def cmd_images(f: Fetcher) -> None:
         for page in pages:
             for url, card in _image_cards(f.get(page), folder):
                 a = card.select_one("div.flex-grow-1 a[href]")
+                if (key, folder) == ("fates", "Item") and a and a["href"] != "Undetermined_Fate":
+                    continue   # the materials beside it
                 if a:
                     entry = {"slug": a["href"], "name": a.get_text(strip=True), "image": keep(kind, url)}
                     if key == "gear_bases":
                         entry["type"] = page.replace("_", " ")
+                    if re.search(r"LengJing_Purple\d", url):   # tlidb shows the legendary's; the rare one's is beside it
+                        entry["rare"] = keep(kind, url.replace("_Purple", "_Blue"))
                     entries.append(entry)
     # The Blending materials' pictures, kept for later use, and which rituals are Ultimate (tlidb's "Aromatic Talent"
     # ones): the item card draws a red pot beside those and an orange one beside the rest (the app draws the pot; the

@@ -1213,7 +1213,7 @@ void checkPacts(MainWindow& w, const nlohmann::json& build, const Check& check, 
             page.select({0, part, index});
             look(textsIn(page, true), what);
             look({page.placeDpsText({0, part, index}), page.fateDpsText("Micro Fate: Armor"), page.fateDpsText({}), page.pactDpsText("Red Umbrella"),
-                  page.levelDpsText(2), page.variantDpsText("2 Medium"), page.variantDpsText({})}, what);
+                  page.levelDpsText(2)}, what);
         }
         look(page.boardTexts(), what);
     };
@@ -1238,12 +1238,16 @@ void checkPacts(MainWindow& w, const nlohmann::json& build, const Check& check, 
     lines << QString("     the Pactspirits took %1 ms").arg(time.restart());
 
     // An Undetermined Fate of each kind with its slots, and every Fate through a slot that takes it.
-    auto* variants = page.findChild<QComboBox*>("undetermined");
+    auto* variants = page.findChild<QListWidget*>("undetermined");
     auto* fateList = page.findChild<QListWidget*>("fateInventory");
     int kinds = 0, filled = 0;
     for (int v = 1; variants && v < variants->count(); ++v, ++kinds) {
         page.select({0, Part::Undetermined, 0});
-        variants->setCurrentIndex(v);
+        for (int i = 0; i < variants->count(); ++i)   // they stand by DPS
+            if (variants->item(i)->data(Qt::UserRole).toString() == tob::pact::kVariants[v - 1].name) {
+                emit variants->itemClicked(variants->item(i));
+                break;
+            }
         look(textsIn(page, true), "Undetermined Fate");
         look(page.boardTexts(), "Undetermined Fate");
         if (v + 1 == variants->count()) save(page, "pacts_undetermined");

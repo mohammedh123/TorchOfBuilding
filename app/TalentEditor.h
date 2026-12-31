@@ -120,6 +120,9 @@ public:
     static QPointF miniCentre(int col, int row, int node);
     std::pair<int, int> miniCell(int page, QPointF at, int node) const;   // the talent there, else {-1, -1}
 
+public:
+    PrismDps prismDps(bool inverse);   // for a crafting window
+
 signals:
     void changed();
 
@@ -158,7 +161,6 @@ private:
     void stopPlacing();
     bool install(int page, bool inverse, int index, int col, int row);
     bool takeOff(int page, bool inverse);
-    PrismDps prismDps(bool inverse);
     void slotMenu(int page, bool inverse);
     QString placementPreview(int page, int col, int row) const;
     bool eventFilter(QObject* watched, QEvent* event) override;

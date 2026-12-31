@@ -1,4 +1,5 @@
 #include "HoverStyle.h"
+#include "MenuStyle.h"
 #include "Theme.h"
 
 #include <QAbstractButton>
@@ -7,6 +8,7 @@
 #include <QComboBox>
 #include <QEvent>
 #include <QLayout>
+#include <QMenu>
 #include <QPainter>
 #include <QPushButton>
 #include <QStyleFactory>
@@ -77,6 +79,7 @@ void HoverStyle::polish(QWidget* w) {
     if (qobject_cast<QAbstractButton*>(w) || qobject_cast<QComboBox*>(w) || qobject_cast<QAbstractSpinBox*>(w) ||
         qobject_cast<QTabBar*>(w))
         w->setAttribute(Qt::WA_Hover);
+    if (auto* menu = qobject_cast<QMenu*>(w)) menustyle::polish(menu);
     // Qt's tooltip window: see-through outside the rounded panel PE_PanelTipLabel draws.
     if (w->inherits("QTipLabel")) w->setAttribute(Qt::WA_TranslucentBackground);
     if (qobject_cast<QPushButton*>(w) || qobject_cast<QToolButton*>(w) || qobject_cast<QCheckBox*>(w))
@@ -93,6 +96,8 @@ void HoverStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption* o, QPain
         p->restore();
         return;
     }
+    if (pe == PE_PanelMenu) return menustyle::paintPanel(*o, p);
+    if (pe == PE_FrameMenu) return;   // the panel has it
     QProxyStyle::drawPrimitive(pe, o, p, w);
     if (pe == PE_PanelButtonCommand || pe == PE_PanelButtonTool || pe == PE_PanelButtonBevel) feedback(o, p, o->rect);
 }
@@ -103,12 +108,32 @@ void HoverStyle::drawComplexControl(ComplexControl cc, const QStyleOptionComplex
 }
 
 void HoverStyle::drawControl(ControlElement ce, const QStyleOption* o, QPainter* p, const QWidget* w) const {
+    if (ce == CE_MenuItem)
+        if (const auto* item = qstyleoption_cast<const QStyleOptionMenuItem*>(o)) return menustyle::paintItem(*item, p, qobject_cast<const QMenu*>(w));
+    if (ce == CE_MenuEmptyArea) return;
     QProxyStyle::drawControl(ce, o, p, w);
     if (ce == CE_TabBarTabShape && !(o->state & State_Selected)) feedback(o, p, o->rect.adjusted(1, 1, -1, 0));
+}
+
+QSize HoverStyle::sizeFromContents(ContentsType ct, const QStyleOption* o, const QSize& size, const QWidget* w) const {
+    if (ct == CT_MenuItem)
+        if (const auto* item = qstyleoption_cast<const QStyleOptionMenuItem*>(o)) return menustyle::itemSize(*item, size);
+    return QProxyStyle::sizeFromContents(ct, o, size, w);
+}
+
+int HoverStyle::styleHint(StyleHint hint, const QStyleOption* o, const QWidget* w, QStyleHintReturn* data) const {
+    if (hint == SH_Menu_SupportsSections) return 1;
+    if (hint == SH_Menu_Mask) return 0;   // see-through corners instead
+    return QProxyStyle::styleHint(hint, o, w, data);
 }
 
 int HoverStyle::pixelMetric(PixelMetric m, const QStyleOption* o, const QWidget* w) const {
     // Room inside a tooltip for its rounded corners.
     if (m == PM_ToolTipLabelFrameWidth) return 4;
+    if (qobject_cast<const QMenu*>(w)) {
+        if (m == PM_SmallIconSize) return menustyle::kIcon;
+        if (m == PM_MenuPanelWidth) return 1;
+        if (m == PM_MenuHMargin || m == PM_MenuVMargin) return 5;
+    }
     return QProxyStyle::pixelMetric(m, o, w);
 }

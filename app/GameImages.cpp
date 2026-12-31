@@ -18,7 +18,7 @@ struct Index {
     std::map<std::string, std::string> boards;                             // board slug -> file
     std::map<std::pair<std::string, std::string>, std::string> cores;     // (board, name) -> file
     std::map<std::tuple<std::string, int, int>, std::string> nodes;       // (board, col, row) -> file
-    std::map<std::string, std::string> pactspirits, fates, prisms;        // name -> file
+    std::map<std::string, std::string> pactspirits, fates, prisms, rarePrisms;   // name -> file
     std::map<std::string, std::string> gear, gearBases;                   // legendary / base name -> file
     std::map<std::string, std::string> followers, followerSkills;         // letter / Tartarus skill name -> file
     std::map<std::string, std::string> heroes, memories;                  // trait tree slug / memory name -> file
@@ -78,7 +78,10 @@ void loadGameImages(const QString& dataDir, const QString& iconDir) {
         k.nodes[{e.value("board", ""), e.value("col", -1), e.value("row", -1)}] = e.value("image", "");
     for (const auto& e : j.value("pactspirits", nlohmann::json::array())) k.pactspirits[e.value("name", "")] = e.value("image", "");
     for (const auto& e : j.value("fates", nlohmann::json::array())) k.fates[e.value("name", "")] = e.value("image", "");
-    for (const auto& e : j.value("prisms", nlohmann::json::array())) k.prisms[e.value("name", "")] = e.value("image", "");
+    for (const auto& e : j.value("prisms", nlohmann::json::array())) {
+        k.prisms[e.value("name", "")] = e.value("image", "");
+        if (e.contains("rare")) k.rarePrisms[e.value("name", "")] = e.value("rare", "");
+    }
     for (const auto& e : j.value("gear", nlohmann::json::array())) k.gear[e.value("name", "")] = e.value("image", "");
     for (const auto& e : j.value("gear_bases", nlohmann::json::array())) k.gearBases[e.value("name", "")] = e.value("image", "");
     for (const auto& e : j.value("followers", nlohmann::json::array())) k.followers[e.value("name", "")] = e.value("image", "");
@@ -151,7 +154,9 @@ QPixmap fateImage(const std::string& name) {
     return it == index().fates.end() ? QPixmap() : load(it->second);
 }
 
-QPixmap prismImage(const std::string& name) {
+QPixmap prismImage(const std::string& name, bool rare) {
+    if (const auto it = index().rarePrisms.find(name); rare && it != index().rarePrisms.end())
+        if (const QPixmap own = load(it->second); !own.isNull()) return own;
     const auto it = index().prisms.find(name);
     return it == index().prisms.end() ? QPixmap() : load(it->second);
 }

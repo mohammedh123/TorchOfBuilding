@@ -2,6 +2,7 @@
 
 #include "EngineWords.h"
 #include "GameImages.h"
+#include "PrismDialog.h"
 #include "Lang.h"
 #include "Theme.h"
 #include "UpgradesPage.h"
@@ -123,7 +124,7 @@ QPixmap talentTree(const nlohmann::json& panel, const nlohmann::json* was, const
             p.setBrush(QColor(20, 18, 24));
             p.drawEllipse(box);
             p.setOpacity(points > 0 || prism || inverse ? 1.0 : 0.35);
-            const QPixmap picture = prism ? prismImage(panel["prism"].value("name", "")) : inverse ? prismImage("Inverse Image")
+            const QPixmap picture = prism ? prismPicture(panel["prism"]) : inverse ? prismImage("Inverse Image")
                                           : talentImage(board.value("slug", ""), source.first, source.second);
             p.drawPixmap(box.adjusted(2, 2, -2, -2), picture, picture.rect());
             if (picture.isNull()) {

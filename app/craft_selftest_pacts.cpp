@@ -213,18 +213,21 @@ void checkPactDpsLines(const tob::GameData& game, const CraftData& data, const n
     const QString sameFate = page.fateDpsText("Micro Fate: Critical Strike Damage"), restore = page.fateDpsText(""),
                   fate = page.fateDpsText("Micro Fate: Block Ratio");
     page.select({1, Part::Undetermined, 0});
-    const QString variant = page.variantDpsText("1 Micro"), noVariant = page.variantDpsText("");
-    // An Undetermined Fate chosen as its dropdown does: removing it gives the +6% back; its empty extra slot takes a Fate.
-    QComboBox* box = page.findChild<QComboBox*>("undetermined");
-    box->setCurrentIndex(box->findData("1 Micro"));
+    // An Undetermined Fate chosen by a click on its tile: removing it gives the +6% back; its empty extra slot takes a Fate.
+    auto* kinds = page.findChild<QListWidget*>("undetermined");
+    for (int i = 0; kinds && i < kinds->count(); ++i)
+        if (kinds->item(i)->data(Qt::UserRole) == "1 Micro") {
+            emit kinds->itemClicked(kinds->item(i));
+            break;
+        }
     const QString removeUndetermined = page.placeDpsText({1, Part::Undetermined, 0}),
                   emptyExtra = page.placeDpsText({1, Part::Extra, 0});
     page.select({1, Part::Extra, 0});
     const QString extraFate = page.fateDpsText("Micro Fate: Critical Strike Damage");
     std::printf("    pact hovers: portrait %s | node %s | major %s | level 6 %s | Dreamweaver %s | restore %s | Block Ratio %s"
-                " | 1 Micro %s | remove it %s | extra slot %s\n",
+                " | remove 1 Micro %s | extra slot %s\n",
                 qPrintable(portrait), qPrintable(QString(node).replace('\n', " / ")), qPrintable(major), qPrintable(level),
-                qPrintable(pact), qPrintable(restore), qPrintable(fate), qPrintable(variant), qPrintable(removeUndetermined),
+                qPrintable(pact), qPrintable(restore), qPrintable(fate), qPrintable(removeUndetermined),
                 qPrintable(extraFate));
     const QStringList nodeLines = node.split('\n');
     check(portrait.startsWith("Removing this Pactspirit: -") && nodeLines.size() == 2 &&
@@ -237,10 +240,9 @@ void checkPactDpsLines(const tob::GameData& game, const CraftData& data, const n
           "restoring a node's own effect");
     check(level.startsWith("Setting it to level 6: ") && sameLevel.isEmpty() && pact.startsWith("Putting it on this portrait: ") &&
               samePact.isEmpty() && sameFate.isEmpty() && fate.startsWith("Putting it in this slot: ") &&
-              variant.startsWith("Choosing it: -") && noVariant.isEmpty() &&
               removeUndetermined.startsWith("Removing the Undetermined Fate: +") && emptyExtra.isEmpty() &&
               extraFate.startsWith("Putting it in this slot: +"),
-          "Pactspirit hovers: a level, a Pactspirit, a Fate and an Undetermined Fate offered show their DPS change; what "
+          "Pactspirit hovers: a level, a Pactspirit and a Fate offered show their DPS change; what "
           "is already there shows none");
 }
 
@@ -708,7 +710,11 @@ void checkPactspirits(const Selftest& self) {
     {   // The in-game style page: clicking a node edits it beside the board.
         PactEditor shown(data.pactspirits, data.fates);
         shown.setBuild(&page);
-        auto box = [&](const char* name) { return shown.findChild<QComboBox*>(name); };
+        auto choose = [&](const char* variant) {   // an Undetermined Fate, as a click on its tile
+            auto* kinds = shown.findChild<QListWidget*>("undetermined");
+            for (int i = 0; i < kinds->count(); ++i)
+                if (kinds->item(i)->data(Qt::UserRole) == variant) return emit kinds->itemClicked(kinds->item(i));
+        };
         using Part = PactEditor::Part;
         // The Fate inventory: a click on a tile puts that Fate in the slot.
         auto* inventory = shown.findChild<QListWidget*>("fateInventory");
@@ -759,13 +765,12 @@ void checkPactspirits(const Selftest& self) {
         check(onlyKismets, "a Medium node's Kismet tab shows only Kismets");
         kinds->setCurrentIndex(0);
         shown.select({1, Part::Undetermined, 0});
-        box("undetermined")->setCurrentIndex(box("undetermined")->findData("1 Medium + 2 Micro"));
+        choose("1 Medium + 2 Micro");
         check(page["pactspirits"][1]["undetermined"]["variant"] == "1 Medium + 2 Micro", "an Undetermined Fate on the clicked slot");
-        const int twoOne = box("undetermined")->findData("2 Medium + 1 Micro");   // a player's report, 2026-12-30: it was missing
-        box("undetermined")->setCurrentIndex(twoOne);
+        choose("2 Medium + 1 Micro");   // a player's report, 2026-12-30: it was missing
         const nlohmann::json widest = page["pactspirits"][1]["undetermined"];
-        box("undetermined")->setCurrentIndex(box("undetermined")->findData("1 Medium + 2 Micro"));
-        check(twoOne >= 0 && widest["variant"] == "2 Medium + 1 Micro", "the Undetermined Fate with 2 Medium and 1 Micro slots can be picked");
+        choose("1 Medium + 2 Micro");
+        check(widest["variant"] == "2 Medium + 1 Micro", "the Undetermined Fate with 2 Medium and 1 Micro slots can be picked");
         std::string medium;
         for (const auto& f : data.fates)
             if (medium.empty() && f.value("kind", "") == "Medium Fate") medium = f.value("name", "");

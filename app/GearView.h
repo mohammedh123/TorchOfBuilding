@@ -41,6 +41,8 @@ struct ItemCard {
         QString detailText;   // the Details view's text: each rolled value with its range, "+52(43-60) Intelligence"
         QString tierLabel;    // the Details view's tier box ("T1", "T0+"); empty keeps the diamond (base affixes)
         bool brand = false;   // a slate's Brand Talent Node: a framed diamond
+        QColor frame = {};    // a box around it (cardBox): a prism's area, an Inverse Image's Tempered affix; transparent keeps it in line
+        bool hollow = false;  // an empty affix: the diamond's outline
     };
     std::vector<Row> rows;
     // The Details view's section headings, by section: "Base Affix (1/2)", "Pre-fix (3/3)", "Legendary affix".
@@ -58,6 +60,9 @@ ItemCard inLanguage(ItemCard card);
 
 // A modifier's diamond colour for a tier: T0 (and 0+) red, T1 orange, T2-T4 purple, T5-T7 teal.
 QColor tierColor(int tier);
+
+// The box around a card's row in its frame's colour, bluish inside for a Tempered affix; the row goes in its layout.
+QFrame* cardBox(const ItemCard::Row& row);
 
 // The Details view's tier box: the tier ("T1") in its colour, framed in it, on a dark ground.
 QPixmap tierBox(const QString& label, const QColor& color, double scale = 1.0);   // scale: a bigger box

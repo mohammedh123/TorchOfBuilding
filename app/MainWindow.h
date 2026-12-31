@@ -73,6 +73,8 @@ public:
     void showImportChecks(const QString& tab, const QStringList& checks);
     // The window check: an edit is waiting for the pause before its recalculation.
     bool recalculationWaits() const;
+    const nlohmann::json& build() const { return build_; }   // the window check: the open build, and the data folder
+    const QString& dataFolder() const { return dataDir_; }
     // Price checks read from the game's log while the app is open (MainWindowGameItems.cpp): the window check's hooks.
     GameLogWatcher* gameLogWatcher() const { return gameLog_; }
     const std::vector<PriceCheckedItem>& gameItems() const;

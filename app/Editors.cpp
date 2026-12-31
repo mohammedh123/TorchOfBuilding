@@ -7,7 +7,9 @@
 #include "SkillCard.h"
 #include "SkillPicker.h"
 #include "Theme.h"
+#include "ValueSlider.h"
 #include "GameImages.h"
+#include "MenuStyle.h"
 #include "Lang.h"
 #include "HeroEditor.h"
 #include "NewItemWizard.h"
@@ -2236,11 +2238,10 @@ const SlotPlace kSlotGrid[] = {{"Helmet", "Helmet", ""}, {"Chest", "Chest", ""},
     QT_TRANSLATE_NOOP("GearEditor", "Main hand"), QT_TRANSLATE_NOOP("GearEditor", "Off hand"),
     QT_TRANSLATE_NOOP("GearEditor", "Main Hand"), QT_TRANSLATE_NOOP("GearEditor", "Off Hand")};
 
-// "+1.23% DPS" for a menu entry (menus show plain text).
-QString plainChange(double base, double now) {
-    if (!std::isfinite(now) || !std::isfinite(base) || base <= 0.0) return {};
-    const double change = now / base - 1.0;
-    return (change >= 0 ? "+" : "") + QString::number(change * 100.0, 'f', 2) + "% DPS";
+// What a menu entry does to the DPS (menustyle::add); NaN when it cannot be worked out.
+double changeOf(double base, double now) {
+    if (!std::isfinite(now) || !std::isfinite(base) || base <= 0.0) return std::numeric_limits<double>::quiet_NaN();
+    return now / base - 1.0;
 }
 
 } // namespace
@@ -2363,7 +2364,8 @@ GearEditor::GearEditor(const CraftData& data, QWidget* parent) : QWidget(parent)
     form->addRow(tr("Name"), name_);
     // Energy unlocks support skill slots. Gear Empowerment rolls it; level 82+ items hold up to 61, chests and
     // two-handed weapons up to 122 (owner).
-    energy_ = new QSpinBox;
+    energy_ = new ValueSlider;
+    energy_->setObjectName("gearEnergy");
     energy_->setRange(0, 61);
     energy_->setToolTip(tr("The item's Energy, as shown on its tooltip"));
     form->addRow(tr("Energy"), energy_);
@@ -2406,7 +2408,7 @@ GearEditor::GearEditor(const CraftData& data, QWidget* parent) : QWidget(parent)
         refresh();
         emit changed();
     });
-    connect(energy_, &QSpinBox::valueChanged, this, [this](int energy) {
+    connect(energy_, &ValueSlider::settled, this, [this](int energy) {
         nlohmann::json* item = selectedItem();
         if (updating_ || !item) return;
         if (energy > 0) (*item)["energy"] = energy;
@@ -2741,7 +2743,7 @@ ItemCard GearEditor::cardForItem(const nlohmann::json& itemJson) const {
     card.priceless = priceless::is(*item);
     card.picture = pictureOf(*item);
     card.energy = item->value("energy", 0);
-    card.energyMax = energyCap(*item);
+    card.energyMax = gearenergy::most(data_, *item);
     return card;
 }
 
@@ -2887,6 +2889,7 @@ void GearEditor::slotMenu(const QString& slot, const QPoint& at) {
     const auto& equipped = build_->value("equipped", nlohmann::json::object());
     const long long current = equipped.contains(slot.toStdString()) ? equipped[slot.toStdString()].get<long long>() : 0;
     const double base = dpsOf_ ? dpsOf_(*build_) : 0.0;
+    const auto dpsWith = [&](const QString& where, long long id) { return dpsOf_ ? changeOf(base, dpsOf_(withWorn(where, id))) : changeOf(0, 0); };
     menu.addSection(tr(slot.toUtf8()));
     bool any = false;
     for (const auto& item : inventory()) {
@@ -2897,18 +2900,14 @@ void GearEditor::slotMenu(const QString& slot, const QPoint& at) {
         if (!worn.isEmpty()) text += "  " + tr("(from %1)").arg(tr(worn.toUtf8()));
         if (const QString vorax = otherVoraxSlot(equipped, id); !vorax.isEmpty() && vorax != slot)
             text += "  " + tr("(takes off the Vorax Gear in %1)").arg(tr(vorax.toUtf8()));
-        if (dpsOf_)
-            if (const QString change = plainChange(base, dpsOf_(withWorn(slot, id))); !change.isEmpty()) text += "    " + change;
-        connect(menu.addAction(text), &QAction::triggered, this, [this, slot, id] { wear(slot, id); });
+        connect(menustyle::add(menu, text, dpsWith(slot, id), QIcon(pictureOf(item))), &QAction::triggered, this,
+                [this, slot, id] { wear(slot, id); });
         any = true;
     }
     if (!any) menu.addAction(tr("Nothing in the inventory fits"))->setEnabled(false);
     if (current > 0) {
         menu.addSeparator();
-        QString off = tr("Take off");
-        if (dpsOf_)
-            if (const QString change = plainChange(base, dpsOf_(withWorn(slot, 0))); !change.isEmpty()) off += "    " + change;
-        connect(menu.addAction(off), &QAction::triggered, this, [this, slot] { wear(slot, 0); });
+        connect(menustyle::add(menu, tr("Take off"), dpsWith(slot, 0)), &QAction::triggered, this, [this, slot] { wear(slot, 0); });
         connect(menu.addAction(tr("Edit in Crafter...")), &QAction::triggered, this, [this, current] {
             select(current);
             editItem();
@@ -2928,8 +2927,10 @@ void GearEditor::itemMenu(long long id, const QPoint& at) {
     popup_->hide();
     select(id);
     QMenu menu(this);
+    menu.addSection(shownLabel(*item));
     const auto& equipped = build_->value("equipped", nlohmann::json::object());
     const double base = dpsOf_ ? dpsOf_(*build_) : 0.0;
+    const auto dpsWith = [&](const QString& slot, long long worn) { return dpsOf_ ? changeOf(base, dpsOf_(withWorn(slot, worn))) : changeOf(0, 0); };
     for (const auto& [slot, tile] : slots_) {
         if (!fits(slot, *item) || !slotOpen(slot)) continue;
         const nlohmann::json* current =
@@ -2938,9 +2939,7 @@ void GearEditor::itemMenu(long long id, const QPoint& at) {
         QString text = current ? tr("Wear in %1 (replacing %2)").arg(where, shownLabel(*current)) : tr("Wear in %1").arg(where);
         if (const QString vorax = otherVoraxSlot(equipped, id); !vorax.isEmpty() && vorax != slot)
             text += " " + tr("(takes off the Vorax Gear in %1)").arg(tr(vorax.toUtf8()));
-        if (dpsOf_)
-            if (const QString change = plainChange(base, dpsOf_(withWorn(slot, id))); !change.isEmpty()) text += "    " + change;
-        connect(menu.addAction(text), &QAction::triggered, this, [this, slot = slot, id] { wear(slot, id); });
+        connect(menustyle::add(menu, text, dpsWith(slot, id)), &QAction::triggered, this, [this, slot = slot, id] { wear(slot, id); });
     }
     menu.addSeparator();
     connect(menu.addAction(tr("Edit in Crafter...")), &QAction::triggered, this, &GearEditor::editItem);
@@ -3174,37 +3173,10 @@ bool GearEditor::fits(const QString& slot, const nlohmann::json& item) const {
     return true;
 }
 
-bool GearEditor::isTwoHanded(const nlohmann::json& item) const {
-    const auto craft = item.value("craft", nlohmann::json::object());
-    std::string type = craft.value("type", "");
-    std::string base = craft.value("base", "");
-    if (craft.value("kind", "") == "legendary") {
-        // A legendary's gear type comes from the type pages that list it.
-        const std::string name = craft.value("legendary", nlohmann::json::object()).value("name", "");
-        if (!data_.legendaries.contains(name)) return false;
-        const std::string slug = data_.legendaries[name].value("slug", "");
-        for (auto it = data_.gearTypes.begin(); it != data_.gearTypes.end(); ++it) {
-            const auto& slugs = it->value("legendaries", nlohmann::json::array());
-            if (std::find(slugs.begin(), slugs.end(), slug) != slugs.end()) type = it.key();
-        }
-        base.clear();
-    }
-    if (!data_.gearTypes.contains(type)) return false;
-    for (const auto& b : data_.gearTypes[type]["bases"])
-        if (base.empty() || b.value("name", "") == base)
-            return QString::fromStdString(b.value("category", "")).contains("two", Qt::CaseInsensitive);
-    return false;
-}
-
-// The most Energy an item of its kind holds (owner): the Crafter's item levels are all 82 or higher.
-int GearEditor::energyCap(const nlohmann::json& item) const {
-    return slotCategory(qs(item.value("slot", ""))) == "chest" || isTwoHanded(item) ? 122 : 61;
-}
+bool GearEditor::isTwoHanded(const nlohmann::json& item) const { return gearenergy::twoHanded(data_, item); }
 
 nlohmann::json GearEditor::withFullEnergy(nlohmann::json item) const {
-    const std::string category = slotCategory(qs(item.value("slot", "")));
-    const bool holds = isWeaponCategory(category) || category == "helmet" || category == "chest" || category == "gloves" || category == "boots";
-    if (holds) item["energy"] = energyCap(item);
+    if (gearenergy::holds(item)) item["energy"] = gearenergy::most(data_, item);
     else item.erase("energy");
     return item;
 }
@@ -3285,9 +3257,10 @@ void GearEditor::showItem() {
     if (item)
         for (const auto& l : item->value("lines", nlohmann::json::array())) lines << qs(l.get<std::string>());
     lines_->setPlainText(lines.join('\n'));
-    energy_->setRange(0, item ? energyCap(*item) : 61);
+    energy_->setRange(0, item ? gearenergy::most(data_, *item) : 61);
     energy_->setValue(item ? item->value("energy", 0) : 0);
-    energy_->setEnabled(item != nullptr);
+    // Jewellery and belts have none; one saved with some (an older build) can still be set.
+    energy_->setEnabled(item && (gearenergy::holds(*item) || item->value("energy", 0) > 0));
     name_->setEnabled(item != nullptr);
     lines_->setReadOnly(!item || item->contains("craft"));
     linesBox_->setVisible(item && !item->contains("craft"));
@@ -3308,7 +3281,7 @@ void GearEditor::newItem() {
     dialog.setCardMaker([this](const nlohmann::json& item) { return cardForItem(item); });
     previewDps(dialog, nextId(), dialog.item());
     if (dialog.exec() != QDialog::Accepted) return;
-    nlohmann::json item = withFullEnergy(dialog.item());   // again: the Crafter may have made it two-handed
+    nlohmann::json item = dialog.item();
     item["id"] = nextId();
     inventory().push_back(item);
     selectedId_ = item["id"].get<long long>();

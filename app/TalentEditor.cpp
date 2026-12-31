@@ -2059,64 +2059,6 @@ bool TalentEditor::eventFilter(QObject* watched, QEvent* event) {
     return QWidget::eventFilter(watched, event);
 }
 
-namespace {
-
-// "3x4" -> "3x4 Rectangle", as the game names an area.
-QString areaName(const std::string& area) { return TalentEditor::tr("%1 Rectangle").arg(QString::fromStdString(area.empty() ? "1x1" : area)); }
-
-// An installed Ethereal Prism's card, as the game's (owner's screenshots, 2026-11-08) in the Gear tab's card: orange
-// for a legendary prism, purple for a rare one; its Effect Area, its Base Affix (red) and its Random Affixes: the
-// area's expansion and slots 2 and 3 (a legendary prism rolls 3, a rare one 2), empty ones as "Empty affix".
-ItemCard prismItemCard(const nlohmann::json& prism) {
-    ItemCard card;
-    card.name = prismShown(prism);
-    card.translated = !lang::english();
-    const bool legendary = prism.value("rarity", "legendary") != "rare";
-    card.rarity = legendary ? "legendary" : "rare";
-    card.typeLine = TalentEditor::tr("Prism");
-    card.picture = prismImage(prismName(prism).toStdString());
-    card.bands = true;
-    card.rows.push_back({TalentEditor::tr("Effect Area: %1").arg(areaName(prism.value("area", ""))), QColor(), false, 0});
-    card.headings[1] = TalentEditor::tr("Base Affix");
-    for (const QString& line : QString::fromStdString(prism.value("base_text", "")).split(" | "))
-        if (!line.trimmed().isEmpty()) card.rows.push_back({prismLine(line.trimmed()), tierColor(0), false, 1});
-    std::vector<std::pair<QString, QColor>> random;
-    if (prism.contains("area") && prism.value("area", "") != "1x1")
-        random.push_back({lang::line(qs("The area of effect expands to " + prism.value("area", "") + " Rectangle")), tierColor(2)});
-    for (const char* key : {"slot2", "slot3"})
-        if (prism.contains(key))
-            for (const QString& line : QString::fromStdString(prism.value(key, "")).split(" | "))
-                if (!line.trimmed().isEmpty()) random.push_back({prismLine(line.trimmed()), std::string(key) == "slot3" ? tierColor(1) : tierColor(2)});
-    const int most = legendary ? 3 : 2;
-    card.headings[2] = (lang::name("Random Affix") + " (%1/%2)").arg(std::min<int>(int(random.size()), most)).arg(most);
-    for (const auto& [line, colour] : random) card.rows.push_back({line, colour, false, 2});
-    for (int k = int(random.size()); k < most; ++k) {
-        ItemCard::Row empty{TalentEditor::tr("Empty affix"), tierColor(1), false, 2};
-        empty.textColor = QColor("#8a847c");
-        card.rows.push_back(empty);
-    }
-    return card;
-}
-
-// An installed Inverse Image's card, as the game's: red, its 3x3 area and its three tempered effects.
-ItemCard inverseItemCard(const nlohmann::json& inverse) {
-    ItemCard card;
-    card.name = lang::name("Inverse Image");
-    card.translated = !lang::english();
-    card.rarity = "vorax";
-    card.typeLine = TalentEditor::tr("Prism");
-    card.picture = prismImage("Inverse Image");
-    card.bands = true;
-    card.rows.push_back({TalentEditor::tr("Effect Area: %1").arg(areaName("3x3")), QColor(), false, 0});
-    card.headings[1] = lang::name("Fixed Affix");
-    card.rows.push_back({reflectedLine(0, inverse.value("micro", -100.0)), tierColor(1), false, 1});
-    card.rows.push_back({reflectedLine(1, inverse.value("medium", -100.0)), tierColor(1), false, 1});
-    card.rows.push_back({reflectedLine(2, inverse.value("legendary", -100.0)), tierColor(0), false, 1});
-    return card;
-}
-
-}  // namespace
-
 void TalentEditor::showCard(QAbstractButton* b, bool dps) {
     // An installed prism or Inverse Image: the Gear tab's item card (owner, 2026-11-08).
     if (auto* slot = dynamic_cast<TalentNode*>(b); slot && build_ && b->property("page").isValid() &&
@@ -2124,7 +2066,7 @@ void TalentEditor::showCard(QAbstractButton* b, bool dps) {
         const nlohmann::json& p = panel(b->property("page").toInt());
         const bool prism = slot->look == TalentNode::Look::Prism;
         if (!p.contains(prism ? "prism" : "inverse")) return;
-        ItemCard card = prism ? prismItemCard(p["prism"]) : inverseItemCard(p["inverse"]);
+        ItemCard card = prism ? prismItemCard(p["prism"], prisms_) : inverseItemCard(p["inverse"]);
         card.notes << (prism ? tr("Replaces the talent in this slot. Click for its menu.") : tr("Reflects the 3x3 around this slot. Click for its menu."));
         hideTalentCard();
         if (!prismCard_) {
@@ -2628,7 +2570,7 @@ void TalentEditor::refreshNodes(int r) {
                 b->look = TalentNode::Look::Prism;
                 b->legendaryPrism = p["prism"].value("rarity", "legendary") != "rare";
                 b->setText(lang::english() ? "Prism " + prismName(p["prism"]).remove("Ethereal Prism: ").remove("Ethereal Prism") : prismShown(p["prism"]));
-                b->icon = prismImage(prismName(p["prism"]).toStdString());
+                b->icon = prismPicture(p["prism"]);
                 QString prismTip = "<b>" + prismShown(p["prism"]).toHtmlEscaped() + "</b>";
                 for (const char* key : {"core_replace", "core_add", "lines"})
                     for (const auto& l : p["prism"].value(key, nlohmann::json::array()))
@@ -2860,7 +2802,7 @@ void TalentEditor::slotMenu(int page, bool inverse) {
         PrismDialog dialog(prisms_, panel(page)["prism"], this);
         dialog.setDps(prismDps(false));
         if (dialog.exec() != QDialog::Accepted) return;
-        panel(page)["prism"] = dialog.prism();
+        panel(page)["prism"] = dialog.accepted();
     }
     refreshRow(page);
     refreshWarnings();
@@ -3002,7 +2944,7 @@ void TalentEditor::showSummaryCard(int page, int col, int row, QWidget* hovered)
         const nlohmann::json& p = talents[page];
         const bool prism = node->look == TalentNode::Look::Prism;
         if (!p.contains(prism ? "prism" : "inverse")) return;
-        ItemCard card = prism ? prismItemCard(p["prism"]) : inverseItemCard(p["inverse"]);
+        ItemCard card = prism ? prismItemCard(p["prism"], prisms_) : inverseItemCard(p["inverse"]);
         card.notes << (prism ? tr("Replaces the talent in this slot.") : tr("Reflects the 3x3 around this slot."));
         hideTalentCard();
         if (!prismCard_) {

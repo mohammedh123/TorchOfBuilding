@@ -7,6 +7,7 @@
 // show the hand cursor. Widgets with their own style sheets set their own :hover.
 // Qt's own tooltips get corners of theme::radius() (rounded in the Soft App style), as the app's hover cards have (owner, 2026-11-08: one corner
 // style). Widgets the app style sheet (Theme.cpp) styles get its :hover instead.
+// Menus are drawn by MenuStyle.h.
 class QWidget;
 
 // A hover card window with rounded corners: see-through outside its style sheet's "border-radius" box. A see-through
@@ -26,5 +27,7 @@ public:
     void drawPrimitive(PrimitiveElement pe, const QStyleOption* o, QPainter* p, const QWidget* w) const override;
     void drawComplexControl(ComplexControl cc, const QStyleOptionComplex* o, QPainter* p, const QWidget* w) const override;
     void drawControl(ControlElement ce, const QStyleOption* o, QPainter* p, const QWidget* w) const override;
+    QSize sizeFromContents(ContentsType ct, const QStyleOption* o, const QSize& size, const QWidget* w) const override;
+    int styleHint(StyleHint hint, const QStyleOption* o, const QWidget* w, QStyleHintReturn* data) const override;
     int pixelMetric(PixelMetric m, const QStyleOption* o = nullptr, const QWidget* w = nullptr) const override;
 };

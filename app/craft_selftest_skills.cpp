@@ -371,9 +371,8 @@ void checkGemLevels(const Selftest& self) {
     // Item Energy: saved on the inventory item, mirrored to worn gear, and counted by the engine.
     GearEditor gearEnergy(data);
     gearEnergy.setBuild(&leveled);
-    QSpinBox* energy = nullptr;
-    for (QSpinBox* box : gearEnergy.findChildren<QSpinBox*>())
-        if (box->toolTip().contains("Energy")) energy = box;
+    auto* slider = gearEnergy.findChild<QWidget*>("gearEnergy");
+    auto* energy = slider ? slider->findChild<QSpinBox*>() : nullptr;
     const double energyBefore = tob::loadBuild(game, leveled).config.var("energy").value_or(-1);
     const auto& first = leveled["inventory"][0];
     bool worn = false;

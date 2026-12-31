@@ -9,6 +9,7 @@
 #include "ModDps.h"
 #include "Searchable.h"
 #include "Theme.h"
+#include "ValueSlider.h"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -488,8 +489,7 @@ CraftDialog::CraftDialog(const CraftData& data, const QString& slot, nlohmann::j
     ilvl_->addItem(tr("100, Priceless (T0, Ultimate affixes)"), 100);
     ilvl_->setCurrentIndex(2);
     head->addRow(tr("Item level"), ilvl_);
-    corrosion_ = new QComboBox;
-    head->addRow(tr("Corrosion"), corrosion_);
+    addHeadRows();
     // The top (owner, 2026-10-31): on the left, over the slots, the item's picture, name, and item level and slot (the
     // picture shows the item's card in the Details view on hover); on the right, over the picker, item level and
     // corrosion.
@@ -878,6 +878,44 @@ CraftDialog::CraftDialog(const CraftData& data, const QString& slot, nlohmann::j
     readItem();
 }
 
+// The top's last rows: Corrosion, and Energy on gear that has some.
+void CraftDialog::addHeadRows() {
+    corrosion_ = new QComboBox;
+    headForm_->addRow(tr("Corrosion"), corrosion_);
+    if (cardOnly_ || !(gearenergy::holds({{"slot", ss(slot_)}}) || item_.value("energy", 0) > 0)) return;
+    energy_ = new ValueSlider;
+    energy_->setObjectName("craftEnergy");
+    energy_->setToolTip(tr("The item's Energy, as shown on its tooltip"));
+    headForm_->addRow(tr("Energy"), energy_);
+    connect(energy_, &ValueSlider::changed, this, [this](int energy) {
+        setEnergy(energy);
+        if (dpsStrip_) dpsStrip_->schedule();
+        refreshModDps();
+        undo_->note();
+    });
+}
+
+void CraftDialog::setEnergy(int energy) {
+    if (energy > 0) item_["energy"] = energy;
+    else item_.erase("energy");
+    if (energy_ && energy_->value() != energy) energy_->setValue(energy);
+}
+
+// A base that holds more or less (a two-handed weapon): an item at its most stays there, any other keeps what it has.
+void CraftDialog::refreshEnergy(bool first) {
+    if (!energy_ || (energyMost_ == 0 && !first)) return;   // still being read
+    const int most = gearenergy::most(data_, {{"slot", ss(slot_)}, {"craft", craftJson()}});
+    const int now = item_.value("energy", 0);
+    if (first) energy_->setRange(0, std::max(most, now));   // as saved
+    else if (most != energyMost_) {
+        const bool full = now == energyMost_;
+        energy_->setRange(0, most);
+        setEnergy(full ? most : std::min(now, most));
+    }
+    energyMost_ = most;
+    if (energy_->value() != item_.value("energy", 0)) energy_->setValue(item_.value("energy", 0));
+}
+
 // The constructor's last step: the item as it was saved, on the boards.
 void CraftDialog::readItem() {
     const nlohmann::json craft = item_.value("craft", nlohmann::json::object());
@@ -887,6 +925,7 @@ void CraftDialog::readItem() {
     if (!craft.empty()) loadCraft(craft);
     else fillTypes();
     if (cardOnly_) return;
+    refreshEnergy(true);
     openFirstSlot();
     undo_->reset();
 }
@@ -899,9 +938,11 @@ void CraftDialog::addButtons(QVBoxLayout* outer) {
         box->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
         box->setMinimumContentsLength(14);
     }
-    undo_ = new CraftUndo(this, [this] { return craftJson(true); }, [this](const nlohmann::json& craft) {
+    undo_ = new CraftUndo(this, [this] { return nlohmann::json{{"craft", craftJson(true)}, {"energy", item_.value("energy", 0)}}; },
+                          [this](const nlohmann::json& was) {
         const int slot = boardSlot_;
-        loadCraft(craft);
+        loadCraft(was["craft"]);
+        setEnergy(was["energy"].get<int>());
         selectSlot(slot);
     });
     auto* row = new QHBoxLayout;
@@ -2426,6 +2467,7 @@ void CraftDialog::updateSummary() {
     text += "<br><i>" + lines.join("<br>") + "</i>";
     summary_->setText(text);
     refreshHeader();
+    refreshEnergy();
     refreshBoard();
     refreshLegendaryBoard();
     if (dpsStrip_) dpsStrip_->schedule();

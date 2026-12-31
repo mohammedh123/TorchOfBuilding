@@ -567,6 +567,7 @@ QString cardFrame(const QString& selector, const QColor& accent, int border) {
 QString styleSheet(const Tokens& t, Shape shape) {
     // Only the plain widgets: anything with a style sheet of its own (the boards, the cards) keeps it, as a widget's
     // own rules win over these. Tab text has no colour here, so a tab's own (the amber import mark) shows.
+    // No QMenu rule: HoverStyle draws the menus (MenuStyle.h), which any rule here would turn off.
     QString s = R"(
 QPushButton { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 @btnTop, stop:1 @btnBottom); color: @btnText;
     border: 1px solid @border; border-radius: @rs; padding: 4px 12px; }
@@ -626,11 +627,6 @@ QScrollBar::handle:horizontal { min-width: 30px; }
 QScrollBar::handle:hover { background: @strong; }
 QScrollBar::add-line, QScrollBar::sub-line { width: 0; height: 0; border: none; background: none; }
 QScrollBar::add-page, QScrollBar::sub-page { background: none; }
-QMenu { background: @base; color: @text; border: 1px solid @border; padding: 4px; }
-QMenu::item { padding: 4px 22px 4px 22px; border-radius: @rs; }
-QMenu::item:selected { background: @highlight; color: @highlightText; }
-QMenu::item:disabled { color: @disabled; }
-QMenu::separator { height: 1px; background: @border; margin: 4px 6px; }
 QStatusBar { background: @window; color: @muted; }
 QSplitter::handle { background: @window; }
 )";

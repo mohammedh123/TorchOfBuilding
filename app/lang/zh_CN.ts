@@ -3161,6 +3161,14 @@
         <source>DPS with this item in %1</source>
         <translation type="unfinished">将此装备穿戴到%1时的 DPS</translation>
     </message>
+    <message>
+        <source>The item&apos;s Energy, as shown on its tooltip</source>
+        <translation type="unfinished">装备的能量，与游戏内装备提示中显示的一致</translation>
+    </message>
+    <message>
+        <source>Energy</source>
+        <translation type="unfinished">能量</translation>
+    </message>
 </context>
 <context>
     <name>CraftUndo</name>
@@ -9464,8 +9472,8 @@ Also without it: Ctrl-click adds or removes one, Shift-click adds a run.</source
         <translation type="unfinished">淬亮</translation>
     </message>
     <message>
-        <source>%1%2%  (-100 to %3)</source>
-        <translation type="unfinished">%1%2%（-100 至 %3）</translation>
+        <source>DPS with this Inverse Image</source>
+        <translation type="unfinished">使用此逆像的 DPS</translation>
     </message>
 </context>
 <context>
@@ -12073,14 +12081,6 @@ Follow my game fills it in as you enter one.</source>
         <translation type="unfinished">词缀，每行一条，与游戏中显示的一致</translation>
     </message>
     <message>
-        <source>(None: %1)</source>
-        <translation type="unfinished">（无：%1）</translation>
-    </message>
-    <message>
-        <source>Undetermined Fate: %1</source>
-        <translation type="unfinished">未定宿命：%1</translation>
-    </message>
-    <message>
         <source>Fate inventory</source>
         <translation type="unfinished">宿命库存</translation>
     </message>
@@ -12177,10 +12177,6 @@ Follow my game fills it in as you enter one.</source>
         <translation type="unfinished">设为等级 %1：</translation>
     </message>
     <message>
-        <source>Choosing it: %1 DPS</source>
-        <translation type="unfinished">选择它：%1 DPS</translation>
-    </message>
-    <message>
         <source>Level %1</source>
         <translation type="unfinished">等级 %1</translation>
     </message>
@@ -12235,6 +12231,14 @@ Follow my game fills it in as you enter one.</source>
     <message>
         <source>2 Medium + 1 Micro</source>
         <translation type="unfinished">2 中型 + 1 小型</translation>
+    </message>
+    <message>
+        <source>Search Undetermined Fates</source>
+        <translation type="unfinished">搜索未定宿命</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation type="unfinished">无</translation>
     </message>
 </context>
 <context>
@@ -12326,10 +12330,6 @@ Follow my game fills it in as you enter one.</source>
         <translation type="unfinished">传奇：第 1、2、3 栏</translation>
     </message>
     <message>
-        <source>Rarity</source>
-        <translation type="unfinished">稀有度</translation>
-    </message>
-    <message>
         <source>Base affix</source>
         <translation type="unfinished">基础词缀</translation>
     </message>
@@ -12352,10 +12352,6 @@ Follow my game fills it in as you enter one.</source>
     <message>
         <source>Slot 3: legendary effect</source>
         <translation type="unfinished">第 3 栏：传奇效果</translation>
-    </message>
-    <message>
-        <source>Other affixes (uncrafted prisms)</source>
-        <translation type="unfinished">其他词缀（未制作的棱镜）</translation>
     </message>
     <message>
         <source>(None / not crafted)</source>
@@ -12401,6 +12397,86 @@ Follow my game fills it in as you enter one.</source>
         <source>Core talent gains: %1</source>
         <translation type="unfinished">核心天赋获得：%1</translation>
     </message>
+    <message>
+        <source>Affixes, one per row, as shown in game</source>
+        <translation type="unfinished">词缀，每行一条，与游戏中显示的一致</translation>
+    </message>
+    <message>
+        <source>Before these changes</source>
+        <translation type="unfinished">更改之前</translation>
+    </message>
+    <message>
+        <source>Rare</source>
+        <translation type="unfinished">稀有</translation>
+    </message>
+    <message>
+        <source>Legendary</source>
+        <translation type="unfinished">传奇</translation>
+    </message>
+    <message>
+        <source>Other affixes</source>
+        <translation type="unfinished">其他词缀</translation>
+    </message>
+    <message>
+        <source>Remove this affix</source>
+        <translation type="unfinished">移除此词缀</translation>
+    </message>
+    <message>
+        <source>Search affixes</source>
+        <translation type="unfinished">搜索词缀</translation>
+    </message>
+    <message>
+        <source>Sort by DPS%</source>
+        <translation type="unfinished">按 DPS% 排序</translation>
+    </message>
+    <message>
+        <source>DPS with this prism</source>
+        <translation type="unfinished">使用此棱镜的 DPS</translation>
+    </message>
+    <message>
+        <source>Core talent</source>
+        <translation type="unfinished">核心天赋</translation>
+    </message>
+    <message>
+        <source>Replaces the core talent</source>
+        <translation type="unfinished">替换核心天赋</translation>
+    </message>
+    <message>
+        <source>Adds to the core talent</source>
+        <translation type="unfinished">强化核心天赋</translation>
+    </message>
+    <message>
+        <source>Micro</source>
+        <translation type="unfinished">小型</translation>
+    </message>
+    <message>
+        <source>Medium</source>
+        <translation type="unfinished">中型</translation>
+    </message>
+    <message>
+        <source>Legendary Medium</source>
+        <translation type="unfinished">传奇中型</translation>
+    </message>
+    <message>
+        <source>Other</source>
+        <translation type="unfinished">其他</translation>
+    </message>
+    <message>
+        <source>All</source>
+        <translation type="unfinished">全部</translation>
+    </message>
+    <message>
+        <source>No affix matches the search.</source>
+        <translation type="unfinished">没有符合搜索条件的词缀。</translation>
+    </message>
+    <message>
+        <source>Empty affix</source>
+        <translation type="unfinished">空词缀</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation type="unfinished">无</translation>
+    </message>
 </context>
 <context>
     <name>PrismInventoryDialog</name>
@@ -12439,10 +12515,6 @@ Follow my game fills it in as you enter one.</source>
     <message>
         <source>No prisms yet. Craft one to install it.</source>
         <translation type="unfinished">还没有棱镜。制作后即可安装。</translation>
-    </message>
-    <message>
-        <source>Prism</source>
-        <translation type="unfinished">棱镜</translation>
     </message>
     <message>
         <source>Edit</source>

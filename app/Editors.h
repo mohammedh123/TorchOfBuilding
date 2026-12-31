@@ -43,6 +43,7 @@ class QCheckBox;
 class QTimer;
 class QGroupBox;
 class QSpinBox;
+class ValueSlider;
 class QLabel;
 class QComboBox;
 class QLineEdit;
@@ -402,7 +403,6 @@ private:
     void clickTile(long long id, Qt::KeyboardModifiers mods);
     bool fits(const QString& slot, const nlohmann::json& item) const;
     bool isTwoHanded(const nlohmann::json& item) const;
-    int energyCap(const nlohmann::json& item) const;
     bool slotOpen(const QString& slot) const;   // false for the off hand under a two-handed weapon
     QString wornSlot(long long id) const;
     // Only 1 Vorax Gear can be worn (tlidb's limb pages): the slot of a worn Vorax item other than `id`, if `id` is one
@@ -427,7 +427,7 @@ private:
     long long selectedId_ = 0;
     QLabel* selectedTitle_;
     QLineEdit* name_;
-    QSpinBox* energy_;
+    ValueSlider* energy_;
     QPlainTextEdit* lines_;
     QWidget* linesBox_;
     QPushButton* editButton_;
