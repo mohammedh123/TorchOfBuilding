@@ -845,12 +845,18 @@ void checkPactspirits(const Selftest& self) {
             return nullptr;
         };
         check(pactInventory && pactTile("Dreamweaver") && pactInventory->count() > 50, "the Pactspirit inventory lists them");
-        shown.findChild<QLineEdit*>("pactSearch")->setText("dreamw");
+        shown.findChild<QLineEdit*>("pactSearch")->setText("kitty exp");
         int visible = 0;
         for (int i = 0; i < pactInventory->count(); ++i) visible += !pactInventory->item(i)->isHidden();
-        check(visible == 1 && !pactTile("Dreamweaver")->isHidden(), "the Pactspirit search finds one by name");
+        check(visible == 1 && !pactTile("Kitty Express")->isHidden(), "the Pactspirit search finds one by name");
         shown.findChild<QLineEdit*>("pactSearch")->clear();
-        emit pactInventory->itemClicked(pactTile("Dreamweaver"));
+        // A player's request, 2026-12-31: those on another portrait are left out, the picked portrait's own stays.
+        emit pactInventory->itemClicked(pactTile("Kitty Express"));
+        const bool ownShown = !pactTile("Kitty Express")->isHidden() && pactTile("Dreamweaver")->isHidden();
+        shown.select({0, Part::Portrait, 0});
+        check(ownShown && pactTile("Kitty Express")->isHidden(), "the inventory leaves out the Pactspirits on other portraits");
+        shown.select({2, Part::Portrait, 0});
+        emit pactInventory->itemClicked(pactTile("Dreamweaver"));   // twice, as an older build may have it
         check(page["pactspirits"][2]["name"] == "Dreamweaver" && page["pactspirits"][2]["kind"] == "pact" &&
                   page["pactspirits"][2]["level"] == 6,
               "a Pactspirit chosen from an empty portrait, at level 6");

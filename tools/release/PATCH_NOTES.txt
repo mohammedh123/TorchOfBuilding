@@ -43,6 +43,12 @@ Minions
   Minions only when another skill of yours hits the enemy. "Your own skills hit the enemy" in the Config tab changes it.
   Lines that name Minions count as before.
 
+Pactspirits
+- The Pactspirit inventory leaves out those already on another portrait.
+- Kitty Express gives Feline Stimulant only when something triggers your main skill: an Activation Medium on it that triggers
+  it, or a line such as "Triggers the Main Active Skill". Other builds with it read lower. "Feline Stimulant stacks" in the
+  Config tab sets the count.
+
 Energy
 - Your character level gives 4 more Energy, as the game's Energy panel shows: 104 at level 100.
 

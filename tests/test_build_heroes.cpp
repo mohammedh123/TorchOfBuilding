@@ -1663,9 +1663,15 @@ TEST_CASE("Rosa's build (owner, 2026-10-31): Spell Damage for attacks, Feline St
               .dps == Approx(plain * 1.5));
     // Feline Stimulant at max: +5% additional Attack Damage per stack (multiplies), 3 stacks plus "+2 to Max".
     const char* feline = "Gains 1 stack of Feline Stimulant when triggering a Main Skill";
-    CHECK(skillWith("Test Strike", {feline}).dps == Approx(plain * std::pow(1.05, 3)));
-    CHECK(skillWith("Test Strike", {feline, "+2 to Max Feline Stimulant stacks"}).dps == Approx(plain * std::pow(1.05, 5)));
-    // Config "feline stimulant stacks" sets them (owner, 2026-12-05: 0 with no way to trigger the main skill).
+    const char* triggers = "Triggers the Main Active Skill every 1.5 s";
+    const double triggered = skillWith("Test Strike", {triggers}).dps;
+    CHECK(skillWith("Test Strike", {triggers, feline}).dps == Approx(triggered * std::pow(1.05, 3)));
+    CHECK(skillWith("Test Strike", {triggers, feline, "+2 to Max Feline Stimulant stacks"}).dps == Approx(triggered * std::pow(1.05, 5)));
+    // None with no way to trigger the main skill (owner, 2026-12-05), or only another kind of main skill (Test Strike is an
+    // Attack). Config "feline stimulant stacks" sets them.
+    CHECK(skillWith("Test Strike", {feline}).dps == Approx(plain));
+    const char* burst = "When Spell Burst is fully charged, triggers the Main Spell Skill on the nearest enemy within 25m and attempts to activate the Main Spell Skill's Spell Burst";
+    CHECK(skillWith("Test Strike", {burst, feline}).dps == Approx(skillWith("Test Strike", {burst}).dps));
     CHECK(skillWith("Test Strike", {feline}, {{"feline stimulant stacks", 0}}).dps == Approx(plain));
     CHECK(skillWith("Test Strike", {feline, "+8% additional Attack Damage when having Feline Stimulant"},
                     {{"feline stimulant stacks", 0}}).dps == Approx(plain));
@@ -1702,11 +1708,25 @@ TEST_CASE("Kitty Express grants Attack Aggression only at max Feline Stimulant s
     CHECK(skillWith("Test Strike", {feline, cap, whileActive, grant}, {{"feline stimulant stacks", 0}}).dps == Approx(plain));
     CHECK(skillWith("Test Strike", {grant}).dps == Approx(plain));
 
-    const double full = skillWith("Test Strike", {feline, cap, whileActive, "Gains Attack Aggression on hit"}).dps;
+    const double full = skillWith("Test Strike", {feline, cap, whileActive, "Gains Attack Aggression on hit"}, {{"feline stimulant stacks", 5}}).dps;
     REQUIRE(full > below);
     CHECK(skillWith("Test Strike", {feline, cap, whileActive, grant}, {{"feline stimulant stacks", 5}}).dps == Approx(full));
     CHECK(skillWith("Test Strike", {feline, cap, whileActive, grant}, {{"feline stimulant stacks", 9}}).dps == Approx(full));
-    CHECK(skillWith("Test Strike", {feline, cap, whileActive, grant}).dps == Approx(full));
+    CHECK(skillWith("Test Strike", {feline, cap, whileActive, grant}).dps == Approx(plain));   // nothing triggers the main skill
+}
+
+TEST_CASE("Kitty Express: an Activation Medium on the build's own main skill gives the stacks to every skill") {
+    // Curse in the main slot on a Medium, the attack beside it worked out for Full DPS (as Girth_Rosa): the stacks are there.
+    auto build = [](const char* medium) {
+        nlohmann::json b = attackBuild(false, false);
+        b["skills"]["active"] = {{{"name", "Timid"}, {"supports", {{{"name", medium}}}}}, {{"name", "Test Strike"}}};
+        b["skills"]["main"] = "Test Strike";
+        b["skills"]["real_main"] = "Timid";
+        b["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", {"Gains 1 stack of Feline Stimulant when triggering a Main Skill"}}});
+        return loadBuild(attackData(), b);
+    };
+    CHECK(build("Activation Medium: Start").mainTriggered);
+    CHECK_FALSE(build("Activation Medium: Still Attack").mainTriggered);   // it uses the skill (owner, 2026-12-31)
 }
 
 TEST_CASE("Law of Trinity: one Elemental type per hit at 5x, weighted against its flat share") {

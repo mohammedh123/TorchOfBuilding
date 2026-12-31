@@ -230,6 +230,7 @@ struct LoadContext {
     bool inPassiveSlot(const std::string& name) const;
     void focusStrikeSkills();
     void fullBurstTrigger();
+    void mainTriggers();
     void channeledSkillUses();
     void spellBurstSkillUses();
     void fullDpsNumbed();

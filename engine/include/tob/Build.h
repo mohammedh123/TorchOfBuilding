@@ -475,6 +475,7 @@ struct BuildState {
     // of setting them from the Berserk cycle's Life swing.
     bool lowLifeSet = false, fullLifeSet = false;
     bool attackMobility = false;   // an Attack Mobility skill sits in an active slot, the main skill or another
+    bool mainTriggered = false;    // something triggers the build's own main skill (Kitty Express' stacks; LoadContext::mainTriggers)
     // Seething Silhouette (owner, 2026-11-09): the build with the skill the Seething Spirit casts worked out as the main
     // skill, "seething spirit" and "berserk" on ("disarmed" too with Ritual of Offering); SkillDps adds it while Berserk.
     std::shared_ptr<const BuildState> seethingSpirit;

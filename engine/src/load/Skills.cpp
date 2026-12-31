@@ -614,6 +614,18 @@ void canvasFixedLines(BuildState& b, const nlohmann::json& card, const nlohmann:
     }
 }
 
+// A support that triggers the skill it is on, by its card.
+bool triggersSupported(const nlohmann::json& support) {
+    static const Re kTriggersSkill(
+        R"(triggers? the supported skill|supported skill can now be triggered|triggers? a base or enhanced skill|triggers the ultimate)",
+        Re::NoCase);
+    const auto triggers = [&](const auto& self, const nlohmann::json& j) -> bool {
+        if (j.is_string()) return rxSearch(j.get_ref<const std::string&>(), kTriggersSkill);
+        return j.is_structured() && std::ranges::any_of(j, [&](const nlohmann::json& part) { return self(self, part); });
+    };
+    return support.contains("description") && triggers(triggers, support["description"]);
+}
+
 // Tags as a skill's supports leave them.
 TagMask withSupportTags(const GameData& data, TagMask tags, const nlohmann::json& supports) {
     for (const auto& sup : supports) {
@@ -683,16 +695,7 @@ void loadSupports(BuildState& b, const GameData& data, const nlohmann::json& sup
         // triggered" and "for Triggered Skills". Only a card that triggers the supported skill itself: "trigger
         // Multistrike" (Multistrike), double casting, marks and the like do not (owner, 2026-12-04: Multistrike turned
         // it on for Rehan2 Spectral Slash).
-        if (skill == b.main.name && card && card->contains("description")) {
-            static const Re kTriggersSkill(
-                R"(triggers? the supported skill|supported skill can now be triggered|triggers? a base or enhanced skill|triggers the ultimate)",
-                Re::NoCase);
-            const auto triggers = [&](const auto& self, const nlohmann::json& j) -> bool {
-                if (j.is_string()) return rxSearch(j.get_ref<const std::string&>(), kTriggersSkill);
-                return j.is_structured() && std::ranges::any_of(j, [&](const nlohmann::json& part) { return self(self, part); });
-            };
-            if (triggers(triggers, (*card)["description"])) b.config.flags["skill triggered"] = true;
-        }
+        if (skill == b.main.name && card && triggersSupported(*card)) b.config.flags["skill triggered"] = true;
         // Spell Tangle: "The supported skill is cast as a Spell Tangle" (owner, 2026-11-01): 2 Tangles at base, each
         // casting at your Cast Speed, + Max Tangle Quantity up to 4. Its "+25% additional damage" is read below.
         // A skill whose card says "cannot_tangle" (owner, 2026-11-08: True Flame Immolation) is never cast as a
@@ -2943,6 +2946,44 @@ void LoadContext::fullBurstTrigger() {
         return;
     b.main.autoCast = b.main.triggerCanBurst = true;
     b.main.neverByHand = false;   // the "Cast by hand" box changes nothing then
+}
+
+// Whether anything triggers the build's own main skill: Kitty Express' stacks come only from that (owner, 2026-12-05). Its
+// Activation Medium or another support on it, a worn or talent line that says so ("Triggers the Main Active Skill every 1.5 s",
+// Solid River's burst: read from the text, as some are inert), Miraculous Gain, Vendetta, Firepower Coverage's own throws.
+// A line that names a kind ("the Main Spell Skill") needs that kind. Whether it fires often enough to hold the stacks is ASSUMED.
+void LoadContext::mainTriggers() {
+    if (std::ranges::none_of(b.mods.mods(), [](const Mod& m) { return m.stat == "FelineStimulantSource"; })) return;
+    const nlohmann::json* card = data.skill(realMain);
+    TagMask tags = (card ? cardTags(*card) : 0) | bit(SkillTag::Active) | bit(SkillTag::Main);
+    for (const auto& slot : arr(skills, "active")) {
+        if (!slot.is_object() || slot.value("name", "") != realMain) continue;
+        const nlohmann::json& supports = arr(slot, "supports");
+        tags = withSupportTags(data, tags, supports);
+        b.mainTriggered = mediumTriggers(mediumOf(supports)) || std::ranges::any_of(supports, [&](const nlohmann::json& s) {
+            const nlohmann::json* support = s.is_object() ? data.skill(s.value("name", "")) : nullptr;
+            return support && triggersSupported(*support);
+        });
+    }
+    const auto has = [&](SkillTag t) { return (tags & bit(t)) != 0; };
+    if (b.vendetta.cooldown > 0.0 && has(SkillTag::Attack) && has(SkillTag::Melee) && !has(SkillTag::Channeled) && !has(SkillTag::Mobility))
+        b.mainTriggered = true;
+    const EvalContext ctx{tags, 0, &b.config, realMain, nullptr};
+    if (b.mods.flag("MiraculousGain", ctx) || b.mods.flag("AutoThrowBombs", ctx)) b.mainTriggered = true;
+    static const Re kTriggersMain(R"(\btriggers? (?:the |a )?((?:[a-z]+ )*)main ((?:[a-z]+ )*)skill\b)");
+    for (const auto& line : b.lines) {
+        if (b.mainTriggered) return;
+        if (line.error.starts_with("inactive")) continue;
+        const std::string text = normalizeText(line.line);
+        std::smatch m;
+        if (!rxSearch(text, m, kTriggersMain)) continue;
+        const std::string kind = m[1].str() + m[2].str();
+        bool fits = !text.ends_with("when casting an attack mobility skill") || b.attackMobility;
+        for (const auto& [word, tag] : {std::pair{"spell ", SkillTag::Spell}, {"attack ", SkillTag::Attack}, {"melee ", SkillTag::Melee},
+                                        {"sentry ", SkillTag::Sentry}, {"summon ", SkillTag::Summon}, {"shadow strike ", SkillTag::ShadowStrike}})
+            if (kind.find(word) != std::string::npos && !has(tag)) fits = false;
+        b.mainTriggered = fits;
+    }
 }
 
 void LoadContext::spellBurstSkillUses() {
