@@ -30,6 +30,8 @@ Rehan: Anger
 - With a Berserk that never ends (Righteous Fury), a Melee Attack you cast by hand starts it without being ticked for Full DPS, so a
   projectile main skill then keeps triggering Burst.
 - When Berserk never starts, the results panel says so and why.
+- Burst triggers itself once its cooldown is 0.067 s or less (15 a second): one attack keeps it going. The threshold is an estimate
+  until it is measured in game.
 - Shadows, such as Haunt's, no longer trigger Bursts of their own: they strike with you, during Burst's cooldown.
 
 Trait skills

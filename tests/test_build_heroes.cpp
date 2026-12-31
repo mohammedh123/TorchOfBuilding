@@ -685,6 +685,30 @@ TEST_CASE("Anger: an unticked Melee Attack starts a Berserk that never ends") {
     CHECK(spell.burstDps == 0.0);
 }
 
+// Auto-burst (owner, 2026-12-31, ASSUMED until tested): from a cooldown of two frames on, one hit keeps Burst going.
+TEST_CASE("Anger: Burst triggers itself from 15 a second on") {
+    auto run = [](const char* recovery, const char* main = "Frost Spike", const char* beside = nullptr) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = main;
+        build["skills"]["active"] = {{{"name", main}}};
+        if (beside) build["skills"]["active"].push_back({{"name", beside}});
+        build["traits"] = {{"tree", "Anger"}, {"nodes", {{{"name", "Anger"}, {"level", 1}}, {{"name", "Righteous Fury"}, {"level", 1}}}}};
+        build["config"]["flags"] = {"always berserk"};
+        build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", {recovery}}});
+        return calculateMainSkillDps(loadBuild(gameData(), build));
+    };
+    // 0.3 s / 4.5 is two frames.
+    const SkillDpsResult below = run("+349% Cooldown Recovery Speed"), at = run("+350% Cooldown Recovery Speed");
+    CHECK_FALSE(below.burstSelfTriggers);
+    CHECK(below.burstsPerSecond == Approx(below.castsPerSecond));
+    CHECK(at.burstSelfTriggers);
+    CHECK(at.burstsPerSecond == Approx(15.0));
+    CHECK(run("+500% Cooldown Recovery Speed").burstsPerSecond == Approx(20.0));
+    // A Spell main skill: a Melee Attack beside it sets it off once; nothing does without one.
+    CHECK(run("+350% Cooldown Recovery Speed", "Chain Lightning", "Spiral Strike").burstsPerSecond == Approx(15.0));
+    CHECK(run("+350% Cooldown Recovery Speed", "Chain Lightning").burstsPerSecond == 0.0);
+}
+
 // Shadows strike with you, inside Burst's cooldown (owner, 2026-12-31: Haunt read +142%).
 TEST_CASE("Anger: Shadows trigger no Bursts of their own") {
     auto run = [](std::vector<std::string> lines) {

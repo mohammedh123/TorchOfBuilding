@@ -8341,6 +8341,10 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <source>Tick one for Full DPS on the Skills tab, or turn on &quot;Always in Berserk&quot; in the Config tab</source>
         <translation type="unfinished">Отметьте одну для полного DPS на вкладке «Навыки» или включите «Всегда в статусе берсерка» на вкладке «Конфигурация»</translation>
     </message>
+    <message>
+        <source>Fast enough to trigger itself: a cooldown of two frames (0.067 s) or less</source>
+        <translation type="unfinished">Достаточно быстр, чтобы срабатывать сам: перезарядка два кадра (0.067 с) или меньше</translation>
+    </message>
 </context>
 <context>
     <name>Feedback</name>

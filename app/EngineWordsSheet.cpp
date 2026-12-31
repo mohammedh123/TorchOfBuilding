@@ -395,6 +395,7 @@ const char* const kSources[] = {   // sources
     QT_TRANSLATE_NOOP("EngineWords", "Bombs a throw"),
     QT_TRANSLATE_NOOP("EngineWords", "Cooldown"),
     QT_TRANSLATE_NOOP("EngineWords", "Card cooldown"),
+    QT_TRANSLATE_NOOP("EngineWords", "Fast enough to trigger itself: a cooldown of two frames (0.067 s) or less"),
     QT_TRANSLATE_NOOP("EngineWords", "The cooldown, or the hits a second of the Attack that triggers it if fewer"),
     QT_TRANSLATE_NOOP("EngineWords", "Focus Blessing refills in"),
     QT_TRANSLATE_NOOP("EngineWords", "Focus Blessing consumed"),

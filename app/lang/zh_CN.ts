@@ -8341,6 +8341,10 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <source>Tick one for Full DPS on the Skills tab, or turn on &quot;Always in Berserk&quot; in the Config tab</source>
         <translation type="unfinished">在“技能”标签页将一个近战攻击勾选计入总 DPS，或在“配置”标签页开启“始终处于暴气状态”</translation>
     </message>
+    <message>
+        <source>Fast enough to trigger itself: a cooldown of two frames (0.067 s) or less</source>
+        <translation type="unfinished">速度足够快，可自行触发：冷却时间不超过两帧（0.067 秒）</translation>
+    </message>
 </context>
 <context>
     <name>Feedback</name>

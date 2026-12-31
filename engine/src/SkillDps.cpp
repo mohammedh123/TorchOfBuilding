@@ -1892,6 +1892,17 @@ static std::tuple<double, double, std::string> burstTrigger(const BuildState& bu
     return best;
 }
 
+// Auto-burst: once its cooldown is short enough, Burst's own hit triggers the next Burst, so one Attack keeps it going at its cooldown's
+// rate. ASSUMED (owner, 2026-12-31, from a player's "around 15 bursts a second"; untested, docs/mechanics/needs-dummy-testing.md): from a
+// cooldown of two frames on. Slower, its hit does not trigger the next one (owner, 2026-11-09). A Melee Attack that only starts Berserk
+// sets it off as well. Burst Blast is a Spell: only where any hit triggers it. The Bursts on crit still come from your own hits.
+static bool burstSustains(const BuildState& build, double cooldown, double hits) {
+    constexpr double kSustainSeconds = 2.0 / constants::kFramesPerSecond;
+    const bool triggers = (build.burst->main.tags & bit(SkillTag::Attack)) ||
+                          build.mods.flag("BurstOnAnyHit", EvalContext{0, 0, &build.config, "", nullptr});
+    return triggers && cooldown > 0.0 && cooldown <= kSustainSeconds + 1e-9 && (hits > 0.0 || !build.berserkStarters.empty());
+}
+
 // Burst Blast "can activate Spell Burst". ASSUMED: a main skill that bursts spends the charges first, so then it never does (the
 // caller asks only when the main skill does not).
 static void blastBursts(BuildState& burst) {
@@ -1913,7 +1924,8 @@ static void burstRows(SkillDpsResult& r, const BuildState& build, double bursts,
     };
     row("Burst cooldown", std::format("{:.3f} s", r.burstCooldown), {{"Base", std::format("{:g} s", db.sum(ModType::Base, {"BurstCooldown"}, character))}});
     row("Bursts per second", std::format("{:.3f}", bursts),
-        {{"The cooldown, or the hits a second of the Attack that triggers it if fewer", ""},
+        {{r.burstSelfTriggers ? "Fast enough to trigger itself: a cooldown of two frames (0.067 s) or less"
+                              : "The cooldown, or the hits a second of the Attack that triggers it if fewer", ""},
          {trigger.empty() ? std::string("No Attack in use") : trigger + "'s hits a second", std::format("{:.3f}", hits)},
          {"On Critical Strike (Furious Roar)", onCrit > 0.0 ? std::format("{:.3f}", onCrit) : std::string("none")}});
     if (onCrit <= 0.0) r.sheet.back().sources.pop_back();
@@ -1942,7 +1954,8 @@ static void berserkTraits(SkillDpsResult& r, double gained, bool anyUse, const S
     calc::traitStat(r, "Berserk duration", r.berserkDuration <= 0.0 ? std::string("Always Up") : calc::traitSeconds(r.berserkDuration));
     calc::traitStat(r, "Max Rage", std::format("{:g}", r.maxRage), {{"Built up in", gained > 0.0 ? calc::traitSeconds(r.rageBuildUp) : std::string("never")}});
     if (r.burst) {
-        calc::traitStat(r, "Bursts a second while Berserk", std::format("{:.3g}", r.burstsPerSecond));
+        calc::traitStat(r, "Bursts a second while Berserk", std::format("{:.3g}", r.burstsPerSecond),
+                        r.burstSelfTriggers ? std::vector<SheetSource>{{"Fast enough to trigger itself: a cooldown of two frames (0.067 s) or less", ""}} : std::vector<SheetSource>{});
         calc::traitStat(r, "Burst cooldown", std::format("{:.3f} s", r.burstCooldown));
     }
     if (spirit) calc::traitStat(r, "Seething Spirit casts a second", std::format("{:.3g}", spirit->castsPerSecond), {{"While Berserk", ""}});
@@ -2060,11 +2073,13 @@ static SkillDpsResult berserkCycle(const BuildState& build, CycleLife& life) {
     // Burst (Anger): triggered by the Attack you use with the most hits a second, the main skill or one ticked for Full DPS
     // (owner, 2026-11-09), while Berserk.
     double hits = 0.0, bursts = 0.0, onCrit = 0.0, triggerCrit = 0.0;
+    bool sustained = false;
     std::string trigger;
     std::optional<SkillDpsResult> burst;
     if (build.burst) {
         std::tie(hits, triggerCrit, trigger) = burstTrigger(build, inBerserk, othersBerserk);
-        bursts = inBerserk.burstCooldown > 0.0 ? std::min(hits, 1.0 / inBerserk.burstCooldown) : hits;
+        sustained = burstSustains(build, inBerserk.burstCooldown, hits);
+        bursts = sustained ? 1.0 / inBerserk.burstCooldown : inBerserk.burstCooldown > 0.0 ? std::min(hits, 1.0 / inBerserk.burstCooldown) : hits;
         onCrit = critBursts(hits, triggerCrit, inBerserk.burstCritCooldown);
         bursts += onCrit;
         BuildState burstState = withRage(*build.burst, 2.0 * maxRage, true);
@@ -2260,6 +2275,7 @@ static SkillDpsResult berserkCycle(const BuildState& build, CycleLife& life) {
         }
     if (burst) {
         r.burstCooldown = inBerserk.burstCooldown;
+        r.burstSelfTriggers = sustained;
         r.burstCritCooldown = inBerserk.burstCritCooldown;
         r.burstsPerSecond = uptime > 0.0 ? bursts : 0.0;
         r.burstDps = uptime * burst->dps;
