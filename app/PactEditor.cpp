@@ -1644,6 +1644,7 @@ void PactEditor::showDetails() {
     if (QAbstractButton* b = levels_->button(lv)) b->setChecked(true);
     const QColor ink = theme::current().text;
     pactRemove_->setEnabled(chosen || custom);
+    filterPacts();
     pactList_->clearSelection();
     for (int i = 0; i < pactList_->count(); ++i)
         if (chosen && pactList_->item(i)->data(Qt::UserRole).toString() == qs(name)) pactList_->item(i)->setSelected(true);
@@ -1775,10 +1776,15 @@ void PactEditor::filterInventory() {
     }
 }
 
-// Hides the Pactspirits that miss the search (every word in the name or an affix) or the chosen type.
+// Hides the Pactspirits that miss the search (every word in the name or an affix) or the chosen type, and those on another
+// portrait (a player's request, 2026-12-31): each can be worn once.
 void PactEditor::filterPacts() {
     const QStringList words = pactSearch_->text().toLower().split(' ', Qt::SkipEmptyParts);
     const QString kind = pactKinds_->tabData(pactKinds_->currentIndex()).toString();
+    QStringList elsewhere;
+    if (build_ && build_->contains("pactspirits"))
+        for (int i = 0; const auto& worn : (*build_)["pactspirits"])
+            if (i++ != pick_.pact && worn.is_object()) elsewhere << qs(worn.value("name", ""));
     for (int i = 0; i < pactList_->count(); ++i) {
         QListWidgetItem* item = pactList_->item(i);
         const QString type = item->data(Qt::UserRole + 1).toString();
@@ -1787,7 +1793,7 @@ void PactEditor::filterPacts() {
         bool shown = kind.isEmpty() || (kind == "other" ? listed : type == kind);
         const QString text = item->data(Qt::UserRole + 2).toString();
         for (const QString& w : words) shown = shown && text.contains(w);
-        item->setHidden(!shown);
+        item->setHidden(!shown || elsewhere.contains(item->data(Qt::UserRole).toString()));
     }
 }
 

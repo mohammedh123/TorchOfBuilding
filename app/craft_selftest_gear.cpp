@@ -495,6 +495,39 @@ void checkGraftTabs(const CraftData& data) {
         if (l.value("name", "") == "Folklore of Locking Fingers") fixed = static_cast<int>(l["lines"].size());
     std::printf("    Folklore of Locking Fingers: %d fixed lines, %d to graft\n", fixed, int(chest->pickerLines().size()));
     check(fixed > 0 && chest->pickerLines().size() > fixed, "the lines a legendary rolls one of can be grafted");
+    // A player's report (2026-12-31): a Vorax ring offered only Verdant Steps' fixed line, none of the ten it rolls.
+    const auto digits = limb("Ring 1", "Vorax Limb: Digits");
+    digits->chooseOrgan("Verdant Steps");
+    const QStringList verdant = digits->pickerLines();
+    digits->pickLine("Origin of Thunder gains an additional effect: +");
+    const std::string thunder = digits->item()["lines"].dump();
+    check(verdant.size() == 11 && thunder.find("+8% additional Lightning Damage for you and your Minions") != std::string::npos,
+          "a Vorax ring grafts any of Verdant Steps' lines, the rolled ones too");
+    const auto neck = limb("Amulet", "Vorax Limb: Neck");
+    neck->chooseOrgan("Unholy Prayer");
+    check(neck->pickerLines().size() == 6, "each of Unholy Prayer's two Blessing lines is a graft of its own");
+    // No legendary's rolled lines are missing, nor offered twice; a corroded limb has a corroded version of each.
+    int unread = 0;
+    for (const auto& l : data.legendaries) {
+        const nlohmann::json lines = graftableLines(l), permanent = l.value("lines", nlohmann::json::array());
+        std::set<std::string> texts, always;
+        for (const auto& line : permanent) always.insert(line.value("text", ""));   // Blight's have no corroded version
+        for (const auto& line : lines) {
+            texts.insert(line.value("text", ""));
+            unread += !always.contains(line.value("text", "")) && line.value("corroded", "").empty();
+        }
+        unread += static_cast<int>(lines.size() - permanent.size()) - static_cast<int>(texts.size() - always.size());
+        for (const auto& [group, options] : l["variants"].items())
+            if (group.starts_with("<") && !group.ends_with(" Corroded") && !l.value("pair_ids", nlohmann::json::object()).contains(group))
+                for (const auto& o : options) unread += !texts.contains(o.get<std::string>());
+        if (l.value("name", "") == "Unholy Prayer") {
+            const std::string all = lines.dump();
+            check(all.find("+1 to Max Focus Blessing Stacks | +10% additional damage") != std::string::npos && all.find("Resistance") == std::string::npos,
+                  "a corroded Unholy Prayer graft keeps its added damage with its Max Blessing line");
+        }
+        if (unread) { std::printf("    graft lines wrong: %s\n", l.value("name", "").c_str()); break; }
+    }
+    check(unread == 0, "every line a legendary can roll can be grafted, once, with its corroded version");
     check(limb("Helmet", "Vorax Limb: Head")->organTabNames() == QStringList{"Helmet", "Necklace"} &&
               limb("Ring 1", "Vorax Limb: Digits")->organTabNames() == QStringList{"Boots", "Belt", "Ring"},
           "a Vorax head grafts Helmets and Necklaces, a digit Boots, Belts and Rings");

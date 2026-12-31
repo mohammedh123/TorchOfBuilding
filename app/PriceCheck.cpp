@@ -413,17 +413,15 @@ long long voraxOrgan(const PriceCheck::Line& line, const CraftData& data) {
         if (!talent.is_object()) return 0;
         named = "[" + talent.value("name", "") + "]";
     }
+    const std::map<long long, Graft> grafts = graftsById(data, data.itemIds);
     for (int digit : {1, 0})
         for (const auto& [id, st] : stats.items()) {
             const long long affix = number(id);
             if (affix % 10 != digit || !hasStat(st, line.stat)) continue;
-            for (const auto& [_, leg] : data.legendaries.items())
-                for (const auto& def : leg.value("lines", nlohmann::json::array())) {
-                    if (def.value("id", 0LL) != affix / 10) continue;
-                    const std::string text = legendaryLineText(def, digit);
-                    if ((named.empty() || text.starts_with(named)) && (line.values.empty() || lineMatches(line.values, text)))
-                        return affix;
-                }
+            const auto graft = grafts.find(affix / 10);
+            if (graft == grafts.end()) continue;
+            const std::string text = legendaryLineText(graft->second.line, digit);
+            if ((named.empty() || text.starts_with(named)) && (line.values.empty() || lineMatches(line.values, text))) return affix;
         }
     return 0;
 }

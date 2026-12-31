@@ -372,6 +372,7 @@ void load::LoadContext::run() {
     otherUsedTags();   // Skills.cpp
     minionStats();   // Minions.cpp
     ownHits();   // Minions.cpp
+    mainTriggers();   // Skills.cpp
     strongestCopies();   // StrongestCopy.cpp
 }
 

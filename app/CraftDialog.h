@@ -46,6 +46,10 @@ void addLegendaryTiers(nlohmann::json& legendaries, const nlohmann::json& tiers)
 // normal text when the line has no such tier.
 std::string legendaryLineText(const nlohmann::json& line, int tier);
 
+// The lines a Vorax limb can graft from a legendary ({text, corroded, id}): its fixed ones, and each line it can roll, where
+// that line sits. A rolled line has no id unless legendaries.json gives one ("pair_ids"); gamelog::graftsById finds the rest.
+nlohmann::json graftableLines(const nlohmann::json& legendary);
+
 // Which option of its group a saved random line of `legendary` holds ({group, index, option}, craft.legendary.choices): the
 // one with its text, else its index (-1: none saved). Before 2026-12-26 there was no text, and each line of a two-line
 // option (Imperial Iron Sentry's) counted as an option.

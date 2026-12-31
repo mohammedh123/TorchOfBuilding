@@ -423,6 +423,36 @@ void checkLawOfGreed(const CraftData& data, const nlohmann::json& ids) {
           "a Vorax limb can graft any of Law of Greed's lines, and keeps the one it has");
 }
 
+// A Vorax ring with rolled lines of a legendary grafted on: Verdant Steps' have an id only in item_ids.json (a player's
+// report, 2026-12-31: the board offered its fixed line alone), Law of Greed's in legendaries.json.
+void checkRolledGraftImport(const CraftData& data) {
+    const auto grafted = [&](const char* base, const char* slot, const char* id, const char* roll) {
+        const std::string log = std::string("|   +equip+") + slot + "+PageId [-1]\n|   |     | +Item+BaseId [" + base +
+                                "]\n|   |     | |    +Level [100]\n|   |     | |    +Prefix+1+DynArgs+1 [" + roll +
+                                "]\n|   |     | |    |      | +Id [" + id + "]\n|   |     | +Index [" + slot + "]\n";
+        const auto items = gamelog::importGear(gamelog::wornItems(log), data, data.itemIds);
+        for (const auto& i : items)
+            for (const auto& n : i.notes) std::cout << "    graft note: " << n << "\n";
+        return items.size() == 1 && items[0].craft.is_object() ? items[0].craft.value("organ", nlohmann::json::object()) : nlohmann::json::object();
+    };
+    const auto is = [](const nlohmann::json& organ, const std::string& legendary, const std::string& text, double roll) {
+        return organ.value("legendary", "") == legendary && organ["lines"].size() == 1 && organ["lines"][0].value("text", "") == text &&
+               organ["lines"][0]["values"] == nlohmann::json::array({roll});
+    };
+    check(is(grafted("380009", "6", "51443971", "7.0"), "Verdant Steps",
+             "Origin of Thunder gains an additional effect: +(6–8)% additional Lightning Damage for you and your Minions", 7.0),
+          "a game-log Vorax ring keeps the rolled Verdant Steps line grafted on it");
+    const nlohmann::json corroded = grafted("380009", "6", "51443970", "11.0");
+    check(corroded.contains("lines") && corroded["lines"][0].value("corroded", false) && corroded["lines"][0]["values"] == nlohmann::json::array({11.0}),
+          "... and its corroded version");
+    std::string neck;
+    for (const auto& [id, b] : data.itemIds["bases"].items())
+        if (b.value("type", "") == "Vorax Limb: Neck") neck = id;
+    check(is(grafted(neck.c_str(), "5", "51528441", "55.0"), "Law of Greed",
+             "+(40–60)% Skill Area per stack of Max Spell Burst, up to +240%", 55.0),
+          "a game-log Vorax neck keeps the Law of Greed line it has, not its first one");
+}
+
 void checkPrayerImport(const CraftData& data, const nlohmann::json& ids) {
     const std::string prayer =
         "|   +equip+2+PageId [-1]\n"
@@ -702,6 +732,7 @@ void checkGameLogGear(const Selftest& self) {
               hasLine("Main Hand", "+85% Gear Physical Damage"),
           "imported game-log items are worn with their rolled lines");
     checkPrayerImport(data, ids);
+    checkRolledGraftImport(data);
 
     // The owner's worn items (2026-10-28 log), with the real id table: tier 80 is the corroded T0 ("0+"), a two-part
     // base affix and Blending line ("Immune to Slow Immune to Weaken" in the id table, " | " in ours), a shield's

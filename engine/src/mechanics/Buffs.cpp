@@ -455,7 +455,7 @@ void CalcContext::ferocity() {
 // stack (multiplies)", Feline up to 3 stacks and Pure Heart up to 5, plus "+N Max ... stacks". At max on the dummy
 // (owner, 2026-10-31: the player keeps everything up). "when having Feline Stimulant" lines hold with it.
 // Config "pure heart stacks" sets Pure Heart's stacks, max by default (owner, 2026-12-04); "feline stimulant stacks" sets
-// Feline Stimulant's (owner, 2026-12-05: 0 for a build with no way to trigger its main skill, as GRosa2_Mana).
+// Feline Stimulant's, max when something triggers the main skill, else 0 (owner, 2026-12-05; LoadContext::mainTriggers).
 // Escapist's Firepower Coverage throws bombs on its own: those throws trigger the Main Skill for Kitty Express (owner,
 // 2026-12-05, FUNKIE's Hammer of Ash), so its stacks stay at max.
 // Leap Attack (owner, 2026-12-23): the leap that consumes a Demolisher Charge gains its buff once for each enemy hit, 5 for an
@@ -527,7 +527,9 @@ void CalcContext::stackBuffs() {
         if (!flagSet(buff.source)) continue;
         const double max = buff.baseMax + base(buff.maxStat);
         // Pure Heart comes from Attack Mobility skills: none by default with none equipped (owner, 2026-12-26).
-        const double usual = buff.source == std::string_view("PureHeartSource") && !build.attackMobility ? 0.0 : max;
+        // Feline Stimulant comes from triggering the main skill: none with nothing that does (owner, 2026-12-05).
+        const bool given = buff.source == std::string_view("PureHeartSource") ? build.attackMobility : build.mainTriggered;
+        const double usual = given ? max : 0.0;
         const double stacks = *buff.configVar ? std::clamp(cfg.varOr(buff.configVar, usual), 0.0, max) : max;
         if (stacks <= 0.0) continue;
         const std::string name = buff.name;

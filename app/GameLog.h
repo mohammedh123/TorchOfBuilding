@@ -56,6 +56,14 @@ struct Imported {
     int energy = 0;
 };
 
+// A legendary's line a Vorax limb can graft (graftableLines), and the legendary.
+struct Graft {
+    std::string legendary;
+    nlohmann::json line;
+};
+// Every graftable line by the game's id of it (the log's affix id without its tier digit): a rolled line's id comes from
+// item_ids.json, by its text.
+std::map<long long, Graft> graftsById(const CraftData& data, const nlohmann::json& itemIds);
 // `itemIds` is item_ids.json.
 std::vector<Imported> importGear(const std::vector<Item>& items, const CraftData& data, const nlohmann::json& itemIds);
 // One item, worn or not (its slot only names it in the notes).

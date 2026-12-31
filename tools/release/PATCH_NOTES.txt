@@ -1,6 +1,19 @@
 TorchOfBuilding - patch notes
 =============================
 
+0.14.5-alpha
+------------
+Vorax limbs
+- Organ Grafts offers every line a legendary can roll, such as Verdant Steps' Origin lines, Pantheon's Elegy's Dirges and Unholy
+  Prayer's Blessings. For most legendaries only the fixed lines were there.
+- Import from Game reads those grafted lines too.
+
+Pactspirits
+- The Pactspirit inventory leaves out those already on another portrait.
+- Kitty Express gives Feline Stimulant only when something triggers your main skill: an Activation Medium on it that triggers
+  it, or a line such as "Triggers the Main Active Skill". Other builds with it read lower. "Feline Stimulant stacks" in the
+  Config tab sets the count.
+
 0.14.4-alpha
 ------------
 Builds
