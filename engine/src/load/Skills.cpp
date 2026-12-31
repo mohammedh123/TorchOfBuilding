@@ -545,6 +545,24 @@ void markReadLines(BuildState& b, std::size_t first, ReadLines read) {
     }
 }
 
+// One entry of tlidb's card text can hold several lines joined by a line break or a literal "\n" (Groundshaker: Frequent Quake,
+// 29 canvas supports). A support saved by its name alone, or an older save, takes that text as it is: its lines are read one
+// by one, unless the parser reads the joined text whole (Melting Strike).
+nlohmann::json splitCardLines(const nlohmann::json& lines) {
+    static const Re kJoin(R"(\s*(?:\\n|\n)\s*)");
+    nlohmann::json out = nlohmann::json::array();
+    for (const auto& l : lines) {
+        const std::string text = l.is_string() ? l.get<std::string>() : "";
+        if (!rxSearch(text, kJoin) || parseModLine(text).ok) {
+            out.push_back(l);
+            continue;
+        }
+        for (std::sregex_token_iterator it(text.begin(), text.end(), kJoin.regex(), -1), end; it != end; ++it)
+            if (it->length() > 0) out.push_back(it->str());
+    }
+    return out;
+}
+
 // A canvas support's saved lines. tlidb's card text runs a Spirit Magus support's two lines together ("... against
 // non-Physical Damage-50% Sealed Mana Compensation for the supported skill": Unyielding, Plague Source, the Wards), and
 // older saves hold that text beside the two lines themselves: it counts as the two lines, once.
@@ -563,7 +581,7 @@ nlohmann::json canvasSavedLines(const nlohmann::json& sup) {
         out.push_back(m[1].str());
         out.push_back(m[2].str());
     }
-    return out;
+    return splitCardLines(out);
 }
 
 // A canvas support's fixed lines (owner's 1-star Blitz Strike tooltip, 2026-12-03): every star shows all of the card's
@@ -594,6 +612,17 @@ void canvasFixedLines(BuildState& b, const nlohmann::json& card, const nlohmann:
             continue;
         addLine(b, line, source, {.scope = skill, .minions = minions});
     }
+}
+
+// Tags as a skill's supports leave them.
+TagMask withSupportTags(const GameData& data, TagMask tags, const nlohmann::json& supports) {
+    for (const auto& sup : supports) {
+        const nlohmann::json* card = sup.is_object() ? data.skill(sup.value("name", "")) : nullptr;
+        if (!card) continue;
+        const TagChange change = supportTagChange(*card);
+        tags = (tags | change.add) & ~change.remove;
+    }
+    return tags;
 }
 
 // A skill card with the Defensive tag (Frost Shield, Defensive Buffer).
@@ -711,7 +740,7 @@ void loadSupports(BuildState& b, const GameData& data, const nlohmann::json& sup
         // block of its description.
         if (card && arr(*card, "levels").empty() && card->contains("description") &&
             (*card)["description"].is_array() && (*card)["description"].size() >= 2) {
-            addLines(b, (*card)["description"][1], source, {.scope = skill, .minions = minions});
+            addLines(b, splitCardLines((*card)["description"][1]), source, {.scope = skill, .minions = minions});
             continue;
         }
         if (!card || arr(*card, "levels").empty()) {
@@ -1387,12 +1416,7 @@ void LoadContext::activeSkillCards() {
         // forms), "now has the Projectile tag" (Whirling Blade), "becomes an Empower Skill", "Removes the Area tag from
         // the supported skill" (owner, 2026-12-04): on the support's card, so read from there. The tag counts for the
         // skill's level ("+3 Cold Skill Level"), every tag-scoped line and which supports fit.
-        for (const auto& sup : arr(s, "supports")) {
-            const nlohmann::json* supCard = sup.is_object() ? data.skill(sup.value("name", "")) : nullptr;
-            if (!supCard) continue;
-            const TagChange change = supportTagChange(*supCard);
-            tags = (tags | change.add) & ~change.remove;
-        }
+        tags = withSupportTags(data, tags, arr(s, "supports"));
         const int level = s.value("fixed_level", false) ? s.value("level", kBaseSkillLevel)
                                                         : skillLevel(b, tags, s.value("level", kBaseSkillLevel));
         b.skillLevels[name] = level;
@@ -2122,6 +2146,10 @@ void LoadContext::handCastOf(EmpowerBuff& buff, const nlohmann::json& card, cons
         buff.cardCastSpeed = std::atof(stats["Cast Speed"].get<std::string>().c_str());
 }
 
+TagMask slotTags(const GameData& data, const nlohmann::json& card, const nlohmann::json& supports) {
+    return withSupportTags(data, cardTags(card), supports);
+}
+
 // What "all Lv. 20 Empower Skills" and "a Lv. 20 Empower Skill or Defensive Skill" draw from: skills a player can have, as the
 // app's skill picker lists them (owner, 2026-12-31). Not the followers' Tartarus skills, a minion's (Blazing Spin), one an item
 // grants, one no hero slots, or (ASSUMED) one a hero trait puts in a slot itself.
@@ -2562,7 +2590,7 @@ void LoadContext::channeledSkillUses() {
     double fastest = 0.0;
     for (const auto& slot : arr(skills, "active")) {
         const nlohmann::json* card = slot.is_object() && slot.value("enabled", true) ? data.skill(slot.value("name", "")) : nullptr;
-        if (!card || !(cardTags(*card) & bit(SkillTag::Channeled)) || !mediumOf(arr(slot, "supports")).empty()) continue;
+        if (!card || !(slotTags(data, *card, arr(slot, "supports")) & bit(SkillTag::Channeled)) || !mediumOf(arr(slot, "supports")).empty()) continue;
         nlohmann::json other = build;
         other["skills"] = skills;
         other["skills"]["main"] = slot.value("name", "");

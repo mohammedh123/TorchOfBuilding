@@ -1,5 +1,6 @@
 ﻿#include "tob/ModParser.h"
 #include "tob/ModDB.h"
+#include "tob/SkillDps.h"
 
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
@@ -1750,6 +1751,26 @@ TEST_CASE("Skill Area for a kind of skill: Raging Warcry's Attack Skill Area for
 // Coverage pass, 2026-11-03: lines the owner's dummy rules already settle (never defeated, never hits you, area and
 // spread do nothing on one target, Penetrate / Jump / Return do nothing on one dummy, fought standing), defence and
 // Pactspirit farming events.
+TEST_CASE("Lines shared builds showed as unread though they are settled (2026-12-31)") {
+    // The follower's own damage is not counted; you stand inside Safeguard Ring's field.
+    for (const char* line : {"Generates three Frost Shields orbiting around you while this skill lasts, dealing 50-50 Spell Cold Damage",
+                             "-20% additional damage dealt by enemies outside the circle",
+                             "-20% additional damage dealt by enemies outside the circle as the buff lasts"}) {
+        INFO(line);
+        const ParseResult r = parseModLine(line);
+        CHECK(r.ok);
+        CHECK(r.inert);
+        CHECK(r.mods.empty());
+    }
+    // Read while the build loads (Modularization: Cluster, the Bond cap), so not "not modelled".
+    for (const char* line : {"+6.0% additional Minion Damage for the summoner for every Minion summoned by the supported skill", "+1 Max Bond Stacks"}) {
+        INFO(line);
+        const ParseResult r = parseModLine(line);
+        REQUIRE(r.mods.size() == 1);
+        CHECK(isModelledStat(r.mods[0].stat));
+    }
+}
+
 TEST_CASE("Frigid Transmission: Thin Ice's cooldown refresh has no DPS effect (owner, 2026-12-31)") {
     for (const char* interval : {"0.1", "0.7", "1.5"}) {
         const ParseResult r = parseModLine(std::string("Refreshes the supported skill's Cooldown upon inflicting Frost-Seal in any situation. Interval: ") + interval + " s");

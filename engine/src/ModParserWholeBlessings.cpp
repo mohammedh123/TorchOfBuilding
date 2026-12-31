@@ -941,6 +941,13 @@ TOB_NOINLINE void addTheaShotgunAndRealmRules(std::vector<Rule>& r) {
                          out.push_back(make("BaseMaxChanneledStacks", ModType::Base, std::stod(m[1].str())));
                          return true;
                      }});
+    // Split Shot: Rapid Advance (owner's clips, 2026-12-31): the tag comes from the card (supportTagChange); one attack is one round
+    // and one stack, held at max, and one of the round's Projectiles hits the dummy, as without the support.
+    r.push_back(Rule{re(R"(^(?:the supported skill )?becomes a channeled skill, which continuously fires projectiles at enemies within a certain area, with the number of projectiles fired each time equal to the skill's projectile quantity\. max channeled stacks: ?(\d+)\.?$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("BaseMaxChanneledStacks", ModType::Base, std::stod(m[1].str())));
+                         return true;
+                     }});
     r.push_back(Rule{re(R"(^([+-]?\d+) (?:to (?:the )?)?(max|min|minimum) channeled stacks$)"),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
                          out.push_back(make(m[2].str() == "max" ? "MaxChanneledStacks" : "MinChanneledStacks", ModType::Base,

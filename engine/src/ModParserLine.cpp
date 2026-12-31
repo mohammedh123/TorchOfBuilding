@@ -158,7 +158,7 @@ const std::vector<Re>& inertPatterns() {
            R"(^when (?:the supported skill )?consumes demolisher charge, -[\d.]+ ?s? fissure spread time$|)"
            R"(^this skill's demolisher charge restoration speed bonuses are also applied to the speed at which the fissure spreads\.?$|)"
            R"(^-[\d.]+% all max resistances for [\d.]+ ?s$|)"
-           R"(^-[\d.]+% additional damage dealt by enemies (?:outside the circle as the buff lasts|within [\d.]+ ?m nearby)$|)"
+           R"(^-[\d.]+% additional damage dealt by enemies (?:outside the circle(?: as the buff lasts)?|within [\d.]+ ?m nearby)$|)"
            R"(^\+?[\d.]+% reaping duration for the follower and allies$|)"
            R"(^marked rain of arrows' explosion deals a small amount of attack fire damage to you\. each skill can only hit once$|)"
            // Marked Rain of Arrows' card facts the loader reads (the Marked Arrow ignores Projectile Quantity, the Explosive
@@ -278,6 +278,7 @@ const std::vector<Re>& inertPatterns() {
            // follower's own Sentries' shockwaves (Origin Tartarus) are follower damage, not counted.
            R"(if the player is within \d+ ?m from the sentry, the skills cast by the sentry can jump at the same enemy repetitively\.?|)"
            R"([+-]?[\d.]+% skill area for every jump|sentries unleash \d+ additional shockwaves? each time a spell skill is cast|)"
+           R"(generates \w+ frost shields orbiting around you(?: while this skill lasts)?, dealing [\d.]+-[\d.]+ spell cold damage\.?|)"   // so is this
            // Lines that keep a chain going while moving or using other skills: nothing on the dummy (fought standing).
            R"(.*multistrike will not be interrupted.*|)"
            // Youga: the Illusion's casting, recall and mana; Twisted Spacetime's moves, Turbulence spreading and

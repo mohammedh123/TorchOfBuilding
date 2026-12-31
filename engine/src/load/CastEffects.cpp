@@ -98,7 +98,7 @@ void LoadContext::guardBarriers() {
         if (!slot.is_object() || !slot.value("enabled", true)) continue;
         const std::string name = slot.value("name", "");
         const nlohmann::json* card = name.empty() ? nullptr : data.skill(name);
-        if (!card || !(cardTags(*card) & bit(SkillTag::Channeled)) || !slotUsed(slot)) continue;
+        if (!card || !(slotTags(data, *card, arr(slot, "supports")) & bit(SkillTag::Channeled)) || !slotUsed(slot)) continue;
         for (const auto& sup : arr(slot, "supports")) {
             const nlohmann::json* support = sup.is_object() && sup.value("enabled", true) ? data.skill(sup.value("name", "")) : nullptr;
             if (!support) continue;

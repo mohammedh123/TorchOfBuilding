@@ -17,6 +17,9 @@ Sage
 Lines that showed as unread
 - Nether King's Divinity's chance to trigger Scorching Pulse when Reaping counts in builds where it did not.
 - Frigid Transmission: Thin Ice's cooldown refresh is read. It does not change DPS.
+- Split Shot: Rapid Advance is read. Its damage was right already, as measured in game. A skill a support makes a Channeled
+  Skill now also counts for bonuses that count Channeled Skill uses.
+- Supports saved without their lines (Groundshaker: Frequent Quake and others) are read line by line, so more of them count.
 
 0.14.3-alpha
 ------------
