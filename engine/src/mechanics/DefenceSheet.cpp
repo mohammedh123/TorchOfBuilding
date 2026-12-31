@@ -26,7 +26,7 @@ std::string num(double v) { return std::format("{:.0f}", v); }
 std::string seconds(double v) { return std::format("{:.3g} s", v); }
 
 // A stat scaled as Defence.cpp's: (level base + flat) x (1 + increased) x each additional. The level base is what is
-// left of the total once the lines are taken out.
+// left of the total once the lines are taken out. The row lists the flat part; bonusRows the rest.
 SheetStat& scaledRow(SheetRows& w, const char* name, const char* stat, double total, const char* baseLabel, const ModDB& lines, const EvalContext& dc) {
     SheetStat& row = w.add(kDefense, name, num(total));
     if (const Mod* set = lines.findOverride(stat, dc)) {
@@ -37,9 +37,14 @@ SheetStat& scaledRow(SheetRows& w, const char* name, const char* stat, double to
     const double scale = (1.0 + inc / 100.0) * lines.more({stat}, dc);
     if (const double levelBase = scale > 0.0 ? total / scale - flat : 0.0; baseLabel && levelBase > 0.5) row.sources.push_back({baseLabel, num(levelBase)});
     w.sources(row, lines, ModType::Base, {stat}, dc, false);
-    w.sources(row, lines, ModType::Increased, {stat}, dc, true);
-    w.sources(row, lines, ModType::Additional, {stat}, dc, true);
     return row;
+}
+
+// Its increased and additional lines, each a row of its own under the total as in game (a player's request, 2026-12-31).
+void bonusRows(SheetRows& w, const std::string& name, const char* stat, const ModDB& lines, const EvalContext& dc) {
+    if (lines.findOverride(stat, dc)) return;
+    w.bonus(kDefense, name + " Bonus", lines, ModType::Increased, {stat}, dc);
+    w.additional(kDefense, "Additional " + name + " Bonus", lines, {stat}, dc);
 }
 
 // Drops the rows from `first` on that hold nothing.
@@ -65,9 +70,11 @@ TOB_NOINLINE void CalcContext::defenseRows(SheetRows& w, const Defences& d, cons
         }
     };
     configured(scaledRow(w, "Total Armor", "Armor", d.armor, nullptr, lines, dc), "armor", d.armor);
+    bonusRows(w, "Armor", "Armor", lines, dc);
     w.add(kDefense, "Armor Physical Damage Mitigation", SheetRows::pct(d.armorReduction * 100.0));
     w.add(kDefense, "Armor Non-Physical Damage Mitigation", SheetRows::pct(d.armorReductionNonPhysical * 100.0));
     configured(scaledRow(w, "Total Evasion", "Evasion", d.evasion, "Character level", lines, dc), "evasion", d.evasion);
+    bonusRows(w, "Evasion", "Evasion", lines, dc);
     w.add(kDefense, "Attack Evasion Rate", SheetRows::pct(d.evadeChance * 100.0));
     w.add(kDefense, "Spell Evasion Chance", SheetRows::pct(d.spellEvadeChance * 100.0));
     blockRows(w, d, lines, dc);
@@ -81,6 +88,7 @@ TOB_NOINLINE void CalcContext::defenseRows(SheetRows& w, const Defences& d, cons
         return row;
     };
     configured(withTemporary("Total Life", "MaxLife", d.maxLife, d.temporaryLife, "Temporary Life"), "max life", d.maxLife);
+    bonusRows(w, "Max Life", "MaxLife", lines, dc);
     w.add(kDefense, "Sealed Life", num(d.sealedLife));
     SheetStat& shield = scaledRow(w, "Total Energy Shield", "MaxEnergyShield", d.maxEnergyShield, nullptr, lines, dc);
     for (const auto& [stat, from, label] : {std::tuple{"LifeToEnergyShield", d.maxLife, "of Max Life"},
@@ -91,10 +99,44 @@ TOB_NOINLINE void CalcContext::defenseRows(SheetRows& w, const Defences& d, cons
     for (const auto& x : lines.contributions(ModType::Base, {"ManaToEnergyShield"}, dc))
         shield.sources.push_back({x.mod->source, std::format("{:+.0f} ({:g}% of Max Mana)", shieldFromMana(d.maxMana, *x.mod, x.value), x.value)});
     configured(shield, "max energy shield", d.maxEnergyShield);
+    bonusRows(w, "Max Energy Shield", "MaxEnergyShield", lines, dc);
     configured(withTemporary("Total Mana", "MaxMana", d.maxMana, d.temporaryMana, "Temporary Mana"), "max mana", d.maxMana);
+    bonusRows(w, "Max Mana", "MaxMana", lines, dc);
     w.add(kDefense, "Temporary Mana", num(d.temporaryMana));
     w.add(kDefense, "Sealed Mana", num(d.sealedMana));
+    if (d.manaBeforeLife > 0.0) {
+        SheetStat& row = w.add(kDefense, "Damage taken from Mana before Life", SheetRows::pct(d.manaBeforeLife * 100.0));
+        w.sources(row, lines, ModType::Base, {"ManaBeforeLife"}, dc, true);
+        row.sources.push_back({"Mana left to take it", num(d.unsealedMana)});
+    }
     w.add(kDefense, "Effective HP before mitigation", num(d.ehpPool));
+    hitsTaken(w, d, lines, dc);
+}
+
+// What is left of a hit of each type after everything that lowers it but evading, avoiding and blocking (TypeEhp::taken; a
+// player's request, 2026-12-31). Its parts are listed when all of it stays its type.
+TOB_NOINLINE void CalcContext::hitsTaken(SheetRows& w, const Defences& d, const ModDB& lines, const EvalContext& dc) {
+    static const Defences::Resistance kNone{};
+    for (const auto& [type, e, res] : {std::tuple{"Physical", &d.physicalEhp, &kNone}, {"Fire", &d.fireEhp, &d.fire}, {"Cold", &d.coldEhp, &d.cold},
+                                       {"Lightning", &d.lightningEhp, &d.lightning}, {"Erosion", &d.erosionEhp, &d.erosion}}) {
+        SheetStat& row = w.add(kDefense, std::string(res == &d.erosion ? "Damage taken from an " : "Damage taken from a ") + type + " hit", SheetRows::pct(e->taken * 100.0));
+        const std::string from = normalizeText(type) + ">";
+        double moved = 0.0;
+        for (const auto& x : lines.contributions(ModType::Base, {"TakenConversion"}, dc))
+            if (x.mod->group.starts_with(from)) moved += x.value;
+        if (moved > 0.0) {
+            row.sources.push_back({"Taken as other damage types", SheetRows::pct(std::min(moved, 100.0))});
+            continue;
+        }
+        const bool physical = res == &kNone;
+        const double armor = 1.0 - (physical ? d.armorReduction : d.armorReductionNonPhysical), left = physical ? 1.0 : 1.0 - res->effective / 100.0;
+        if (armor < 1.0) row.sources.push_back({"Armor", std::format("x{:.3f}", armor)});
+        if (left != 1.0) row.sources.push_back({std::string(type) + " Resistance", std::format("x{:.3f}", left)});
+        const double toMinion = 1.0 - d.toMinion;
+        if (toMinion < 1.0) row.sources.push_back({"Transferred to a Minion", std::format("x{:.3f}", toMinion)});
+        if (const double rest = armor * left * toMinion > 0.0 ? e->taken / (armor * left * toMinion) : 1.0; std::abs(rest - 1.0) > 5e-4)
+            row.sources.push_back({"Lines that change damage taken", std::format("x{:.3f}", rest)});
+    }
 }
 
 TOB_NOINLINE void CalcContext::blockRows(SheetRows& w, const Defences& d, const ModDB& lines, const EvalContext& dc) {

@@ -8185,6 +8185,122 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <source>Each Regain gives, doubled</source>
         <translation type="unfinished">每次返还给予（已翻倍）</translation>
     </message>
+    <message>
+        <source>Strength Bonus</source>
+        <translation type="unfinished">力量加成</translation>
+    </message>
+    <message>
+        <source>Dexterity Bonus</source>
+        <translation type="unfinished">敏捷加成</translation>
+    </message>
+    <message>
+        <source>Intelligence Bonus</source>
+        <translation type="unfinished">智慧加成</translation>
+    </message>
+    <message>
+        <source>Additional Strength Bonus</source>
+        <translation type="unfinished">额外力量加成</translation>
+    </message>
+    <message>
+        <source>Additional Dexterity Bonus</source>
+        <translation type="unfinished">额外敏捷加成</translation>
+    </message>
+    <message>
+        <source>Additional Intelligence Bonus</source>
+        <translation type="unfinished">额外智慧加成</translation>
+    </message>
+    <message>
+        <source>Armor Bonus</source>
+        <translation type="unfinished">护甲值加成</translation>
+    </message>
+    <message>
+        <source>Additional Armor Bonus</source>
+        <translation type="unfinished">额外护甲值加成</translation>
+    </message>
+    <message>
+        <source>Evasion Bonus</source>
+        <translation type="unfinished">闪避值加成</translation>
+    </message>
+    <message>
+        <source>Additional Evasion Bonus</source>
+        <translation type="unfinished">额外闪避值加成</translation>
+    </message>
+    <message>
+        <source>Max Life Bonus</source>
+        <translation type="unfinished">最大生命加成</translation>
+    </message>
+    <message>
+        <source>Additional Max Life Bonus</source>
+        <translation type="unfinished">额外最大生命加成</translation>
+    </message>
+    <message>
+        <source>Max Energy Shield Bonus</source>
+        <translation type="unfinished">最大护盾加成</translation>
+    </message>
+    <message>
+        <source>Additional Max Energy Shield Bonus</source>
+        <translation type="unfinished">额外最大护盾加成</translation>
+    </message>
+    <message>
+        <source>Max Mana Bonus</source>
+        <translation type="unfinished">最大魔力加成</translation>
+    </message>
+    <message>
+        <source>Additional Max Mana Bonus</source>
+        <translation type="unfinished">额外最大魔力加成</translation>
+    </message>
+    <message>
+        <source>Damage taken from Mana before Life</source>
+        <translation type="unfinished">先于生命由魔力承受的伤害</translation>
+    </message>
+    <message>
+        <source>Mana left to take it</source>
+        <translation type="unfinished">可用于承受的魔力</translation>
+    </message>
+    <message>
+        <source>Damage taken from a Physical hit</source>
+        <translation type="unfinished">受到的物理击中伤害</translation>
+    </message>
+    <message>
+        <source>Damage taken from a Fire hit</source>
+        <translation type="unfinished">受到的火焰击中伤害</translation>
+    </message>
+    <message>
+        <source>Damage taken from a Cold hit</source>
+        <translation type="unfinished">受到的冰冷击中伤害</translation>
+    </message>
+    <message>
+        <source>Damage taken from a Lightning hit</source>
+        <translation type="unfinished">受到的闪电击中伤害</translation>
+    </message>
+    <message>
+        <source>Damage taken from an Erosion hit</source>
+        <translation type="unfinished">受到的腐蚀击中伤害</translation>
+    </message>
+    <message>
+        <source>Transferred to a Minion</source>
+        <translation type="unfinished">转移给召唤物</translation>
+    </message>
+    <message>
+        <source>Taken as other damage types</source>
+        <translation type="unfinished">转为其他类型承受</translation>
+    </message>
+    <message>
+        <source>Armor</source>
+        <translation type="unfinished">护甲值</translation>
+    </message>
+    <message>
+        <source>Lines that change damage taken</source>
+        <translation type="unfinished">影响受到伤害的词缀</translation>
+    </message>
+    <message>
+        <source>Elixir Skill Effect: %1</source>
+        <translation type="unfinished">灵药技能效果：%1</translation>
+    </message>
+    <message>
+        <source>Additional Elixir Skill Effect: %1</source>
+        <translation type="unfinished">额外灵药技能效果：%1</translation>
+    </message>
 </context>
 <context>
     <name>Feedback</name>

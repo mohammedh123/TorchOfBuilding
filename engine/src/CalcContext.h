@@ -802,6 +802,7 @@ struct CalcContext {
     // --- DefenceSheet.cpp: the Sheet's defensive part, for every build, from the finished defences
     void defenceSheet(SkillDpsResult& out);
     void defenseRows(SheetRows& w, const Defences& d, const ModDB& lines, const EvalContext& dc);
+    void hitsTaken(SheetRows& w, const Defences& d, const ModDB& lines, const EvalContext& dc);
     void blockRows(SheetRows& w, const Defences& d, const ModDB& lines, const EvalContext& dc);
     void barrierRows(SheetRows& w, SkillDpsResult& out, const ModDB& lines, const EvalContext& dc);
     void barrierBurstRows(SheetRows& w, const ModDB& lines);

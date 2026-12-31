@@ -139,9 +139,9 @@ TOB_NOINLINE void CalcContext::fillSheet() {
         for (const auto& x : db.contributions(type, stats, c)) {
             if (only && !only(*x.mod)) continue;
             total += x.value;
-            std::string v = type == ModType::Increased ? std::format("{:+.4g}%", x.value)
-                            : type == ModType::Base     ? (percent ? std::format("{:+.4g}%", x.value) : std::format("{:+.4g}", x.value))
-                                                        : std::format("{:+.4g}% additional", x.value);
+            std::string v = type == ModType::Increased ? SheetRows::signedNum(x.value) + "%"
+                            : type == ModType::Base     ? (percent ? SheetRows::signedNum(x.value) + "%" : SheetRows::signedNum(x.value))
+                                                        : SheetRows::signedNum(x.value) + "% additional";
             // Sources that add up before multiplying (a special bucket like Tangle Damage Enhancement, or one line's
             // parts) name their bucket, so a subtotal adds them instead of multiplying (ModDB::more).
             if ((type == ModType::Additional || type == ModType::Bucket) && !x.mod->group.empty() &&
@@ -587,7 +587,9 @@ void CalcContext::sheetAttributeRows(SheetRows& w, const std::vector<std::string
     for (const std::string& a : attributes) {
         SheetStat& row = w.add("Overall", a, std::format("{:.0f}", attribute(a)));
         w.sources(row, db, ModType::Base, {a}, ctx, false);
-        w.sources(row, db, ModType::Increased, {a}, ctx, false);
+        // Flat, % and additional apart, as the Defense rows (a player's request, 2026-12-31).
+        if (db.sum(ModType::Increased, {a}, ctx) != 0.0) w.bonus("Overall", a + " Bonus", db, ModType::Increased, {a}, ctx);
+        if (db.more({a}, ctx) != 1.0) w.additional("Overall", "Additional " + a + " Bonus", db, {a}, ctx);
     }
 }
 
@@ -776,6 +778,7 @@ TOB_NOINLINE void CalcContext::sheetEngineOnly(SheetRows& w, const std::string& 
         w.bonus(group, "Empower Effect: " + skill, db, ModType::Increased, {"EmpowerEffect"}, c);
         w.additional(group, "Additional Empower Effect: " + skill, db, {"EmpowerEffect"}, c);
     }
+    w.rows.insert(w.rows.end(), r.elixirRows.begin(), r.elixirRows.end());
 }
 
 } // namespace tob::calc

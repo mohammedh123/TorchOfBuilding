@@ -4,7 +4,9 @@
 #include "Barrier.h"
 #include "CalcContext.h"
 #include "CastAverage.h"
+#include "DpsOnly.h"
 #include "Restoration.h"
+#include "SheetRows.h"
 
 namespace tob::calc {
 
@@ -36,6 +38,7 @@ static void tonicExcess(const BuildState::ElixirSkill& e, double casts, const Mo
 // Increased Curse Effect, while that Elixir is up.
 std::vector<Mod> elixirEffects(const BuildState& build, Config& cfg, Breakdown& breakdown, SkillDpsResult* shown) {
     std::vector<Mod> out;
+    if (shown) shown->elixirRows.clear();
     if (build.elixirs.empty()) return out;
     const ModDB& db = build.mods;
     const EvalContext character{0, 0, &cfg, "", nullptr};
@@ -106,10 +109,14 @@ std::vector<Mod> elixirEffects(const BuildState& build, Config& cfg, Breakdown& 
                                 db.more({"SkillEffectDuration", "ElixirDuration"}, ectx);
         const double uptime = std::min(1.0, casts[i] * duration);
         double increased = 0.0, more = 1.0;
+        SheetStat bonus{"Not on the in-game sheet", "Elixir Skill Effect: " + e.name, "", {}}, additional = bonus;   // a player's request, 2026-12-31
+        additional.name = "Additional " + bonus.name;
         for (const Mod& m : db.mods()) {
             if (!db.applies(m, ectx)) continue;
             if (m.stat == "ElixirEffectFromLife") {
-                increased += std::min(m.group.empty() ? 1e9 : std::stod(m.group), m.value / 100.0 * lifeBonus);
+                const double given = std::min(m.group.empty() ? 1e9 : std::stod(m.group), m.value / 100.0 * lifeBonus);
+                increased += given;
+                bonus.sources.push_back({m.source, std::format("{:+.4g}%", given)});
                 continue;
             }
             if (m.stat != "ElixirEffect") continue;
@@ -121,8 +128,19 @@ std::vector<Mod> elixirEffects(const BuildState& build, Config& cfg, Breakdown& 
                 const double n = std::stod(rest.substr(0, rest.find('|'))), t = std::stod(rest.substr(rest.find('|') + 1));
                 v *= std::min(1.0, t * totalCasts / n);
             }
-            if (m.type == ModType::Increased) increased += v;
-            else if (m.type == ModType::Additional) more *= 1.0 + v / 100.0;
+            if (m.type == ModType::Increased) {
+                increased += v;
+                bonus.sources.push_back({m.source, std::format("{:+.4g}%", v)});
+            } else if (m.type == ModType::Additional) {
+                more *= 1.0 + v / 100.0;
+                additional.sources.push_back({m.source, std::format("{:+.4g}% additional", v)});
+            }
+        }
+        if (shown && !tDpsOnly) {
+            bonus.value = SheetRows::pct(increased);
+            additional.value = SheetRows::pct((more - 1.0) * 100.0);
+            shown->elixirRows.push_back(std::move(bonus));
+            shown->elixirRows.push_back(std::move(additional));
         }
         const double scale = (1.0 + increased / 100.0) * more;
         // A Tonic: "This skill's Restoration Effect and Duration are also affected by Elixir Effect and Duration" (tlidb).

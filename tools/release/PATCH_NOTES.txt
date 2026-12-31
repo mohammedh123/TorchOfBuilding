@@ -3,6 +3,13 @@ TorchOfBuilding - patch notes
 
 0.14.5-alpha
 ------------
+Sheet
+- Armor, Evasion, Life, Energy Shield, Mana and attributes: the total lists the flat lines, and the % and additional ones have
+  rows of their own, as in game.
+- New rows on Defense: damage taken from Mana before Life, and how much of a hit of each damage type you take.
+- Sources of 10,000 or more are written in full, not as 1.844e+04.
+- Elixir Skill Effect, plain and additional, for each Elixir, under "Not on the in-game sheet".
+
 Vorax limbs
 - Organ Grafts offers every line a legendary can roll, such as Verdant Steps' Origin lines, Pantheon's Elegy's Dirges and Unholy
   Prayer's Blessings. For most legendaries only the fixed lines were there.

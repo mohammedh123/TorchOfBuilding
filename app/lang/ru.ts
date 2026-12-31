@@ -8185,6 +8185,122 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <source>Each Regain gives, doubled</source>
         <translation type="unfinished">Каждое восстановление даёт, с удвоением</translation>
     </message>
+    <message>
+        <source>Strength Bonus</source>
+        <translation type="unfinished">Бонус к силе</translation>
+    </message>
+    <message>
+        <source>Dexterity Bonus</source>
+        <translation type="unfinished">Бонус к проворству</translation>
+    </message>
+    <message>
+        <source>Intelligence Bonus</source>
+        <translation type="unfinished">Бонус к интеллекту</translation>
+    </message>
+    <message>
+        <source>Additional Strength Bonus</source>
+        <translation type="unfinished">Доп. бонус к силе</translation>
+    </message>
+    <message>
+        <source>Additional Dexterity Bonus</source>
+        <translation type="unfinished">Доп. бонус к проворству</translation>
+    </message>
+    <message>
+        <source>Additional Intelligence Bonus</source>
+        <translation type="unfinished">Доп. бонус к интеллекту</translation>
+    </message>
+    <message>
+        <source>Armor Bonus</source>
+        <translation type="unfinished">Бонус к броне</translation>
+    </message>
+    <message>
+        <source>Additional Armor Bonus</source>
+        <translation type="unfinished">Доп. бонус к броне</translation>
+    </message>
+    <message>
+        <source>Evasion Bonus</source>
+        <translation type="unfinished">Бонус к уклонению</translation>
+    </message>
+    <message>
+        <source>Additional Evasion Bonus</source>
+        <translation type="unfinished">Доп. бонус к уклонению</translation>
+    </message>
+    <message>
+        <source>Max Life Bonus</source>
+        <translation type="unfinished">Бонус к максимуму жизни</translation>
+    </message>
+    <message>
+        <source>Additional Max Life Bonus</source>
+        <translation type="unfinished">Доп. бонус к максимуму жизни</translation>
+    </message>
+    <message>
+        <source>Max Energy Shield Bonus</source>
+        <translation type="unfinished">Бонус к максимуму энергощита</translation>
+    </message>
+    <message>
+        <source>Additional Max Energy Shield Bonus</source>
+        <translation type="unfinished">Доп. бонус к максимуму энергощита</translation>
+    </message>
+    <message>
+        <source>Max Mana Bonus</source>
+        <translation type="unfinished">Бонус к максимуму маны</translation>
+    </message>
+    <message>
+        <source>Additional Max Mana Bonus</source>
+        <translation type="unfinished">Доп. бонус к максимуму маны</translation>
+    </message>
+    <message>
+        <source>Damage taken from Mana before Life</source>
+        <translation type="unfinished">Урон, получаемый маной раньше жизни</translation>
+    </message>
+    <message>
+        <source>Mana left to take it</source>
+        <translation type="unfinished">Мана, способная его принять</translation>
+    </message>
+    <message>
+        <source>Damage taken from a Physical hit</source>
+        <translation type="unfinished">Получаемый урон от физического удара</translation>
+    </message>
+    <message>
+        <source>Damage taken from a Fire hit</source>
+        <translation type="unfinished">Получаемый урон от удара огнём</translation>
+    </message>
+    <message>
+        <source>Damage taken from a Cold hit</source>
+        <translation type="unfinished">Получаемый урон от удара холодом</translation>
+    </message>
+    <message>
+        <source>Damage taken from a Lightning hit</source>
+        <translation type="unfinished">Получаемый урон от удара молнией</translation>
+    </message>
+    <message>
+        <source>Damage taken from an Erosion hit</source>
+        <translation type="unfinished">Получаемый урон от удара эрозией</translation>
+    </message>
+    <message>
+        <source>Transferred to a Minion</source>
+        <translation type="unfinished">Передано миньону</translation>
+    </message>
+    <message>
+        <source>Taken as other damage types</source>
+        <translation type="unfinished">Получено как урон других типов</translation>
+    </message>
+    <message>
+        <source>Armor</source>
+        <translation type="unfinished">Броня</translation>
+    </message>
+    <message>
+        <source>Lines that change damage taken</source>
+        <translation type="unfinished">Свойства, меняющие получаемый урон</translation>
+    </message>
+    <message>
+        <source>Elixir Skill Effect: %1</source>
+        <translation type="unfinished">Эффект навыка «Зелье»: %1</translation>
+    </message>
+    <message>
+        <source>Additional Elixir Skill Effect: %1</source>
+        <translation type="unfinished">Доп. эффект навыка «Зелье»: %1</translation>
+    </message>
 </context>
 <context>
     <name>Feedback</name>

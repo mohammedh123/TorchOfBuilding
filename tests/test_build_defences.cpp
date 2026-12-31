@@ -646,6 +646,49 @@ TEST_CASE("Sheet: the Defense rows, for every build (owner, 2026-12-29)") {
     CHECK(ratio->value == "30%");
 }
 
+// A player's requests (2026-12-31): flat, % and additional apart; Mana before Life; what is left of a hit.
+TEST_CASE("Sheet: each total's flat, % and additional lines in rows of their own, and the hits taken") {
+    const SkillDpsResult r = skillWith("Test Spark", {"+1000 Armor", "+50% Armor", "+20% additional Armor", "+100 Max Mana", "+30% Max Mana", "+100 Strength", "+10% Strength",
+                                                      "+40% Fire Resistance", "-10% additional damage taken", "20% of damage is taken from Mana before Life"});
+    const SheetStat* total = sheetRow(r, "Total Armor");
+    REQUIRE(total);
+    CHECK(total->value == "1800");
+    REQUIRE(total->sources.size() == 1);
+    CHECK(total->sources[0].value == "+1000");
+    for (const auto& [name, value] : {std::pair{"Armor Bonus", "50%"}, {"Additional Armor Bonus", "20%"}, {"Max Mana Bonus", "30%"},
+                                      {"Damage taken from Mana before Life", "20%"}}) {
+        INFO(name);
+        REQUIRE(sheetRow(r, name));
+        CHECK(sheetRow(r, name)->value == value);
+        CHECK_FALSE(sheetRow(r, name)->sources.empty());
+    }
+    // A big value in full, never "+1.844e+04".
+    const SkillDpsResult big = skillWith("Test Spark", {"+18440 Armor"});
+    REQUIRE(sheetRow(big, "Total Armor"));
+    CHECK(sheetRow(big, "Total Armor")->sources[0].value == "+18440");
+    for (const char* name : {"Evasion Bonus", "Max Life Bonus", "Additional Max Mana Bonus"}) CHECK_FALSE(sheetRow(r, name));
+    const SheetStat* fire = sheetRow(r, "Damage taken from a Fire hit");
+    REQUIRE(fire);
+    CHECK(std::stod(fire->value) == Approx(r.defences.fireEhp.taken * 100.0).epsilon(0.001));
+    CHECK(fire->sources.back().value == "x0.900");
+    CHECK(sheetRow(r, "Damage taken from an Erosion hit"));
+    // A type taken as another lists what moves it, not that type's own Resistance.
+    const SkillDpsResult moved = skillWith("Test Spark", {"+40% Fire Resistance", "Converts 50% of Physical Damage taken to Fire Damage"});
+    REQUIRE(sheetRow(moved, "Damage taken from a Physical hit"));
+    CHECK(sheetRow(moved, "Damage taken from a Physical hit")->value == "80%");
+    CHECK(sheetRow(moved, "Damage taken from a Physical hit")->sources.size() == 1);
+}
+
+TEST_CASE("Sheet: each Elixir's Skill Effect (a player's request, 2026-12-31)") {
+    const SkillDpsResult r = elixirWith({"+30% Elixir Skill Effect", "+10% additional Elixir Skill Effect"}, nlohmann::json::array());
+    const SheetStat* bonus = sheetRow(r, "Elixir Skill Effect: Test Elixir");
+    const SheetStat* additional = sheetRow(r, "Additional Elixir Skill Effect: Test Elixir");
+    REQUIRE(bonus);
+    REQUIRE(additional);
+    CHECK(bonus->value == "30%");
+    CHECK(additional->value == "10%");
+}
+
 // Defence lines the steps switch on, Defensive skills and a follower's buff on you (tester's report, 2026-12-07).
 TEST_CASE("Defences: Pure Heart, Attack Aggression, Charging Armor and Defensive skills (tester's report, 2026-12-07)") {
     auto run = [](std::vector<std::string> lines, nlohmann::json flags = nlohmann::json::array()) {

@@ -579,7 +579,7 @@ std::vector<TreeNode> nestSources(const tob::GameData& data, const std::vector<t
         }
         for (const auto& [name, sum] : buckets) total *= 1.0 + sum / 100.0;
         kind.value = additional ? QString("x%1").arg(total, 0, 'f', 3)
-                                : QString("%1%2%3").arg(total >= 0 ? "+" : "").arg(total, 0, 'g', 4).arg(percent ? "%" : "");
+                                : QString("%1%2%3").arg(total >= 0 ? "+" : "").arg(total, 0, std::abs(total) >= 1000.0 ? 'f' : 'g', std::abs(total) >= 1000.0 ? 0 : 4).arg(percent ? "%" : "");
     }
     return out;
 }

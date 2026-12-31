@@ -22,6 +22,8 @@ struct SheetRows {
     using Filter = std::function<bool(const Mod&)>;
 
     static std::string pct(double v) { return std::abs(v) >= 1000.0 ? std::format("{:.0f}%", v) : std::format("{:.4g}%", v); }
+    // A line's value: never as 1.844e+04 (a player's report, 2026-12-31).
+    static std::string signedNum(double v) { return std::abs(v) >= 1000.0 ? std::format("{:+.0f}", v) : std::format("{:+.4g}", v); }
     static std::string compact(double v) {
         static const std::pair<double, const char*> kUnits[] = {{1e12, "T"}, {1e9, "B"}, {1e6, "M"}, {1e3, "K"}};
         for (const auto& [unit, suffix] : kUnits)
@@ -39,9 +41,9 @@ struct SheetRows {
         for (const auto& x : db.contributions(type, stats, c)) {
             if (only && !only(*x.mod)) continue;
             total += x.value;
-            std::string v = type == ModType::Increased ? std::format("{:+.4g}%", x.value)
-                            : type == ModType::Base     ? (percent ? std::format("{:+.4g}%", x.value) : std::format("{:+.4g}", x.value))
-                                                        : std::format("{:+.4g}% additional", x.value);
+            std::string v = type == ModType::Increased ? signedNum(x.value) + "%"
+                            : type == ModType::Base     ? (percent ? signedNum(x.value) + "%" : signedNum(x.value))
+                                                        : signedNum(x.value) + "% additional";
             if ((type == ModType::Additional || type == ModType::Bucket) && !x.mod->group.empty() && !(x.mod->per && x.mod->per->multiplies))
                 v += " (" + x.mod->group + ")";
             row.sources.push_back({x.mod->source, std::move(v)});
