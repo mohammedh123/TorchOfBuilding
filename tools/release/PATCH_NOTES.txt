@@ -11,6 +11,9 @@ Builds
 Legendaries
 - Verdant Steps has all three of its random lines and Throat-Slasher both of its own, each with its own list. Only the first
   could be picked before.
+- Vorax limbs: Organ Grafts offers every line a legendary can roll, such as Verdant Steps' Origin lines, Pantheon's Elegy's
+  Dirges and Unholy Prayer's Blessings. For most legendaries only the fixed lines were there.
+- Import from Game reads those grafted lines too.
 - Throat-Slasher's line for not using a Main Skill recently is read. It counts for nothing until you turn off "Used a Main
   Skill recently" in the Config tab.
 - Torturer's Touch: Reaps that wait for full Affliction deal damage at full Affliction, not at its average. Builds with it can

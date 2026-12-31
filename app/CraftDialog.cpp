@@ -1330,7 +1330,6 @@ void CraftDialog::buildOrganChooser(QVBoxLayout* pickColumn) {
 }
 
 constexpr int kOrganSlotRole = Qt::UserRole + 1;   // organLegendary_: the gear slot of each legendary
-static nlohmann::json graftableLines(const nlohmann::json& legendary);
 
 // Grafts `line` of `legendary` onto the affix slot, in place of its affix or graft.
 void CraftDialog::graftLine(int slot, const QString& legendary, const QString& line) {
@@ -2077,32 +2076,64 @@ void CraftDialog::fillOrganLines() {
     for (int i = 0; i < 2; ++i) fillOrganLine(i);
 }
 
-// The lines an organ can graft: the legendary's fixed ones, and each line it rolls one of (legendaries.json pair_ids: Law of
-// Greed's three Max Spell Burst lines), where that line sits.
-static nlohmann::json graftableLines(const nlohmann::json& legendary) {
+// A random option that is several affixes (Unholy Prayer's Blessing: two line ids, after the resistance its base gives) as one
+// line an id. A corroded part belongs to the normal one it reads like, numbers aside; an added one to the part before it.
+static nlohmann::json splitOption(const nlohmann::json& ids, const QString& text, const QString& corroded) {
+    static const QRegularExpression numbers(QStringLiteral("[-+\\d.()\u2013]+"));
+    const auto wording = [](QString part) { return part.remove(numbers).simplified(); };
+    const QStringList parts = text.split(" | ");
+    const int base = static_cast<int>(parts.size()) - static_cast<int>(ids.size());
+    nlohmann::json out = nlohmann::json::array();
+    if (base < 0) return out;
+    std::vector<QStringList> upgraded(static_cast<std::size_t>(parts.size()));
+    std::size_t at = 0;
+    for (const QString& part : corroded.split(" | ")) {
+        for (std::size_t i = 0; i < upgraded.size(); ++i)
+            if (wording(part) == wording(parts[static_cast<int>(i)])) at = i;
+        upgraded[at] << part;
+    }
+    for (int i = base; i < parts.size(); ++i)
+        out.push_back({{"id", ids[static_cast<std::size_t>(i - base)]}, {"text", ss(parts[i])},
+                       {"corroded", ss(upgraded[static_cast<std::size_t>(i)].join(" | "))}});
+    return out;
+}
+
+nlohmann::json graftableLines(const nlohmann::json& legendary) {
     nlohmann::json out = legendary.value("lines", nlohmann::json::array());
     const nlohmann::json variants = legendary.value("variants", nlohmann::json::object());
-    const nlohmann::json groups = legendary.value("pair_ids", nlohmann::json::object());   // named: items() of a temporary dangles
+    const nlohmann::json ids = legendary.value("pair_ids", nlohmann::json::object());
+    std::set<std::string> listed;   // Pantheon's Elegy has a God's Dirge in both its groups
+    for (const auto& line : out) listed.insert(line.value("text", ""));
     std::map<std::size_t, std::size_t> put;   // lines put in at each place, so the groups there keep the card's order
     std::vector<std::string> order;
-    for (const auto& g : legendary.value("random_order", nlohmann::json::array()))
-        if (groups.contains(g.get<std::string>())) order.push_back(g.get<std::string>());
-    if (order.empty())
-        for (auto it = groups.begin(); it != groups.end(); ++it) order.push_back(it.key());
+    for (const auto& g : legendary.value("random_order", nlohmann::json::array())) order.push_back(g.get<std::string>());
+    for (const auto& [group, _] : variants.items())
+        if (group.starts_with("<") && !group.ends_with(" Corroded") && std::find(order.begin(), order.end(), group) == order.end())
+            order.push_back(group);
     for (const std::string& group : order) {
-        const nlohmann::json& options = groups[group];
+        const nlohmann::json options = ids.value(group, nlohmann::json::array());   // most groups have none
         const nlohmann::json texts = variants.value(group, nlohmann::json::array());
         const nlohmann::json corroded = variants.value(group + " Corroded", nlohmann::json::array());
         const std::size_t place = legendary.value("random_at", nlohmann::json::object()).value(group, std::size_t{0});
         std::size_t at = place;
         for (const auto& [p, n] : put)
             if (p <= place) at += n;
-        for (std::size_t o = 0; o < options.size() && o < texts.size() && o < corroded.size(); ++o)
-            if (options[o].size() == 1) {   // not Unholy Prayer's pairs of lines
-                const nlohmann::json line = {{"id", options[o][0]}, {"text", texts[o]}, {"corroded", corroded[o]}};
+        for (std::size_t o = 0; o < texts.size(); ++o) {
+            nlohmann::json lines = nlohmann::json::array();
+            if (o < options.size() && options[o].size() > 1) {
+                lines = splitOption(options[o], qs(texts[o].get<std::string>()), o < corroded.size() ? qs(corroded[o].get<std::string>()) : QString());
+            } else {
+                nlohmann::json line = {{"text", texts[o]}};
+                if (o < corroded.size()) line["corroded"] = corroded[o];
+                if (o < options.size() && !options[o].empty()) line["id"] = options[o][0];
+                lines.push_back(line);
+            }
+            for (const auto& line : lines) {
+                if (!listed.insert(line.value("text", "")).second) continue;
                 out.insert(out.begin() + static_cast<std::ptrdiff_t>(std::min(at++, out.size())), line);
                 ++put[place];
             }
+        }
     }
     return out;
 }

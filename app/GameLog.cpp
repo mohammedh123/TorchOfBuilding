@@ -543,6 +543,7 @@ Imported craftedItem(const Item& it, const nlohmann::json& base, const CraftData
                             {"suffixes", nlohmann::json::array()}};
     if (!vorax) craft["base"] = base.value("name", "");
     nlohmann::json organ;
+    std::map<long long, Graft> grafts;
     for (auto [list, key] : {std::pair{&it.prefixes, "prefixes"}, std::pair{&it.suffixes, "suffixes"}})
         for (const Affix& a : *list) {
             nlohmann::json row;
@@ -552,12 +553,12 @@ Imported craftedItem(const Item& it, const nlohmann::json& base, const CraftData
                 if (!note.empty()) out.notes.push_back(slotNote(it) + ": " + note);
                 continue;
             }
-            // A Vorax limb's grafted organ: a legendary's fixed line ("Absolve My Sin" of Silent Avowal).
-            std::size_t index = 0;
-            if (const nlohmann::json* leg = vorax ? legendaryWithLine(data.legendaries, a.id / 10, index) : nullptr) {
+            // A Vorax limb's grafted organ: a legendary's line ("Absolve My Sin" of Silent Avowal).
+            if (vorax && grafts.empty()) grafts = graftsById(data, ids);
+            if (const auto graft = grafts.find(a.id / 10); graft != grafts.end()) {
                 const bool corroded = a.id % 10 == 0;
-                const auto& def = (*leg)["lines"][index];
-                if (organ.is_null()) organ = {{"legendary", leg->value("name", "")}, {"lines", nlohmann::json::array()}};
+                const nlohmann::json& def = graft->second.line;
+                if (organ.is_null()) organ = {{"legendary", graft->second.legendary}, {"lines", nlohmann::json::array()}};
                 // The slot it rolled on: its side and place in that list, as the game's card shows it (owner).
                 organ["lines"].push_back({{"text", def.value("text", "")}, {"corroded", corroded},
                                           {"values", fit(a.values, def.value(corroded ? "corroded" : "text", ""))},
@@ -639,6 +640,33 @@ Imported importItem(const Item& it, const CraftData& data, const nlohmann::json&
                              ", set to the top of the tier; check the item, or re-import after opening it in game");
     item.energy = it.energy;
     return item;
+}
+
+std::map<long long, Graft> graftsById(const CraftData& data, const nlohmann::json& itemIds) {
+    std::map<long long, Graft> out;
+    std::map<std::string, std::vector<nlohmann::json>> rolled;   // by legendary: its rolled lines with no id of their own
+    for (const auto& [_, legendary] : data.legendaries.items()) {
+        const std::string name = legendary.value("name", "");
+        for (const auto& line : graftableLines(legendary)) {
+            if (line.contains("id")) out.emplace(line["id"].get<long long>(), Graft{name, line});
+            else rolled[name].push_back(line);
+        }
+    }
+    const nlohmann::json known = itemIds.value("legendaries", nlohmann::json::object());   // named: items() of a temporary dangles
+    for (const auto& [_, legendary] : known.items()) {
+        const auto lines = rolled.find(legendary.value("name", ""));
+        if (lines == rolled.end() || !legendary.contains("lines")) continue;
+        for (const auto& [id, text] : legendary["lines"].items()) {
+            const long long affix = std::stoll(id);
+            const std::string wanted = norm(text.get<std::string>());
+            for (const auto& line : lines->second)
+                if (norm(legendaryLineText(line, static_cast<int>(affix % 10))) == wanted) {
+                    out.emplace(affix / 10, Graft{lines->first, line});
+                    break;
+                }
+        }
+    }
+    return out;
 }
 
 std::vector<Imported> importGear(const std::vector<Item>& items, const CraftData& data, const nlohmann::json& itemIds) {
