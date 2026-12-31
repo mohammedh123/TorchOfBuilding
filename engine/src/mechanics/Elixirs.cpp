@@ -39,6 +39,7 @@ std::vector<Mod> elixirEffects(const BuildState& build, Config& cfg, Breakdown& 
     if (build.elixirs.empty()) return out;
     const ModDB& db = build.mods;
     const EvalContext character{0, 0, &cfg, "", nullptr};
+    const bool sage = std::ranges::any_of(build.elixirs, [](const auto& e) { return e.scentBottle || e.specialBottle; });
     double totalCasts = 0.0, bottleScale = 1.0, bottleUptime = 0.0, downtime = 1.0;
     std::vector<double> casts;
     for (const auto& e : build.elixirs) {
@@ -142,7 +143,9 @@ std::vector<Mod> elixirEffects(const BuildState& build, Config& cfg, Breakdown& 
         breakdown.add("Buffs", std::format("{}: {:.2f} casts/s, lasts {:.2f} s, up {:.0f}% of the time, Elixir Skill Effect "
                                            "+{:.1f}% x{:.3f} additional = x{:.3f}{}", e.name, casts[i], duration,
                                            uptime * 100.0, increased, more, scale, e.scentBottle ? " (Basic Scent Bottle)" : e.specialBottle ? " (Special Scent Bottle)" : ""));
-        if (shown && (e.scentBottle || e.specialBottle))   // Sage's own: any hero can cast a Tonic
+        // Every Elixir of a Sage's, not the Scent Bottles' alone: one at 100% read as if more charge could do nothing, while the
+        // others were still short of it (a player's report, 2026-12-31). Another hero's Tonic is no trait's.
+        if (shown && sage)
             traitStat(*shown, e.name + " uptime", traitPercent(uptime),
                       {{"Casts a second", std::format("{:.3g}", casts[i])}, {"Lasts", traitSeconds(duration)},
                        {"Elixir Skill Effect", std::format("x{:.3f}", scale)}});

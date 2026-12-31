@@ -49,6 +49,24 @@ TEST_CASE("Hero Trait Effects: the trait's figures end the Sheet, once each") {
     CHECK(static_cast<std::size_t>(std::ranges::count(r.sheet, std::string(kHeroTraitGroup), &SheetStat::group)) == r.traitStats.size());
 }
 
+// A player's report, 2026-12-31: with only the Scent Bottle's Elixir shown, at 100%, more charge seemed to do nothing.
+TEST_CASE("Hero Trait Effects: every Elixir of a Sage's has its uptime") {
+    std::ifstream in(std::string(TOB_DATA_DIR) + "/builds/Mia_Sage_2.json");
+    nlohmann::json mia = nlohmann::json::parse(in);
+    nlohmann::json& active = mia["skills"]["active"];
+    while (active.size() < 5) active.push_back(nullptr);
+    const std::string bottle = active[1]["name"];
+    active[4] = {{"name", "Prism Butterfly Distillate"}};
+    REQUIRE(bottle != "Prism Butterfly Distillate");
+    const SkillDpsResult r = calculateMainSkillDps(loadBuild(gameData(), mia));
+    CHECK_FALSE(traitValue(r, bottle + " uptime").empty());
+    CHECK_FALSE(traitValue(r, "Prism Butterfly Distillate uptime").empty());
+    // Another hero's Tonic is not a trait's.
+    nlohmann::json other = attackBuild(false, false);
+    other["skills"]["active"].push_back({{"name", "Mana Tonic"}});
+    CHECK(traitValue(calculateMainSkillDps(loadBuild(gameData(), other)), "Mana Tonic uptime").empty());
+}
+
 TEST_CASE("Escapist: Whimsy Signal, Mind Domain and Ingenuity Overload (owner, 2026-11-07)") {
     auto bing = [](std::initializer_list<const char*> lines, const nlohmann::json& vars = nlohmann::json::object()) {
         nlohmann::json build = attackBuild(false, false);
