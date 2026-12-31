@@ -172,15 +172,19 @@ nlohmann::json readJsonFile(const QString& path) {
     return nlohmann::json::parse(text.cbegin(), text.cend());
 }
 
+// A table in data/json that may be missing: an empty object then.
+nlohmann::json ownerTable(const QString& dataDir, const char* name) {
+    if (const QString path = QDir(dataDir).filePath(QString("json/") + name); QFileInfo::exists(path)) try {
+            if (nlohmann::json table = readJsonFile(path); table.is_object()) return table;
+        } catch (const std::exception&) {
+        }
+    return nlohmann::json::object();
+}
+
 // The build as Copy share code and Share as link send it: with the app's DPS and the game's ids for each loadout
 // (sharecode::withReport). The Pactspirit ids are read here, as the game-log import reads them.
 nlohmann::json sharedBuild(const tob::GameData& data, const CraftData& craft, const QString& dataDir, const nlohmann::json& build) {
-    nlohmann::json servants = nlohmann::json::object();
-    if (const QString owner = QDir(dataDir).filePath("json/pactspirit_ids_owner.json"); QFileInfo::exists(owner)) try {
-            servants = readJsonFile(owner).value("servants", nlohmann::json::object());
-        } catch (const std::exception&) {
-        }
-    shareids::IdIndex ids(data, craft.itemIds, servants, craft.fates);
+    shareids::IdIndex ids(data, craft.itemIds, ownerTable(dataDir, "pactspirit_ids_owner.json").value("servants", nlohmann::json::object()), craft.fates);
     ids.itemSections = [&craft](const nlohmann::json& item) { return craftLineSections(craft, item); };
     return sharecode::withReport(data, build, TOB_VERSION, &ids);
 }
@@ -832,10 +836,10 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), state_(std::make_
     shareLink->setObjectName("shareLink");
     shareLink->setToolTip(tr("Upload this build to TLI Companion and get a short link to post (asks first)"));
     shareLink->setVisible(buildlinks::enabled());
-    connect(shareLink, &QAction::triggered, this, [this] { if (loaded_) buildlinks::shareDialog(this, sharedBuild(data_, craftData_, dataDir_, build_), buildPath_); });
+    connect(shareLink, &QAction::triggered, this, [this] { if (loaded_) buildlinks::shareDialog(this, sharedBuild(data_, craftData_, dataDir_, names().withIds(build_)), buildPath_); });
     connect(copyCode, &QAction::triggered, this, [this] {
         if (!loaded_) return;
-        const QString code = sharecode::encode(sharedBuild(data_, craftData_, dataDir_, build_));   // with its DPS and ids now
+        const QString code = sharecode::encode(sharedBuild(data_, craftData_, dataDir_, names().withIds(build_)));   // with its DPS and ids now
         QGuiApplication::clipboard()->setText(code);
         statusBar()->showMessage(tr("Share code copied (%1 characters)").arg(code.size()), 5000);
     });
@@ -1671,9 +1675,25 @@ void MainWindow::loadBuildPath(const QString& path) {
     addRecent(path);
 }
 
+const nameids::Names& MainWindow::names() {
+    if (!names_) {
+        const shareids::IdIndex index(data_, craftData_.itemIds, ownerTable(dataDir_, "pactspirit_ids_owner.json").value("servants", nlohmann::json::object()), craftData_.fates);
+        names_ = std::make_unique<nameids::Names>(index.nameTable(), ownerTable(dataDir_, "known_names.json"));
+    }
+    return *names_;
+}
+
+void MainWindow::updateNames(nlohmann::json& build) {
+    QStringList renamed;
+    for (const auto& [before, now] : names().update(build)) renamed << QString::fromStdString(before + " \u2192 " + now);
+    if (renamed.isEmpty()) return;
+    // After what opening the build says itself.
+    QTimer::singleShot(0, this, [this, text = renamed.join(", ")] { statusBar()->showMessage(tr("Renamed in the game since this build was saved: %1").arg(text), 15000); });
+}
+
 bool MainWindow::saveBuild() {
     if (buildPath_.isEmpty()) return saveBuildAs();
-    const QByteArray text = QByteArray::fromStdString(build_.dump(1) + '\n');
+    const QByteArray text = QByteArray::fromStdString(names().withIds(build_).dump(1) + '\n');
     const bool backedUp = buildfiles::backUp(buildPath_, text, prefs::backups());
     if (QString why; !buildfiles::write(buildPath_, text, &why)) {
         QMessageBox::warning(this, tr("Save build"), tr("Could not write %1:\n%2\n\nThe file is as it was, and your changes are still open here.")
@@ -1689,6 +1709,7 @@ bool MainWindow::saveBuild() {
 }
 
 void MainWindow::setBuild(nlohmann::json build, bool keepHistory) {
+    updateNames(build);
     fillNullEntries(build);   // another tool's empty slots: the tabs read every entry as an object
     if (keepHistory) commitEdit();   // an edit still waiting for the pause is its own step
     // A new or opened build: the last import's checks no longer apply.
@@ -1843,7 +1864,7 @@ void MainWindow::writeAutosave() {
     QDir().mkpath(QFileInfo(path).path());
     const nlohmann::json out = {{"path", buildPath_.toStdString()},
                                 {"time", QDateTime::currentDateTime().toString(Qt::ISODate).toStdString()},
-                                {"build", build_}};
+                                {"build", names().withIds(build_)}};
     buildfiles::write(path, QByteArray::fromStdString(out.dump()));
 }
 

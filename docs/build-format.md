@@ -109,6 +109,7 @@ request is still served.
 | `dummy_tests` | array | no | the player's recorded dummy runs |
 | `notes` | object | no | the Notes tab: one note per editing tab, keyed `hero`, `talents`, `slates`, `pactspirits`, `follower`, `skills`, `gear`, `config`; each a small HTML subset (`<p>`, `<ul><li>`, `<b>`, `<i>`, `<u>`, `<br>`, `<span style="color:#rrggbb">` in the tab's own colours). The app reads it through Qt's rich text and writes back only that subset, so anything else (pictures, links, other styles) is dropped on opening. Empty notes are left out |
 | `reported` | object | no | only in share codes the app makes: its DPS for each loadout then ([share-code-format.md](share-code-format.md)); dropped on opening |
+| `name_ids` | object | no | the game's ids of the names the build uses, so it survives a rename (below); from the release after 0.14.2 |
 | `_comment` | string | no | free text |
 
 **Empty slots:** in `skills`, an empty skill or support slot is `null`. In `talents` and `pactspirits` the app writes
@@ -117,6 +118,27 @@ other lists leave it out. From the release after 0.14.2, `null` is read as empty
 earlier can crash on it, so write the empty entries.
 
 Any other top-level field is carried along untouched (§14).
+
+**Names and ids (`name_ids`).** A build refers to skills, traits, boards and items by name. A season may rename one, so
+the app also writes the game's id (tlidb's) of each name when it saves or shares a build:
+
+```json
+"name_ids": {
+  "skills": {"Thunder Spike": 7175, "Steamroll": 7443}, "trees": {"Wind_Stalker": 3001},
+  "traits": {"Interest": 700011}, "boards": {"Goddess_of_Hunting": 2}, "cores": {"Rushed": 20002100},
+  "pactspirits": {"Red Umbrella": 1130}, "fates": {"Micro Fate: Intelligence": 100350009},
+  "legendaries": {"Born in Fire": 113101}, "bases": {"Headless Cleric Wand": 2019}
+}
+```
+
+- **On opening,** a name the game data no longer has becomes the name its id has now, everywhere in the build and in
+  its loadouts. A name the data still has is never changed, even if its id here differs.
+- **For writers:** optional, and every kind and name in it is too. `skills` holds supports as well. Ids are numbers, or
+  text of digits. The table is for the whole build: one at the top level covers every loadout.
+- **Without it,** the app falls back on `data/json/known_names.json`: the ids of every name since this was added.
+- **What it does not do:** modifier lines are text and stay as written, and an old build is worked out with the current
+  season's numbers. Follower skills and affixes have no ids here. The app does this, not the engine: a tool that runs
+  the engine alone updates the names itself.
 
 ## 4. Hero traits
 

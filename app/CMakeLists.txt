@@ -148,6 +148,8 @@ add_library(tob_app_ui STATIC
     ShareCode.cpp
     ShareIds.h
     ShareIds.cpp
+    NameIds.h
+    NameIds.cpp
 )
 target_link_libraries(tob_app_ui PUBLIC tob_engine Qt6::Widgets)
 

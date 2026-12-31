@@ -52,8 +52,8 @@ bool MainWindow::closeForUpdate() {
 bool MainWindow::writeResume() {
     commitEdit();   // an edit still waiting for the recalculation pause
     nlohmann::json resume = {
-        {"build", loaded_ ? build_ : nlohmann::json()},
-        {"saved", saved_},
+        {"build", loaded_ ? names().withIds(build_) : nlohmann::json()},
+        {"saved", names().withIds(saved_)},
         {"path", buildPath_.toStdString()},
         {"dirty", dirty_},
         {"from", TOB_VERSION},
@@ -75,7 +75,10 @@ bool MainWindow::resumeAfterUpdate() {
     if (!resume.is_object() || !resume.contains("build") || !resume["build"].is_object()) return false;
     setBuild(resume["build"]);
     buildPath_ = QString::fromStdString(resume.value("path", std::string()));
-    if (resume.contains("saved") && resume["saved"].is_object()) saved_ = resume["saved"];
+    if (resume.contains("saved") && resume["saved"].is_object()) {
+        saved_ = resume["saved"];
+        names().update(saved_);
+    }
     setDirty(resume.value("dirty", false));
     removeAutosave();   // the same unsaved changes: no recovery offer on top
     if (auto* tabs = findChild<QTabWidget*>("editTabs")) tabs->setCurrentIndex(resume.value("editTab", tabs->currentIndex()));

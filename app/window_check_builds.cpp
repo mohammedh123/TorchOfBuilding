@@ -17,8 +17,11 @@
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QSettings>
+#include <QStatusBar>
 #include <QTimer>
 #include <QTreeWidget>
+
+#include <nlohmann/json.hpp>
 
 #include <functional>
 
@@ -195,6 +198,27 @@ void checkWindow(MainWindow& w, const QString& root, const Check& check) {
     windowcheck::action(w, "Save")->trigger();
     check(QFile::exists(root + "/Rosa 3/Saved here.json") && !QDir(root + "/Rosa 2").exists(), "Save writes to the renamed place");
     check(!user.isEmpty() && !texts.contains(user, Qt::CaseInsensitive) && !texts.contains(":/") && !texts.contains(":\\"), "no window shows where on the PC the builds are");
+
+    // A build whose skill was renamed since: opened under its name now, and saved with the ids of its names.
+    nlohmann::json saved = nlohmann::json::parse(textOf(root + "/Rosa 3/Saved here.json").toStdString());
+    const nlohmann::json ids = saved.value("name_ids", nlohmann::json::object());
+    const std::string main = saved["skills"].value("main", "");
+    check(ids.contains("skills") && ids["skills"].contains(main), "Save writes the ids of the build's names");
+    std::string text = saved.dump();
+    for (std::size_t at = 0; (at = text.find('"' + main + '"', at)) != std::string::npos; at += 10) text.replace(at, main.size() + 2, "\"Old Name\"");
+    QFile renamed(root + "/Renamed.json");
+    if (renamed.open(QIODevice::WriteOnly)) renamed.write(QByteArray::fromStdString(text));
+    renamed.close();
+    const bool openedOld = inBrowser([&] { open->trigger(); }, [&](BuildBrowser& b) {
+        b.showFolder(root);
+        b.select(root + "/Renamed.json");
+        press(b, "buildOk");
+    });
+    windowcheck::wait(100);
+    const QString said = w.statusBar()->currentMessage();
+    windowcheck::action(w, "Save")->trigger();
+    check(openedOld && said.contains("Old Name") && said.contains(QString::fromStdString(main)), "opening a build with a renamed skill says so");
+    check(nlohmann::json::parse(textOf(root + "/Renamed.json").toStdString()) == saved, "and the build has the name of today");
 
     // Back to the build the area started on, through Open.
     const QString example = QDir::current().absoluteFilePath("data/builds/Mia_Sage_2.json");

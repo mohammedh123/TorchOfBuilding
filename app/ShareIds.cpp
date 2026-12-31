@@ -191,6 +191,28 @@ void IdIndex::index(const nlohmann::json& itemIds, const nlohmann::json& servant
         }
 }
 
+nameids::Table IdIndex::nameTable() const {
+    nameids::Table out;
+    auto add = [&](const char* kind, const std::string& name, long long id) {
+        if (!name.empty() && id > 0) out[kind][name] = id;
+    };
+    auto addCards = [&](const char* kind, const nlohmann::json& cards) {
+        for (const auto& card : cards)
+            if (card.is_object() && card.contains("id") && card["id"].is_number_integer()) add(kind, card.value("name", ""), card["id"].get<long long>());
+    };
+    addCards("skills", data_.skills);
+    for (const auto& tree : data_.traits)
+        if (tree.is_object() && tree.contains("nodes")) addCards("traits", tree["nodes"]);
+    for (const auto& [kind, names] : {std::pair{"trees", &heroByTree_}, std::pair{"boards", &boardId_}, std::pair{"pactspirits", &servantByName_},
+                                      std::pair{"legendaries", &legendaryByName_}, std::pair{"bases", &baseByName_}})
+        for (const auto& [name, id] : *names) add(kind, name, id);
+    for (const auto& [name, ids] : coreAnywhere_)
+        if (ids.size() == 1) add("cores", name, ids.front());
+    for (const auto& [name, ids] : fateByText_)
+        if (ids.size() == 1) add("fates", name, ids.front());
+    return out;
+}
+
 nlohmann::json IdIndex::boardTalent(const std::vector<std::string>& boards, const std::string& text) const {
     std::vector<long long> found;
     const std::string key = flat(text);

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CraftDialog.h"
+#include "NameIds.h"
 #include "Theme.h"
 #include "tob/GameData.h"
 
@@ -149,6 +150,9 @@ private:
     QString lastBuild() const;   // the newest of them that is still there, empty when none
     void fillRecentMenu();
     void writeAutosave();
+    const nameids::Names& names();   // the data's names and ids (NameIds.h), read when first asked for
+    // Gives what a season renamed its name now, and says so in the status bar.
+    void updateNames(nlohmann::json& build);
     void removeAutosave();
     void offerRecovery(const nlohmann::json& autosave);
     void buildEdited();
@@ -223,6 +227,7 @@ private:
 
     tob::GameData data_;
     CraftData craftData_;
+    std::unique_ptr<nameids::Names> names_;
     QString dataDir_;
     QString dataError_;   // why the game data could not be read, empty when it was
     QString buildPath_;

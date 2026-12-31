@@ -5,6 +5,7 @@
 #include "FollowerEditor.h"
 #include "HeroEditor.h"
 #include "LoadoutBar.h"
+#include "NameIds.h"
 #include "PactEditor.h"
 #include "ShareCode.h"
 #include "ShareIds.h"
@@ -20,7 +21,9 @@
 #include <QTableWidget>
 
 #include <cmath>
+#include <chrono>
 #include <cstdio>
+#include <fstream>
 #include <functional>
 #include <iostream>
 
@@ -345,9 +348,87 @@ void checkLoadingTwice(const Selftest& self) {
           "an older build file is tidied once and unchanged by loading it again");
 }
 
+// The table as a season that renamed everything would have it: the same ids under other names.
+nameids::Table renamedAll(const nameids::Table& table) {
+    nameids::Table out;
+    for (const auto& [kind, names] : table)
+        for (const auto& [name, id] : names) out[kind][name + " (renamed)"] = id;
+    return out;
+}
+
+nlohmann::json asJson(const nameids::Table& table) {
+    nlohmann::json out = nlohmann::json::object();
+    for (const auto& [kind, names] : table)
+        for (const auto& [name, id] : names) out[kind][name] = id;
+    return out;
+}
+
+// data/json/known_names.json: every name a build saved without ids may hold. It only grows: after new game data,
+// TOB_KNOWN_NAMES=1 adds the names now (the ones a season dropped stay, with their ids).
+void checkKnownNames(const nameids::Table& now, const std::filesystem::path& path) {
+    nlohmann::json known = std::filesystem::exists(path) ? readJson(path) : nlohmann::json();
+    if (!known.is_object()) known = nlohmann::json::object();
+    if (qEnvironmentVariableIsSet("TOB_KNOWN_NAMES")) {
+        known.merge_patch(asJson(now));
+        std::ofstream(path, std::ios::binary) << known.dump(1) << '\n';
+    }
+    int missing = 0;
+    for (const auto& [kind, names] : now)
+        for (const auto& [name, id] : names)
+            if (!known.contains(kind) || known[kind].value(name, 0LL) != id) ++missing;
+    if (missing) std::printf("    known_names.json lacks %d names: run this area once with TOB_KNOWN_NAMES=1 and commit the file\n", missing);
+    check(missing == 0, "known_names.json has every name of the data with its id");
+}
+
+// Names a season changed (NameIds.h): each saved build, with every name it uses renamed, comes back as it was.
+void checkRenamed(const Selftest& self) {
+    const auto start = std::chrono::steady_clock::now();
+    const nameids::Table table = shareids::IdIndex(self.game, self.json).nameTable();
+    const nameids::Names now(table), later(renamedAll(table));
+    std::printf("    names and ids read in %.0f ms\n", std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count());
+    for (const char* kind : {"skills", "trees", "traits", "boards", "cores", "pactspirits", "fates", "legendaries", "bases"})
+        check(table.contains(kind) && table.at(kind).size() > 20, std::string("names with ids: ") + kind);
+    checkKnownNames(table, self.json / "known_names.json");
+
+    int builds = 0, wrong = 0, untouched = 0;
+    for (const auto& f : std::filesystem::directory_iterator(self.dataDir / "builds")) {
+        if (f.path().extension() != ".json") continue;
+        nlohmann::json original = readJson(f.path());
+        now.update(original);   // a saved build may carry its ids already
+        nlohmann::json build = now.withIds(original);
+        const bool renamed = !later.update(build).empty() && !build.contains("name_ids");
+        if (!renamed || build["skills"].value("main", "") == original["skills"].value("main", "") && !original["skills"].value("main", "").empty()) ++untouched;
+        // Saved by the version that knows the later names, then opened by one that knows today's; and with no ids at all.
+        nlohmann::json back = later.withIds(build), bare = build;
+        now.update(back);
+        nameids::Names(table, asJson(renamedAll(table))).update(bare);
+        ++builds;
+        if (back != original || bare != original) {
+            ++wrong;
+            std::printf("    %s: %s\n", f.path().filename().string().c_str(), nlohmann::json::diff(original, back != original ? back : bare).dump().substr(0, 400).c_str());
+        }
+    }
+    check(builds > 0 && wrong == 0 && untouched == 0, "every build with all its names changed gets them back, by its own ids and by the known names");
+
+    // A name with an id this data lacks (a newer version's) keeps its id; a name still in use is never changed.
+    nlohmann::json newer = {{"skills", {{"main", "Tomorrow's Skill"}, {"active", {{{"name", "Frost Spike"}}}}}},
+                            {"name_ids", {{"skills", {{"Tomorrow's Skill", 999999999}, {"Frost Spike", 7614}}}, {"other", 5}}}};
+    const nlohmann::json skills = newer["skills"];
+    check(now.update(newer).empty() && newer["skills"] == skills && newer["name_ids"] == nlohmann::json{{"skills", {{"Tomorrow's Skill", 999999999}}}} &&
+              now.withIds(newer)["name_ids"]["skills"] == nlohmann::json{{"Tomorrow's Skill", 999999999}, {"Frost Spike", 7054}},
+          "a newer version's name keeps its id, and a name still in use stays");
+    // Another tool may write ids as text; an older app moves the table into a loadout.
+    nlohmann::json other = nlohmann::json::parse(R"({"skills": {"main": "Old Spike"}, "loadouts": {"active": 0, "list": [{"name": "A"},
+        {"name": "B", "parts": {"skills": {"main": "Old Spike"}, "name_ids": {"skills": {"Old Spike": "7054"}}}}]}})");
+    now.update(other);
+    check(other["skills"]["main"] == "Frost Spike" && other["loadouts"]["list"][1]["parts"] == nlohmann::json{{"skills", {{"main", "Frost Spike"}}}},
+          "ids as text, and in a loadout's parts, are read");
+}
+
 } // namespace
 
 void selftestBuilds(const Selftest& self) {
+    checkRenamed(self);
     checkShareCodes(self);
     checkEveryTab(self);
     checkLoadingTwice(self);

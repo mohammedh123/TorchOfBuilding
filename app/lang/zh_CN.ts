@@ -9771,6 +9771,10 @@ Also without it: Ctrl-click adds or removes one, Shift-click adds a run.</source
 <context>
     <name>MainWindow</name>
     <message>
+        <source>Renamed in the game since this build was saved: %1</source>
+        <translation type="unfinished">此构筑保存后，游戏中已更名：%1</translation>
+    </message>
+    <message>
         <source>Build</source>
         <translation type="unfinished">构筑</translation>
     </message>

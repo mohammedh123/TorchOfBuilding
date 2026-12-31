@@ -1,5 +1,7 @@
 #pragma once
 
+#include "NameIds.h"
+
 #include <nlohmann/json.hpp>
 
 #include <filesystem>
@@ -30,6 +32,9 @@ public:
 
     // One loadout's ids (a build as tob::loadoutBuild gives it).
     nlohmann::json loadoutIds(const nlohmann::json& build) const;
+
+    // Every name with one id, for a build's "name_ids" (NameIds.h).
+    nameids::Table nameTable() const;
 
     // When set, each item's entry also gets "sections": where each of its lines comes from (the app's Crafter:
     // craftLineSections), null for an item it cannot place.
