@@ -24,11 +24,14 @@ done
 sleep 1
 scrot "$shots/update_offered.png"
 xdotool windowactivate --sync "$window" key Return
+# Until the updater says it is through and the app runs again: on a busy machine moving the files takes a while.
 for i in $(seq 120); do
-    [ -f "$app/data/from_99.txt" ] && ! kill -0 $first 2> /dev/null && break
+    running=$(for p in /proc/[0-9]*; do [ "$(readlink $p/exe)" != "$app/TorchOfBuilding" ] || echo "${p#/proc/}"; done)
+    grep -qE '^(OK|FAILED)' "$app/.update/update.log" 2> /dev/null && [ -n "$running" ] && [ "$running" != "$first" ] && break
     sleep 1
 done
-sleep 8
+echo "update took about $i s"
+sleep 8   # its window, for the picture; and it must still run then
 scrot "$shots/update_done.png"
 running=$(for p in /proc/[0-9]*; do [ "$(readlink $p/exe)" != "$app/TorchOfBuilding" ] || echo "${p#/proc/}"; done)
 cat "$app/.update/update.log" || cat /tmp/first.txt

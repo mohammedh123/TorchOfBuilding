@@ -1,6 +1,8 @@
 # Publishes dist\TorchOfBuilding-<version>.zip as a GitHub release (tag v<version> on the current commit), with
 # that version's section of PATCH_NOTES.txt as the release notes. Needs the GitHub CLI signed in (gh auth login).
-# Run package.ps1 first. Alpha and beta versions are marked as pre-releases. -Draft leaves it unpublished.
+# Run package.ps1 first. A Linux app beside the zip (dist\TorchOfBuilding-<version>-linux-app-x64.tar.gz and its .sha256) goes
+# with it; without one, .github/workflows/linux-app.yml builds it once the release is out.
+# Alpha and beta versions are marked as pre-releases. -Draft leaves it unpublished.
 param([Parameter(Mandatory)][string]$Version, [switch]$Draft)
 
 $ErrorActionPreference = "Stop"
@@ -15,6 +17,11 @@ $sha = "$zip.sha256"
 $sumLine = "{0}  {1}`n" -f (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower(), (Split-Path $zip -Leaf)
 [IO.File]::WriteAllText($sha, $sumLine)
 
+$linuxFile = Join-Path $root "dist\TorchOfBuilding-$Version-linux-app-x64.tar.gz"
+$linux = @($linuxFile, "$linuxFile.sha256" | Where-Object { Test-Path $_ })
+if ($linux.Count -eq 1) { throw "the Linux app and its .sha256 must both be in dist: $linux" }
+$linuxWhen = if ($linux) { "" } else { " (added about 20 minutes after the release)" }
+
 # The release is the commit the package was built from: nothing may be left uncommitted or unpushed.
 git -C $root fetch -q origin
 $head = git -C $root rev-parse HEAD
@@ -28,7 +35,7 @@ $end = $start + 2
 while ($end -lt $lines.Count -and -not ($lines[$end] -match '^\d+\.\d+\.\d+' -and $lines[$end + 1] -match '^-+$')) { $end++ }
 $notes = Join-Path $env:TEMP "tob-release-notes-$Version.md"
 $body = ($lines[($start + 2)..($end - 1)] -join "`n").Trim()
-$body += "`n`nDownload **TorchOfBuilding-$Version.zip** below, unzip it anywhere and run TorchOfBuilding.exe (README.txt inside).`n`nOn Linux, download **TorchOfBuilding-$Version-linux-app-x64.tar.gz** (added about 20 minutes after the release), unpack it and run TorchOfBuilding. The -linux-x64.zip is only the command-line calculator for other tools."
+$body += "`n`nDownload **TorchOfBuilding-$Version.zip** below, unzip it anywhere and run TorchOfBuilding.exe (README.txt inside).`n`nOn Linux, download **TorchOfBuilding-$Version-linux-app-x64.tar.gz**$linuxWhen, unpack it and run TorchOfBuilding. The -linux-x64.zip is only the command-line calculator for other tools."
 [IO.File]::WriteAllText($notes, $body)
 
 if (-not (git -C $root tag -l $tag)) { git -C $root tag -a $tag -m "TorchOfBuilding $Version" $head }
@@ -37,7 +44,7 @@ git -C $root push -q origin $tag
 $flags = @()
 if ($Version -match 'alpha|beta') { $flags += "--prerelease" }
 if ($Draft) { $flags += "--draft" }
-& $gh release create $tag $zip $sha --repo tlidpscalc/TorchOfBuilding --title "TorchOfBuilding $Version" --notes-file $notes @flags
+& $gh release create $tag $zip $sha @linux --repo tlidpscalc/TorchOfBuilding --title "TorchOfBuilding $Version" --notes-file $notes @flags
 if ($LASTEXITCODE -ne 0) { throw "gh release create failed" }
 
 # Announce it on Discord when TOB_DISCORD_RELEASE_WEBHOOK is set (an announcements channel's webhook URL; keep it out

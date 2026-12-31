@@ -2,6 +2,7 @@
 # minutes after the release is published. Its data and pictures (the game's art, not in git) are those of the release's
 # Windows zip. The command-line tob_coverage is another file with a workflow of its own (-linux-x64.zip, linux-coverage.yml).
 # The app's update check looks for the file by this name (updater::packageName in app/Updater.cpp).
+# A release that is published with that file already has it, and nothing runs.
 # To repeat one, run it by hand with the tag. A push to a claude/linux-* branch builds and checks that branch, with the
 # pictures of the last release, and attaches nothing.
 name: Linux app
@@ -37,6 +38,7 @@ jobs:
   # In AlmaLinux 9 for its old glibc (2.34), with a compiler new enough for <format>: what it makes runs on every
   # distribution since 2022. The runner's own Ubuntu would need glibc 2.39.
   build:
+    if: ${{ !contains(join(github.event.release.assets.*.name, ' '), '-linux-app-x64.tar.gz') }}
     runs-on: ubuntu-24.04
     container: almalinux:9
     timeout-minutes: 60
@@ -76,6 +78,8 @@ jobs:
           source /opt/rh/gcc-toolset-14/enable
           export QT_DIR=/qt/$QT_VERSION/gcc_64
           cmake --preset msvc -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_FLAGS=-fpch-preprocess
+          # ccache: a precompiled header whose headers have new times is another one, and every file with it is compiled again.
+          find . -type f \( -name '*.h' -o -name '*.hpp' -o -name '*.hxx' \) -exec touch -d 2026-01-01 {} +
           cmake --build --preset msvc-release --target TorchOfBuilding tob_app_linkcheck tob_craft_selftest tob_tests tob_coverage -- -k 0
           ccache -s
 
