@@ -108,9 +108,10 @@ double regained(const BuildState& build, const BuildState::Summon& s, const ModD
     constexpr double kCap = 30.0, kInterval = 0.5;   // tlidb Regain, as yours (Defence.cpp)
     const double share = mergedWith(build, s, you) ? build.mods.sum(ModType::Base, {"MergedRegainShare"}, you) / 100.0 : 0.0;
     auto of = [&](const char* stat, const char* interval, double pool) {
-        const double percent = db.sum(ModType::Base, {stat}, ctx) * db.more({stat}, ctx) + share * build.mods.sum(ModType::Base, {stat}, you) * build.mods.more({stat}, you);
+        const double own = db.sum(ModType::Base, {stat}, ctx), given = share * build.mods.sum(ModType::Base, {stat}, you), percent = own + given;
+        const double doubled = percent > 0.0 ? (own * db.more({stat}, ctx) + given * build.mods.more({stat}, you)) / percent : 1.0;   // past the cap, as yours
         const double seconds = kInterval * db.more({"RegainInterval", interval}, ctx) * (1.0 + share * (build.mods.more({"RegainInterval", interval}, you) - 1.0));
-        return std::clamp(percent, 0.0, kCap) / 100.0 * pool / 2.0 / regainSeconds(seconds);
+        return std::clamp(percent, 0.0, kCap) * doubled / 100.0 * pool / 2.0 / regainSeconds(seconds);
     };
     return of("LifeRegain", "LifeRegainInterval", life) + of("ShieldRegain", "ShieldRegainInterval", shield);
 }

@@ -318,6 +318,7 @@ const char* const kSources[] = {   // sources
     QT_TRANSLATE_NOOP("EngineWords", "%1's trigger now"),
     QT_TRANSLATE_NOOP("EngineWords", "At the next breakpoint"),
     QT_TRANSLATE_NOOP("EngineWords", "Cast Speed to spare before the last one"),
+    QT_TRANSLATE_NOOP("EngineWords", "Each Regain gives, doubled"),
     QT_TRANSLATE_NOOP("EngineWords", "A combo's attacks now"),
     QT_TRANSLATE_NOOP("EngineWords", "A combo's attacks and their Multistrike repeats now"),
     QT_TRANSLATE_NOOP("EngineWords", "Attack Speed to spare before the last one"),

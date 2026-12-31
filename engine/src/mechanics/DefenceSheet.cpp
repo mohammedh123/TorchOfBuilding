@@ -208,13 +208,14 @@ TOB_NOINLINE void CalcContext::barrierBurstRows(SheetRows& w, const ModDB& lines
 }
 
 TOB_NOINLINE void CalcContext::recoveryRows(SheetRows& w, const Defences& d, const ModDB& lines, const EvalContext& dc) {
-    for (const auto& [name, stat, own, value, interval] :
-         {std::tuple{"Life Regain", "LifeRegain", "LifeRegainInterval", d.lifeRegain + d.lifeRegainAsRestoration, d.lifeRegainInterval},
-          {"Energy Shield Regain", "ShieldRegain", "ShieldRegainInterval", d.shieldRegain + d.shieldRegainAsRestoration, d.shieldRegainInterval}}) {
-        if (value <= 0.0) continue;
-        SheetStat& row = w.add(kRecovery, name, SheetRows::pct(value));
+    for (const auto& [name, stat, own, value, shown, interval] :
+         {std::tuple{"Life Regain", "LifeRegain", "LifeRegainInterval", d.lifeRegain + d.lifeRegainAsRestoration, d.lifeRegainOnSheet, d.lifeRegainInterval},
+          {"Energy Shield Regain", "ShieldRegain", "ShieldRegainInterval", d.shieldRegain + d.shieldRegainAsRestoration, d.shieldRegainOnSheet, d.shieldRegainInterval}}) {
+        if (value <= 0.0 && shown >= 0.0) continue;
+        SheetStat& row = w.add(kRecovery, name, SheetRows::pct(shown));
         w.sources(row, lines, ModType::Base, {stat}, dc, true);
-        w.sources(row, lines, ModType::Additional, {stat}, dc, true);
+        // As the game's row, without what doubles it: said here instead.
+        if (value > std::max(0.0, shown) + 1e-9) row.sources.push_back({"Each Regain gives, doubled", SheetRows::pct(value)});
         SheetStat& every = w.add(kRecovery, std::string(name) + " Interval", seconds(interval));
         w.sources(every, lines, ModType::Additional, {"RegainInterval", own}, dc, true);
     }

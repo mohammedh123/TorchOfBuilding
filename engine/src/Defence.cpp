@@ -629,6 +629,44 @@ static void ailmentDamage(Defences& d, const ModDB& db, const EvalContext& ctx) 
     }
 }
 
+// Regain, and Twinblade Onslaught's share of it as Restoration Over Time.
+void regains(Defences& d, const ModDB& db, const EvalContext& ctx, const Config& config) {
+    const double toRestoration = std::clamp(db.sum(ModType::Base, {"RegainToRestoration"}, ctx), 0.0, 100.0) / 100.0;
+    // "Double Life Regain" doubles what each Regain gives, past the 30% cap, and the game's sheet leaves it out (owner's clip and
+    // sheets, 2026-12-31: Vorax gloves, 27.5% - 10 = 17.5% on the sheet, 34 Regains of 35% of the Missing Life). ASSUMED: what is
+    // doubled is under the cap itself.
+    d.cannotRestoreLife = db.flag("CannotRestoreLife", ctx);
+    // Full Load doubles both for a share of the time (load/CastEffects.cpp): the average. ASSUMED: past the cap too.
+    const double doubled = std::clamp(db.sum(ModType::Base, {"RegainDoubled"}, ctx) / 100.0, 0.0, 1.0);
+    auto regain = [&](const char* stat, double& onSheet) {
+        double value = db.sum(ModType::Base, {stat}, ctx);
+        // Alloy Covenant, United Stand: a share of the troops' Regain.
+        if (const double share = db.sum(ModType::Base, {"TroopRegainToYou"}, ctx); share > 0.0) {
+            const EvalContext troop{bit(SkillTag::Minion) | bit(SkillTag::SyntheticTroop), 0, &config, "", nullptr};
+            const EvalContext you{0, 0, &config, "", nullptr};
+            value += share / 100.0 * std::max(0.0, db.sum(ModType::Base, {stat}, troop) - db.sum(ModType::Base, {stat}, you));
+        }
+        onSheet = std::min(value, kRegainCap);
+        return std::max(0.0, onSheet) * db.more({stat}, ctx) * (1.0 + doubled);
+    };
+    const double allLifeRegain = regain("LifeRegain", d.lifeRegainOnSheet), lifeRegain = d.cannotRestoreLife ? 0.0 : allLifeRegain;
+    const double shieldRegain = regain("ShieldRegain", d.shieldRegainOnSheet);
+    if (const double below = db.sum(ModType::Base, {"LifeRegainBelow"}, ctx); below > 0.0) d.lifeRegainBelow = below;
+    d.lifeRegainFromShield = db.flag("LifeRegainFromShield", ctx);
+    d.shieldRegainFromLife = db.flag("ShieldRegainFromLife", ctx);
+    d.lifeRegain = lifeRegain * (1.0 - toRestoration);
+    d.shieldRegain = shieldRegain * (1.0 - toRestoration);
+    d.lifeRegainAsRestoration = lifeRegain * toRestoration;
+    d.shieldRegainAsRestoration = shieldRegain * toRestoration;
+    d.lifeRegainInterval = kBaseRegainInterval * db.more({"RegainInterval", "LifeRegainInterval"}, ctx);
+    d.shieldRegainInterval = kBaseRegainInterval * db.more({"RegainInterval", "ShieldRegainInterval"}, ctx);
+    // Ancestral Hate: the additional bonuses to Energy Shield's interval on Life's too, "up to -65%": those to both intervals
+    // ("-50% additional Regain Interval") count a second time (a player's sheet, owner 2026-12-26: Life 0.028 s, "Hero Memories
+    // x0.42" with Rebirth's -50% and the Druid's -16%).
+    if (const double most = db.sum(ModType::Base, {"ShieldIntervalToLife"}, ctx); most > 0.0)
+        d.lifeRegainInterval *= std::max(1.0 - most / 100.0, db.more({"RegainInterval", "ShieldRegainInterval"}, ctx));
+}
+
 static Defences defencesHolding(const BuildState& build, double temporaryLife, double& given) {
     Defences d;
     const ModDB& db = build.mods;
@@ -801,38 +839,7 @@ static Defences defencesHolding(const BuildState& build, double temporaryLife, d
     // unless Twinblade Onslaught replaces it.
     const bool dualWielding = build.config.flag("dual wielding");
     const double dualWield = dualWielding && !db.flag("NoDualWieldBlock", ctx) ? constants::kDualWieldAttackBlock : 0.0;
-    // Regain, and Twinblade Onslaught's share of it as Restoration Over Time.
-    const double toRestoration = std::clamp(db.sum(ModType::Base, {"RegainToRestoration"}, ctx), 0.0, 100.0) / 100.0;
-    // "Double Life Regain". ASSUMED: the 30% cap comes after it.
-    d.cannotRestoreLife = db.flag("CannotRestoreLife", ctx);
-    // Full Load doubles both for a share of the time (load/CastEffects.cpp): the average, each part under the cap.
-    const double doubled = std::clamp(db.sum(ModType::Base, {"RegainDoubled"}, ctx) / 100.0, 0.0, 1.0);
-    auto regain = [&](const char* stat) {
-        double value = db.sum(ModType::Base, {stat}, ctx) * db.more({stat}, ctx);
-        // Alloy Covenant, United Stand: a share of the troops' Regain.
-        if (const double share = db.sum(ModType::Base, {"TroopRegainToYou"}, ctx); share > 0.0) {
-            const EvalContext troop{bit(SkillTag::Minion) | bit(SkillTag::SyntheticTroop), 0, &config, "", nullptr};
-            const EvalContext you{0, 0, &config, "", nullptr};
-            value += share / 100.0 * std::max(0.0, db.sum(ModType::Base, {stat}, troop) - db.sum(ModType::Base, {stat}, you));
-        }
-        return (1.0 - doubled) * std::clamp(value, 0.0, kRegainCap) + doubled * std::clamp(2.0 * value, 0.0, kRegainCap);
-    };
-    const double lifeRegain = d.cannotRestoreLife ? 0.0 : regain("LifeRegain");
-    const double shieldRegain = regain("ShieldRegain");
-    if (const double below = db.sum(ModType::Base, {"LifeRegainBelow"}, ctx); below > 0.0) d.lifeRegainBelow = below;
-    d.lifeRegainFromShield = db.flag("LifeRegainFromShield", ctx);
-    d.shieldRegainFromLife = db.flag("ShieldRegainFromLife", ctx);
-    d.lifeRegain = lifeRegain * (1.0 - toRestoration);
-    d.shieldRegain = shieldRegain * (1.0 - toRestoration);
-    d.lifeRegainAsRestoration = lifeRegain * toRestoration;
-    d.shieldRegainAsRestoration = shieldRegain * toRestoration;
-    d.lifeRegainInterval = kBaseRegainInterval * db.more({"RegainInterval", "LifeRegainInterval"}, ctx);
-    d.shieldRegainInterval = kBaseRegainInterval * db.more({"RegainInterval", "ShieldRegainInterval"}, ctx);
-    // Ancestral Hate: the additional bonuses to Energy Shield's interval on Life's too, "up to -65%": those to both intervals
-    // ("-50% additional Regain Interval") count a second time (a player's sheet, owner 2026-12-26: Life 0.028 s, "Hero Memories
-    // x0.42" with Rebirth's -50% and the Druid's -16%).
-    if (const double most = db.sum(ModType::Base, {"ShieldIntervalToLife"}, ctx); most > 0.0)
-        d.lifeRegainInterval *= std::max(1.0 - most / 100.0, db.more({"RegainInterval", "ShieldRegainInterval"}, ctx));
+    regains(d, db, ctx, config);
     d.lifeRegenPerSecond = lifeRegeneration(db, ctx, d.maxLife);
     d.attackBlock = std::clamp(db.sum(ModType::Base, {"AttackBlock"}, ctx) + dualWield, 0.0, kBlockChanceCap);
     if (db.flag("CannotBlockAttacks", ctx)) d.attackBlock = 0.0;   // Arcane Shield

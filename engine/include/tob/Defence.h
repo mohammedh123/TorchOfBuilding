@@ -126,6 +126,7 @@ struct Defences {
     // in place of dual wielding's Attack Block: what is left as Regain, and that share. The shares add (Rebirth's too), up to
     // 100% (owner, 2026-11-08). ASSUMED: the 30% cap comes first.
     double lifeRegain = 0.0, shieldRegain = 0.0;
+    double lifeRegainOnSheet = 0.0, shieldRegainOnSheet = 0.0;   // what the game's sheet shows: before "Double Life Regain", below 0 too
     double lifeRegainInterval = 0.5, shieldRegainInterval = 0.5;
     double lifeRegainAsRestoration = 0.0, shieldRegainAsRestoration = 0.0;
     // How the converted share restores (owner's clips, 2026-11-08, read from the HUD Life to the point): each Regain makes

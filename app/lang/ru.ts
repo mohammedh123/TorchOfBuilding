@@ -8161,6 +8161,10 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <source>Attack Speed to spare before the last one</source>
         <translation type="unfinished">Запас скорости атаки до предыдущего порога</translation>
     </message>
+    <message>
+        <source>Each Regain gives, doubled</source>
+        <translation type="unfinished">Каждое восстановление даёт, с удвоением</translation>
+    </message>
 </context>
 <context>
     <name>Feedback</name>

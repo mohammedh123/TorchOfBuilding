@@ -8161,6 +8161,10 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <source>Attack Speed to spare before the last one</source>
         <translation type="unfinished">跌落到上一档位前的攻击速度富余</translation>
     </message>
+    <message>
+        <source>Each Regain gives, doubled</source>
+        <translation type="unfinished">每次返还给予（已翻倍）</translation>
+    </message>
 </context>
 <context>
     <name>Feedback</name>

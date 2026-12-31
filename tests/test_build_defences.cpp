@@ -1165,7 +1165,19 @@ TEST_CASE("Recovery a second: Regeneration, Regain on the Missing Life with the 
     // 10% of 668.5 missing every 0.5 s, and 50 a second.
     CHECK(wearing({"+10% Life Regain", "Regenerates 50 Life per second"}).lifeRecovery(0.5) == Approx(1337.0 * 0.5 * 0.1 / 0.5 + 50.0));
     CHECK(wearing({"+10% Life Regain", "Double Life Regain"}).lifeRegain == Approx(20.0));
-    CHECK(wearing({"+20% Life Regain", "Double Life Regain"}).lifeRegain == Approx(30.0));   // the cap
+    // Doubled past the 30% cap, and left out of the game's sheet (owner's clip and sheets, 2026-12-31).
+    const char* half = "-10% Life Regain and Energy Shield Regain";
+    const Defences vorax = wearing({"+27.5% Life Regain", "+23.75% Energy Shield Regain", "Double Life Regain", "Doubled Energy Shield Regain", half});
+    CHECK(vorax.lifeRegain == Approx(35.0));
+    CHECK(vorax.lifeRegainOnSheet == Approx(17.5));
+    CHECK(vorax.shieldRegain == Approx(27.5));
+    CHECK(vorax.shieldRegainOnSheet == Approx(13.75));
+    CHECK(wearing({"+15% Life Regain", "Double Life Regain", half}).lifeRegainOnSheet == Approx(5.0));
+    const Defences below = wearing({"+3.75% Life Regain", "Double Life Regain", half});
+    CHECK(below.lifeRegainOnSheet == Approx(-6.25));
+    CHECK(below.lifeRegain == 0.0);
+    CHECK(wearing({"+45% Life Regain"}).lifeRegain == Approx(30.0));                          // the cap
+    CHECK(wearing({"+45% Life Regain", "Double Life Regain"}).lifeRegain == Approx(60.0));   // before the doubling (ASSUMED)
     CHECK(wearing({"+10% Life Regain", "Life Regain is only effective when Life is lower than 50%"}).lifeRecovery(0.4) == 0.0);
     CHECK(wearing({"+10% Life Regain", "Life Regain is only effective when Life is lower than 50%"}).lifeRecovery(0.6) > 0.0);
     CHECK(wearing({"+10% Life Regain", "Regenerates 50 Life per second", "Cannot restore Life"}).lifeRecovery(0.5) == 0.0);
@@ -1653,7 +1665,7 @@ TEST_CASE("What a cast gives for some seconds counts for its share of the time")
     // Full Load: 6 s of doubled Regain, at the second cast of a 6 s skill (its interval is 8 s): half of the time.
     const std::string load = "Doubles Life Regain and Shield Regain for 6 s when casting an Empower Skill or Defensive Skill. Interval: 8 s(Max Active Divinity: 1)";
     CHECK(with("Frost Shield", {}, {"+10% Life Regain", load}).lifeRegain == Approx(15));
-    CHECK(with("Frost Shield", {}, {"+20% Life Regain", load}).lifeRegain == Approx(25));   // 30% at most while doubled
+    CHECK(with("Frost Shield", {}, {"+20% Life Regain", load}).lifeRegain == Approx(30));   // 40% while doubled, past the cap
     CHECK(with("Bull's Rage", {}, {"+10% Life Regain", load}).lifeRegain == Approx(16));      // every 10 s
     CHECK(with("Fearless Warcry", {}, {"+10% Life Regain", load}).lifeRegain == Approx(10));   // a Warcry is neither
     // An Empower Skill's cast: 5% Life a second falling to 0 over 3 s.
