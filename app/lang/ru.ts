@@ -8185,6 +8185,18 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <source>Each Regain gives, doubled</source>
         <translation type="unfinished">Каждое восстановление даёт, с удвоением</translation>
     </message>
+    <message>
+        <source>Minions&apos; Focus Blessing from the follower: %1 stacks</source>
+        <translation type="unfinished">Благословение концентрации миньонов от последователя: слоев %1</translation>
+    </message>
+    <message>
+        <source>Minions&apos; Fervor: %1 Rating on average, %2 hits a second each</source>
+        <translation type="unfinished">Рвение миньонов: показатель в среднем %1, ударов в секунду у каждого %2</translation>
+    </message>
+    <message>
+        <source>Fervor (%1 Rating)</source>
+        <translation type="unfinished">Рвение (показатель %1)</translation>
+    </message>
 </context>
 <context>
     <name>Feedback</name>

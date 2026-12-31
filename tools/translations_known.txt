@@ -243,3 +243,4 @@ the game does not allow it on
 it only goes on Active Skills
 it supports neither 
  nor its Minions' skills
+Fervor ({:.3g} Rating)
