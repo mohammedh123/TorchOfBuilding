@@ -8,6 +8,7 @@ Sheet
   rows of their own, as in game.
 - New rows on Defense: damage taken from Mana before Life, and how much of a hit of each damage type you take.
 - Sources of 10,000 or more are written in full, not as 1.844e+04.
+- Movement Speed always shows, under Other. It was there only for builds whose damage reads it.
 - Elixir Skill Effect, plain and additional, for each Elixir, under "Not on the in-game sheet".
 
 Vorax limbs

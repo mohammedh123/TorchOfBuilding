@@ -1349,8 +1349,8 @@ TEST_CASE("Sheet: Multistrike, Triple Damage, Movement Speed and Skill Area rows
     CHECK(sheetRow(dive, "Movement Speed Bonus")->group == "Other");
     CHECK(sheetRow(dive, "Movement Speed Bonus")->value == "100%");
 
-    // Interest reads Movement Speed; the line alone does nothing, so no row.
-    CHECK_FALSE(sheetRow(withLines({"+100% Movement Speed"}), "Movement Speed Bonus"));
+    // Movement Speed shows without a line that reads it (a player's request, 2026-12-31).
+    REQUIRE(sheetRow(withLines({"+100% Movement Speed"}), "Movement Speed Bonus"));
     const SkillDpsResult interest = withLines({"36% of the increase/decrease on Movement Speed is also applied to additional "
                                                "Attack Damage, up to +54% additional Attack Damage",
                                                "+50% Movement Speed", "+20% additional Movement Speed"});

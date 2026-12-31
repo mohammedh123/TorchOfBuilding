@@ -673,14 +673,9 @@ TOB_NOINLINE void CalcContext::sheetMultistrike(SheetRows& w) {
 // The in-game sheet's Other tab, Adventure section, in its order. Each row only when a damage line reads it.
 TOB_NOINLINE void CalcContext::sheetAdventure(SheetRows& w, bool readsSealedMana) {
     const std::string group = "Other";
-    // Movement Speed: Cat Dive, Interest's and Wind Rhythm's shares, Rhythm's metres moved, "per % Movement Speed" lines.
-    const bool rhythm = appliesStat("RhythmMoveDamage") && base("TriggerEvery") > 0.0 && cfg.flag("skill triggered") &&
-                        !cfg.flag("standing still while attacking");
-    if (rhythm || (msChance > 0.0 && base("MultistrikeMaxCountChance") > 0.0) || appliesStat("MovementSpeedAttackDamageShare") ||
-        appliesStat("MovementSpeedAttackSpeedShare") || appliedLineReads("movement speed")) {
-        w.bonus(group, "Movement Speed Bonus", db, ModType::Increased, {"MovementSpeed"}, ctx);
-        w.additional(group, "Movement Speed Additional Bonus", db, {"MovementSpeed"}, ctx);
-    }
+    // Always, as in game, whether or not a damage line reads it (a player's request, 2026-12-31).
+    w.bonus(group, "Movement Speed Bonus", db, ModType::Increased, {"MovementSpeed"}, ctx);
+    w.additional(group, "Movement Speed Additional Bonus", db, {"MovementSpeed"}, ctx);
     // They set the uptime of the character's timed buffs (a follower's skills have their own).
     if (std::ranges::any_of(build.buffUptimes, [](const BuildState::BuffUptime& u) { return !u.follower; })) {
         w.bonus(group, "Skill Effect Duration", db, ModType::Increased, {"SkillEffectDuration"}, ctx);
