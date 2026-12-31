@@ -3,6 +3,23 @@ TorchOfBuilding - patch notes
 
 0.14.4-alpha
 ------------
+Builds
+- A new season can rename skills, talents, Pactspirits and items. Builds now keep the game's id of each, so they open with the
+  new names, and the bar at the bottom says what was renamed. Older builds are covered too.
+- Share codes from other tools with empty slots no longer crash the app.
+
+Legendaries
+- Verdant Steps has all three of its random lines and Throat-Slasher both of its own, each with its own list. Only the first
+  could be picked before.
+- Throat-Slasher's line for not using a Main Skill recently is read. It counts for nothing until you turn off "Used a Main
+  Skill recently" in the Config tab.
+- Torturer's Touch: Reaps that wait for full Affliction deal damage at full Affliction, not at its average. Builds with it can
+  read much higher. Not measured in game yet.
+
+Warlord talents
+- "+40% Ignite Chance against enemies that haven't been Ignited" counts. Lines against Ignited enemies, such as True Flame,
+  work with it alone.
+
 Miraculous Gain and Realm Beyond Reach
 - They trigger only skills a player can have. Follower and Spirit Magus skills took up some of the picks, so builds with
   Miraculous Gain read a little higher.
