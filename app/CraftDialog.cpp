@@ -163,6 +163,13 @@ std::vector<double> toValues(const nlohmann::json& j) {
     return v;
 }
 
+// A saved line's rolls, none when it has no "values" (an item another program wrote): [] on a const json without the key reads
+// past the end, which crashed now and then.
+std::vector<double> valuesOf(const nlohmann::json& saved) {
+    const auto it = saved.find("values");
+    return it != saved.end() ? toValues(*it) : std::vector<double>{};
+}
+
 nlohmann::json rollJson(const RollEditor* r) {
     return {{"text", ss(r->text())}, {"values", r->values()}};
 }
@@ -2187,7 +2194,7 @@ void CraftDialog::addLegendaryChoice(const nlohmann::json& legendary, const std:
         if (values) choice.roll->setText(text, *values);
         else choice.roll->setText(text);
     };
-    const std::vector<double> savedValues = saved.is_object() ? toValues(saved.value("values", nlohmann::json::array())) : std::vector<double>{};
+    const std::vector<double> savedValues = saved.is_object() ? valuesOf(saved) : std::vector<double>{};
     show(saved.is_object() ? &savedValues : nullptr);
     auto* head = new QWidget;
     auto* row = new QHBoxLayout(head);
@@ -2265,7 +2272,7 @@ void CraftDialog::addLegendaryLine(const nlohmann::json& line, const nlohmann::j
     auto* box = new QCheckBox(tr("Corroded"));
     box->setChecked(corroded);
     box->setEnabled(line.contains("corroded") && tier <= 1);
-    if (saved.is_object()) roll->setText(qs(legendaryLineText(line, tier)), toValues(saved.value("values", nlohmann::json())));
+    if (saved.is_object()) roll->setText(qs(legendaryLineText(line, tier)), valuesOf(saved));
     else roll->setText(qs(legendaryLineText(line, tier)));   // a new legendary
     row->addWidget(roll, 1);
     QComboBox* tierBox = nullptr;
@@ -2377,7 +2384,7 @@ void CraftDialog::fillLegendaryLines(const nlohmann::json& saved) {
             legendaryMutation_->addItem(shownText(qs(a.get<std::string>())), qs(a.get<std::string>()));
     if (saved.is_object() && saved.contains("mutation")) {
         legendaryMutation_->setCurrentIndex(std::max(0, legendaryMutation_->findData(qs(saved["mutation"].value("text", "")))));
-        legendaryMutationRoll_->setText(legendaryMutationRoll_->text(), toValues(saved["mutation"]["values"]));
+        legendaryMutationRoll_->setText(legendaryMutationRoll_->text(), valuesOf(saved["mutation"]));
     }
     // Aember Bases: the same Corrosion Base affixes, up to 4.
     const nlohmann::json savedAember = saved.is_object() ? saved.value("aember", nlohmann::json::array()) : nlohmann::json::array();
@@ -2389,7 +2396,7 @@ void CraftDialog::fillLegendaryLines(const nlohmann::json& saved) {
             aemberPick_[i]->addItem(legendaryMutation_->itemText(j), legendaryMutation_->itemData(j));
         const nlohmann::json one = i < savedAember.size() ? savedAember[i] : nlohmann::json::object();
         aemberPick_[i]->setCurrentIndex(std::max(0, aemberPick_[i]->findData(qs(one.value("text", "")))));
-        aemberRoll_[i]->setText(aemberPick_[i]->currentData().toString(), toValues(one.value("values", nlohmann::json::array())));
+        aemberRoll_[i]->setText(aemberPick_[i]->currentData().toString(), valuesOf(one));
     }
     // Only a Matchless Legendary Glove can come from First Aember; First Aember itself holds the Aember Bases its
     // Mutations added (tlidb: "Does not remove Base Affixes on gear during Mutate Corrosion, and adds 1 Aember Base
@@ -2732,7 +2739,7 @@ void CraftDialog::loadCraft(const nlohmann::json& c) {
         fillLegendaryLines(l);
         if (c.contains("blending")) {
             blending_->setCurrentIndex(std::max(0, blending_->findData(qs(c["blending"].value("text", "")))));
-            blendingRoll_->setText(blendingRoll_->text(), toValues(c["blending"]["values"]));
+            blendingRoll_->setText(blendingRoll_->text(), valuesOf(c["blending"]));
         }
         updateSummary();
         return;
@@ -2749,7 +2756,7 @@ void CraftDialog::loadCraft(const nlohmann::json& c) {
     corrosion_->setCurrentIndex(std::max(0, corrosion_->findData(qs(c.value("corrosion", "none")))));
     loading_ = false;
     for (const auto& a : c.value("base_affixes", nlohmann::json::array()))
-        addBaseAffix(qs(a.value("text", "")), toValues(a["values"]));
+        addBaseAffix(qs(a.value("text", "")), valuesOf(a));
 
     // Affix rows: set the families first (choices depend on each other), then tiers and values.
     for (auto [rows, key] : {std::pair{&prefixes_, "prefixes"}, std::pair{&suffixes_, "suffixes"}}) {
@@ -2775,15 +2782,15 @@ void CraftDialog::loadCraft(const nlohmann::json& c) {
     for (auto [rows, key] : {std::pair{&prefixes_, "prefixes"}, std::pair{&suffixes_, "suffixes"}}) {
         const auto& saved = c.value(key, nlohmann::json::array());
         for (std::size_t i = 0; i < saved.size() && i < rows->size(); ++i)
-            (*rows)[i].roll->setText((*rows)[i].roll->text(), toValues(saved[i]["values"]));
+            (*rows)[i].roll->setText((*rows)[i].roll->text(), valuesOf(saved[i]));
     }
     if (c.contains("blending")) {
         blending_->setCurrentIndex(std::max(0, blending_->findData(qs(c["blending"].value("text", "")))));
-        blendingRoll_->setText(blendingRoll_->text(), toValues(c["blending"]["values"]));
+        blendingRoll_->setText(blendingRoll_->text(), valuesOf(c["blending"]));
     }
     if (c.contains("tower")) {
         tower_->setCurrentIndex(std::max(0, tower_->findData(qs(c["tower"].value("text", "")))));
-        towerRoll_->setText(towerRoll_->text(), toValues(c["tower"]["values"]));
+        towerRoll_->setText(towerRoll_->text(), valuesOf(c["tower"]));
     }
     if (c.contains("organ")) {
         organLegendary_->setCurrentIndex(std::max(0, organLegendary_->findData(qs(c["organ"].value("legendary", "")))));
@@ -2806,7 +2813,7 @@ void CraftDialog::loadCraft(const nlohmann::json& c) {
             organSlot_[i]->setCurrentIndex(std::max(0, organSlot_[i]->findData(slot)));
             loading_ = false;
             organLine_[i]->setCurrentIndex(std::max(0, organLine_[i]->findData(qs(lines[i].value("text", "")))));
-            organRoll_[i]->setText(organRoll_[i]->text(), toValues(lines[i]["values"]));
+            organRoll_[i]->setText(organRoll_[i]->text(), valuesOf(lines[i]));
         }
         reflowGrafts();
     }

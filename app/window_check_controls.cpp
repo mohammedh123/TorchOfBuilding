@@ -278,7 +278,8 @@ void checkPrisms(Run& run) {
                 if (page.contains(key)) all.emplace_back(std::string(key) == "inverse", page[key]);
         for (const auto& p : build.value("prism_inventory", nlohmann::json::array())) all.emplace_back(false, p);
         for (const auto& p : build.value("inverse_inventory", nlohmann::json::array())) all.emplace_back(true, p);
-        for (const auto& [inverse, saved] : all) {
+        for (auto& [inverse, saved] : all) {
+            if (inverse && !saved.contains("name")) saved["name"] = "Inverse Image";   // older ones have none; nothing reads it
             const nlohmann::json now = inverse ? InverseDialog(saved).inverse() : PrismDialog(prisms, saved).accepted();
             if (now == saved) ++same;
             else changed << file + " " + QString::fromStdString(nlohmann::json::diff(saved, now).dump());
