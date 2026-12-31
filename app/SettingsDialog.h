@@ -32,7 +32,7 @@ public:
         std::function<void(bool)> setAutoDps;
         std::function<QString()> gameLog;       // the log found, empty when the game folder is not set
         std::function<void()> chooseGameFolder;
-        std::function<void()> defaultRollChanged;
+        std::function<void()> defaultRollChanged, pactLevelChanged;
         std::function<QString()> buildsFolder;   // where builds are saved now
         std::function<bool()> openBackups;       // the build browser on the backups; true when one was opened
         std::function<void()> autosaveChanged, watchChanged;

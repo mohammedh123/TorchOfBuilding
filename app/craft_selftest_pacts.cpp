@@ -7,6 +7,7 @@
 #include "GameLog.h"
 #include "PactEditor.h"
 #include "PactGives.h"
+#include "Preferences.h"
 #include "Theme.h"
 
 #include "tob/Build.h"
@@ -21,7 +22,9 @@
 #include <QPushButton>
 #include <QScrollArea>
 #include <QSet>
+#include <QSettings>
 #include <QTabBar>
+#include <QTemporaryDir>
 
 #include <cmath>
 #include <cstdio>
@@ -516,6 +519,57 @@ void checkPactKeepsFates(const CraftData& data, const nlohmann::json& youga) {
     check(other && now.value("name", "") == other->data(Qt::UserRole).toString().toStdString() && now["fates"] == fates &&
               now["undetermined"] == undetermined && now.value("level", 0) == 6 && !now.contains("active") && fateLine,
           "changing a portrait's Pactspirit keeps its Fates and Undetermined Fate (level 6, chain whole)");
+}
+
+// Settings > Default Pactspirit level (owner, 2026-12-31): a Pactspirit newly put on a portrait starts there, its hover
+// and the list work it out there; those already in the build keep their level.
+void checkPactDefaultLevel(const tob::GameData& game, const CraftData& data, const nlohmann::json& youga) {
+    using Part = PactEditor::Part;
+    // The self-check has no settings store (no organization name): one of its own for this check.
+    const QTemporaryDir store;
+    const QSettings::Format format = QSettings::defaultFormat();
+    QSettings::setDefaultFormat(QSettings::IniFormat);
+    QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, store.path());
+    QCoreApplication::setOrganizationName("TorchOfBuildingSelfCheck");
+    nlohmann::json b = pactHoverBuild(youga);
+    b["pactspirits"][1]["level"] = 5;
+    PactEditor page(data.pactspirits, data.fates);
+    page.setBuild(&b);
+    page.setDpsFunction([&game](const nlohmann::json& build) { return tob::buildDps(game, build); });
+    page.select({1, Part::Portrait, 0});
+    auto* list = page.findChild<QListWidget*>("pactInventory");
+    page.show();
+    page.waitForRanks();
+    auto changes = [&] {
+        std::map<QString, QString> out;
+        for (int i = 0; i < list->count(); ++i) out[list->item(i)->data(Qt::UserRole).toString()] = list->item(i)->data(Qt::UserRole + 10).toString();
+        return out;
+    };
+    const std::map<QString, QString> atSix = changes();
+    const nlohmann::json before = b;
+    prefs::setPactLevel(2);
+    page.buildChanged();
+    page.waitForRanks();
+    const std::map<QString, QString> atTwo = changes();
+    check(b == before, "a new default level leaves the Pactspirits in the build as they are");
+    QListWidgetItem* other = nullptr;   // one whose level changes the DPS, so the numbers can tell
+    for (int i = 0; i < list->count() && !other; ++i) {
+        const QString name = list->item(i)->data(Qt::UserRole).toString();
+        if (!atTwo.at(name).isEmpty() && atTwo.at(name) != atSix.at(name)) other = list->item(i);
+    }
+    check(other, "the list's DPS follows the default level");
+    if (other) {
+        const QString name = other->data(Qt::UserRole).toString();
+        check(page.pactDpsText(name).contains(" " + atTwo.at(name) + " DPS"), "and so does the hover's");
+        emit list->itemClicked(other);
+        const nlohmann::json& now = b["pactspirits"][1];
+        check(now.value("name", "") == name.toStdString() && now.value("level", 0) == 2, "a new Pactspirit starts at the default level");
+    }
+    prefs::setPactLevel(9);
+    const bool most = prefs::pactLevel() == 6;
+    QCoreApplication::setOrganizationName({});
+    QSettings::setDefaultFormat(format);
+    check(most, "the default level is 6 at most");
 }
 
 // Settings > Default roll (owner, 2026-12-24): a Fate newly put in a slot starts there; one already there keeps its rolls,
@@ -1169,6 +1223,7 @@ void selftestPacts(const Selftest& self) {
     const nlohmann::json youga = readJson(self.dataDir / "builds" / "youga_ultimate_one.json");
     checkPactspirits(self);
     checkFateDefaultRoll(self.data, youga);
+    checkPactDefaultLevel(self.game, self.data, youga);
     checkPactKeepsFates(self.data, youga);
     checkFateSpots(self.data, youga);
     checkPactNodeAlone(self.game, self.data, youga);

@@ -12061,10 +12061,6 @@ Follow my game fills it in as you enter one.</source>
         <translation type="unfinished">按名称或词缀搜索契灵</translation>
     </message>
     <message>
-        <source>%1 %2  |  Major node at level 6</source>
-        <translation type="unfinished">%1 %2  |  6 级时的主节点</translation>
-    </message>
-    <message>
         <source>Click to put it on this portrait</source>
         <translation type="unfinished">点击放到此头像上</translation>
     </message>
@@ -12235,6 +12231,10 @@ Follow my game fills it in as you enter one.</source>
     <message>
         <source>2 Medium + 1 Micro</source>
         <translation type="unfinished">2 中型 + 1 小型</translation>
+    </message>
+    <message>
+        <source>%1 %2  |  Major node at level %3</source>
+        <translation type="unfinished">%1 %2  |  %3 级时的主节点</translation>
     </message>
 </context>
 <context>
@@ -12910,6 +12910,18 @@ This also shows the Summary&apos;s sections as at first and offers a skipped upd
     <message>
         <source>For streaming and recording. Window Capture records only the main window and leaves out hover cards, dropdown lists and other windows, such as the crafting and picker windows; with this on they are drawn inside the main window too.</source>
         <translation type="unfinished">用于直播和录制。窗口捕获只录制主窗口，不包含悬停卡片、下拉列表和其他窗口（例如打造和选择窗口）；开启后，它们也会绘制在主窗口内。</translation>
+    </message>
+    <message>
+        <source>Default Pactspirit level</source>
+        <translation type="unfinished">契灵默认等级</translation>
+    </message>
+    <message>
+        <source>Level of a new Pactspirit</source>
+        <translation type="unfinished">新契灵的等级</translation>
+    </message>
+    <message>
+        <source>The level a Pactspirit starts at when you put it on a portrait. The Pactspirits tab&apos;s list shows its major node and DPS at this level. Pactspirits already in a build keep their level.</source>
+        <translation type="unfinished">将契灵放到头像位时的初始等级。契灵页的列表按此等级显示其主节点和 DPS。构筑中已有的契灵保持原等级。</translation>
     </message>
 </context>
 <context>

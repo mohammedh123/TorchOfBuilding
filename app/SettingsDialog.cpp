@@ -388,6 +388,16 @@ void SettingsDialog::addCrafting() {
     connect(rollBox_, &QSpinBox::valueChanged, this, &SettingsDialog::setDefaultRoll);
     addNote(pane, tr("Where the roll of a newly picked affix starts: 100% is the top of its range, 0% the bottom. It covers gear, "
                   "Hero Memories, supports, Fates and prisms. What is already in a build keeps its rolls."));
+
+    addHeading(pane, tr("Default Pactspirit level"));
+    std::vector<std::pair<QString, int>> levels;
+    for (int level = prefs::kMaxPactLevel; level >= 1; --level) levels.emplace_back(QString::number(level), level);
+    addChoice(pane, tr("Level of a new Pactspirit"), "settingPactLevel", levels, prefs::pactLevel, [this](int level) {
+        prefs::setPactLevel(level);
+        window_.pactLevelChanged();
+    });
+    addNote(pane, tr("The level a Pactspirit starts at when you put it on a portrait. The Pactspirits tab's list shows its major node "
+                  "and DPS at this level. Pactspirits already in a build keep their level."));
 }
 
 void SettingsDialog::addTheme() {
@@ -511,6 +521,7 @@ void SettingsDialog::resetToDefaults() {
     const prefs::Dummy before = prefs::dummy();
     prefs::reset();
     capturecopies::apply();
+    window_.pactLevelChanged();
     window_.dummyChanged(before);
     window_.autosaveChanged();
     window_.watchChanged();

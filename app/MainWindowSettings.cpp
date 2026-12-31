@@ -34,6 +34,7 @@ void MainWindow::openSettings() {
                                             if (heroEditor_) heroEditor_->defaultRollChanged();
                                             if (pactEditor_) pactEditor_->buildChanged();
                                         },
+                                        .pactLevelChanged = [this] { if (pactEditor_) pactEditor_->buildChanged(); },
                                         .buildsFolder = [this] { return buildsFolder(); },
                                         .openBackups = [this] { return browseBuilds(true, settings_); },
                                         .autosaveChanged = [this] { setAutosaveInterval(); },
