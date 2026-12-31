@@ -73,7 +73,9 @@ void CalcContext::minionArmor() {
 // 2026-12-26: a Grim Phantom with no supports hits for 177 bare-handed, 433-441 with a 189 Physical sword whose +69% Physical
 // Damage alone gives at most x1.69). All of it, whatever its type, is dealt as the skill's: "Deals Spell Fire Damage equal to 111%
 // of Base Damage" (Blazing Dance's card, shown by the owner). Its gear Attack Speed and gear Critical Strike Rating lines change
-// only the weapon's base, so they stay out.
+// only the weapon's base, so they stay out. The weapon's Base Damage is the one every line on other items and talents has
+// changed ("+87% additional Base Damage for Two-Handed Weapons", "Adds 59 - 73 Physical Damage to the Main-Hand Weapon"),
+// as Honed Edge counts it (owner, 2026-12-31).
 // Comradeship: "Minions gain the Belt's bonuses". ASSUMED: the belt's lines, as the weapon's affixes.
 void CalcContext::mainHandForMinions() {
     std::vector<Mod> gained;
@@ -90,7 +92,11 @@ void CalcContext::mainHandForMinions() {
         troopDb.add(std::move(own));
     }
     if (!flagSet("MinionsGainMainHand") || build.weapons.empty() || normalizeText(build.weapons.front().slot).starts_with("off")) return;
-    for (const DamageRange& d : build.weapons.front().damage) {
+    Config held = cfg;
+    held.flags["main hand"] = true;
+    EvalContext hand = ctx;
+    hand.config = &held;
+    for (const DamageRange& d : weaponDamage(build.weapons.front(), hand)) {
         minionWeapon.min += d.min;
         minionWeapon.max += d.max;
     }
@@ -133,8 +139,20 @@ void CalcContext::troopMods() {
         for (const auto& [name, count] : build.magi.inMap) have += count;
         cfg.vars.try_emplace("minions you have", std::max(have, static_cast<double>(s.minions.troops)));
     }
+    // Enemy debuffs come scaled by your effect lines ("+X% Curse Effect", "+30% Infiltration Effect taken by enemies"), most of which
+    // name no Minion and so are not in troopDb.
+    const EvalContext minion{s.tags | bit(SkillTag::Minion) | bit(magus ? SkillTag::SpiritMagus : SkillTag::SyntheticTroop), 0, &cfg, s.name, &resolver};
+    auto enemyDebuff = [](const Mod& m) {
+        return m.stat == "DamageTaken" || m.stat == "HitDamageTaken" || m.stat == "DotDamageTaken" || m.stat == "CritDamageTaken" ||
+               (m.stat == "Penetration" && m.group == kEnemyDebuffGroup) || m.stat == "EnemyResistanceIncrease" || m.stat == "EnemyResistanceFixed";
+    };
     for (const Mod& m : db.mods())
-        if (m.stat == "ProjectileSpeed" && m.per && m.per->var == "projectile speed" && (m.requiredTags & bit(SkillTag::Minion))) {
+        if (enemyDebuff(m)) {
+            Mod own = m;
+            if (!m.effectStat.empty()) own.value *= db.effectScale(m, minion);
+            own.effectStat.clear();
+            troopDb.add(std::move(own));
+        } else if (m.stat == "ProjectileSpeed" && m.per && m.per->var == "projectile speed" && (m.requiredTags & bit(SkillTag::Minion))) {
             // Module: Ichi Storm: "+1% Projectile Speed for Minions ... for every +1% Projectile Speed": yours.
             Mod own = m;
             own.value *= db.sum(ModType::Increased, {"ProjectileSpeed"}, EvalContext{0, 0, &cfg, "", nullptr}) / std::max(1e-9, m.per->per);
@@ -151,15 +169,10 @@ void CalcContext::troopMods() {
             troopDb.add(std::move(own));
         } else if (m.per && (m.per->var == "minion critical strikes recently" || m.per->var == "minion skill area")) {
             troopDb.add(m);   // God of Swords' Attack Speed, Punisher's damage: the Minions' own, named only in what they count
-        } else if ((m.requiredTags & bit(SkillTag::Minion)) || (magus && (m.requiredTags & bit(SkillTag::SpiritMagus))) ||
-            m.stat == "DamageTaken" || m.stat == "HitDamageTaken" || m.stat == "DotDamageTaken" ||
-            m.stat == "CritDamageTaken" || (m.stat == "Penetration" && m.group == kEnemyDebuffGroup) ||
-            m.stat == "EnemyResistanceIncrease" || m.stat == "EnemyResistanceFixed" ||
-            m.stat.starts_with("MinionAilment"))
-            troopDb.add(m);
-        else if (m.effectStat == "AuraEffect" && m.stat != "AuraEffect") {
+        } else if (m.effectStat == "AuraEffect" && m.stat != "AuraEffect") {
             // Your auras reach every Magus and Synthetic Troop (owner, 2026-11-07: Rejuvenation; Weapon Amplification's
-            // "you and allies"), at your Aura Effect; in full where you take less (Precise: Selfless, owner 2026-12-08).
+            // "you and allies"), at your Aura Effect, Radical Order's "additional Minion Damage" too; in full where you take less
+            // (Precise: Selfless, owner 2026-12-08).
             Mod own = m;
             const EvalContext you{0, 0, &cfg, "", nullptr};
             const double received = db.auraReceivedScale(m, you);
@@ -167,6 +180,9 @@ void CalcContext::troopMods() {
             own.effectStat.clear();
             own.per = {};
             troopDb.add(std::move(own));
+        } else if ((m.requiredTags & bit(SkillTag::Minion)) || (magus && (m.requiredTags & bit(SkillTag::SpiritMagus))) ||
+                   m.stat.starts_with("MinionAilment")) {
+            troopDb.add(m);
         } else if (const auto support = s.minions.troopSupportTags.find(m.source);
                    support != s.minions.troopSupportTags.end() && m.effectStat != "OriginEffect") {
             // A support on the troop skill needs no Minion words: it applies to the minions' skills with its tags. Not a line
@@ -245,7 +261,7 @@ void CalcContext::troopUses() {
     if (const double every = base("FuelWarEvery"); every > 0.0) recasts = std::max(recasts, 1.0 / every);
     if (troopCooldown > 0.0 && characterRecovery > 0.0) recasts = std::min(recasts, characterRecovery / troopCooldown);
     recasts = std::max(0.0, cfg.varOr("troop skill casts per second", recasts));
-    const double atATime = std::max(1.0, 1.0 + base("TroopsSummonedAtATime"));
+    const double atATime = std::min<double>(std::max(1, s.minions.troops), std::max(1.0, 1.0 + base("TroopsSummonedAtATime")));
     const double resummonCycle = recasts > 0.0 && !s.minions.troopsAutoSummon && s.minions.troops > 0
                                      ? std::ceil(s.minions.troops / atATime) / recasts : 0.0;
     if (recasts > 0.0)
@@ -501,8 +517,9 @@ double CalcContext::selfDestructRate(bool report) {
     const double seconds = std::clamp(cfg.varOr("self-destruct seconds", 0.0), 0.0, 1.0);
     const double every = base("FuelWarEvery");
     const double period = every > 0.0 ? std::ceil(seconds / every - 1e-9) * every : seconds;
-    const double atATime = std::max(1.0, 1.0 + base("TroopsSummonedAtATime"));
     const double troops = std::max(1, s.minions.troops);
+    // A cast fills only the free places up to the most troops (owner, 2026-11-10, answer 7): one a cast with Machine Lord's 1.
+    const double atATime = std::min(troops, std::max(1.0, 1.0 + base("TroopsSummonedAtATime")));
     const double byCasts = recasts * atATime / troops;
     const double rate = (period > 0.0 ? std::min(1.0 / period, byCasts) : byCasts) * cfg.varOr("self-destruct started", 1.0);
     if (report && seconds > 0.0) r.coldRamps.push_back({"self-destruct started", "Self-Destruct", 1.0, 0.0, 1.0 / seconds, 1.0});

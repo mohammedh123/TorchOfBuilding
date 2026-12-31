@@ -158,7 +158,7 @@ void LoadContext::weaponConditions() {
             handTypes.push_back(type);
         }
         static const std::set<std::string> kOneHanded = {"Claw", "Dagger", "Wand", "Rod", "Scepter", "Cane", "Pistol"};
-        static const std::set<std::string> kTwoHanded = {"Tin Staff", "Bow", "Crossbow", "Musket", "Fire Cannon"};
+        static const std::set<std::string> kTwoHanded = {"Tin Staff", "Cudgel", "Bow", "Crossbow", "Musket", "Fire Cannon"};
         if (type.starts_with("One-Handed") || kOneHanded.contains(type)) b.config.flags["holding a one-handed weapon"] = true;
         else if (type.starts_with("Two-Handed") || kTwoHanded.contains(type)) b.config.flags["holding a two-handed weapon"] = true;
         else if (type.ends_with("Shield")) b.config.flags["holding a shield"] = true;

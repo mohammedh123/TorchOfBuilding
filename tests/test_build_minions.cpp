@@ -2253,3 +2253,77 @@ TEST_CASE("Horn Ring's crits are your Minions', for 6 s after an Empower Skill o
     CHECK(run("Summon Thunder Magus", {horn}) > run("Summon Thunder Magus", {}));
     CHECK(run("Berserking Blade", {horn}) == Approx(run("Berserking Blade", {})));
 }
+
+namespace {
+// A troop or Magus skill at Lv. 20 with a main-hand weapon, ring lines and passive skills.
+double minionDps(const char* skill, const nlohmann::json& ring, const nlohmann::json& weapon = nullptr, const nlohmann::json& passive = nlohmann::json::array(),
+                 const nlohmann::json& vars = nlohmann::json::object()) {
+    nlohmann::json items = {{{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", ring}}};
+    if (weapon.is_object()) items.push_back(weapon);
+    return calculateMainSkillDps(loadBuild(gameData(), {{"skills", {{"main", skill}, {"passive", passive},
+                                                                    {"active", {{{"name", skill}, {"level", 20}, {"supports", nlohmann::json::array()}}}}}},
+                                                        {"items", items}, {"config", {{"vars", vars}}}})).dps;
+}
+} // namespace
+
+TEST_CASE("Charge Calling: a cast fills only the free places, one with Machine Lord (owner, 2026-11-10, answer 7)") {
+    const std::vector<std::string> calling{
+        "Allows you to click the Trait Skill to gain Charge Calling for 6 s. Cooldown: 6 s",
+        "During Charge Calling, Synthetic Troop Minions summoned at a time +1 . All Synthetic Troop Minions will activate Self-Destruct Protocol and "
+        "Charge at the enemy in the next 1 s, self-destructing upon colliding with an enemy or being defeated to deal Physical Attack Damage to "
+        "enemies within the area",
+        "Triggers the Main Summon Skill on the closest enemy within 20m every 0.1 s"};
+    auto dps = [&](std::vector<std::string> more) {
+        more.insert(more.begin(), calling.begin(), calling.end());
+        return minionDps("Summon Machine Guard", more);
+    };
+    const char* rally = "Synthetic Troop Minions summoned at a time +1";
+    const char* machineLord = "The number of Max Synthetic Troops In Map is fixed at 1";
+    const double two = dps({});   // 10 casts a second, 2 troops each
+    CHECK(dps({rally}) == Approx(two * 1.5));
+    CHECK(dps({machineLord}) == Approx(two / 2.0));
+    CHECK(dps({machineLord, rally}) == Approx(two / 2.0));
+}
+
+TEST_CASE("Isomorphic Arms: the weapon's Base Damage with the lines of other items that change it; a Cudgel is two-handed (2026-12-31)") {
+    const std::string arms = "Minions gain the Main-Hand Weapon's bonuses.";
+    auto weapon = [](const char* type) {
+        return nlohmann::json{{"slot", "Main Hand"}, {"name", "Test Weapon"}, {"type", type},
+                              {"lines", {"100 - 100 Physical Damage", "500 Critical Strike Rating", "1.5 Attack Speed", "+100% gear Physical Damage"}}};
+    };
+    auto dps = [&](const char* type, std::vector<std::string> ring) { return minionDps("Summon Machine Guard", ring, weapon(type)); };
+    const double bare = dps("Cudgel", {}), armed = dps("Cudgel", {arms}), twoHanded = dps("Cudgel", {arms, "+50% additional Base Damage for Two-Handed Weapons"});
+    CHECK(armed / bare == Approx(500.0 / 300.0));   // 300 Base Damage and the weapon's 200
+    CHECK(twoHanded / bare == Approx(600.0 / 300.0));
+    CHECK(dps("Two-Handed Axe", {arms, "+50% additional Base Damage for Two-Handed Weapons"}) == Approx(twoHanded));
+    CHECK(dps("Wand", {arms, "+50% additional Base Damage for Two-Handed Weapons"}) == Approx(armed));
+    // Death's Touch: joins the weapon's flat damage, so its own % Physical Damage scales it.
+    CHECK(dps("Cudgel", {arms, "Adds 50 - 50 Physical Damage to the Main-Hand Weapon"}) / bare == Approx(600.0 / 300.0));
+    CHECK(dps("Cudgel", {"Adds 50 - 50 Physical Damage to the Main-Hand Weapon", "+50% additional Base Damage for Two-Handed Weapons"}) == Approx(bare));
+}
+
+TEST_CASE("Minions: your Aura, Curse and Infiltration Effect scale what reaches them (2026-12-31)") {
+    // Radical Order's card marks only its Aggressiveness and Max Life "Not affected by Aura Effects".
+    const nlohmann::json order = {{{"name", "Radical Order"}, {"level", 20}, {"supports", nlohmann::json::array()}}};
+    for (const char* skill : {"Summon Machine Guard", "Summon Rock Magus"}) {
+        INFO(skill);
+        const double none = minionDps(skill, nlohmann::json::array());
+        const double aura = minionDps(skill, nlohmann::json::array(), nullptr, order) / none - 1.0;
+        REQUIRE(aura > 0.1);
+        CHECK(minionDps(skill, {"+50% Aura Effect"}, nullptr, order) / none - 1.0 == Approx(aura * 1.5));
+        const char* timid = "Triggers Lv. 20 Timid Curse when Minions deal damage to enemies. Cooldown: 0.2 s";
+        const double curse = minionDps(skill, {timid}) / none - 1.0;
+        REQUIRE(curse > 0.1);
+        CHECK(minionDps(skill, {timid, "+50% Curse Effect"}) / none - 1.0 == Approx(curse * 1.5));
+    }
+    // A follower's Cold Infiltration, +13%, on a Cold Magus.
+    auto frost = [](const nlohmann::json& follower, const nlohmann::json& ring) {
+        const char* skill = "Summon Frost Magus";
+        return calculateMainSkillDps(loadBuild(gameData(), {{"skills", {{"main", skill}, {"active", {{{"name", skill}, {"level", 20}, {"supports", nlohmann::json::array()}}}}}},
+                                                            {"follower", {{"name", "Test"}, {"player_lines", follower}}},
+                                                            {"items", {{{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", ring}}}}})).dps;
+    };
+    const nlohmann::json none = nlohmann::json::array(), cold = {"Inflicts Cold Infiltration when this skill deals damage to enemies with 1 or more Frostbite Rating"};
+    CHECK(frost(cold, none) / frost(none, none) == Approx(1.13));
+    CHECK(frost(cold, {"+100% Cold Infiltration Effect"}) / frost(none, none) == Approx(1.26));
+}

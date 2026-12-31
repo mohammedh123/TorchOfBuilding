@@ -5272,6 +5272,24 @@ TEST_CASE("Costs of Attack and Terra Skills, and Frozen Lotus's none") {
     CHECK(spent("Berserking Blade", {"Skills no longer cost Mana"}) == 0.0);
 }
 
+TEST_CASE("Triggered casts cost no Mana, an Activation Medium's included; Still Attack and Motionless use the skill (owner, 2026-12-31)") {
+    const auto run = [](const char* skill, const char* medium, std::initializer_list<const char*> lines) { return quickSupport(skill, medium, 0, {}, lines); };
+    const SkillDpsResult hand = run("Berserking Blade", nullptr, {});
+    REQUIRE(hand.manaConsumedPerSecond > 0.0);
+    for (const char* medium : {"Activation Medium: Still Attack", "Activation Medium: Motionless"}) {
+        INFO(medium);
+        CHECK(run("Berserking Blade", medium, {}).manaConsumedPerSecond > 0.0);
+    }
+    const SkillDpsResult spell = run("Chain Lightning", nullptr, {});
+    REQUIRE(spell.manaConsumedPerSecond > 0.0);
+    CHECK(run("Chain Lightning", "Activation Medium: Rhythm", {}).manaConsumedPerSecond == 0.0);
+    CHECK(run("Chain Lightning", "Activation Medium: Lock On", {}).manaConsumedPerSecond > 0.0);   // you cast it
+    // Triggers on top of your own casts: only yours cost.
+    const SkillDpsResult both = run("Chain Lightning", nullptr, {"Triggers the Main Active Skill every 0.5 s"});
+    CHECK(both.castsPerSecond == Approx(spell.castsPerSecond + 2.0));
+    CHECK(both.manaConsumedPerSecond == Approx(spell.manaConsumedPerSecond));
+}
+
 TEST_CASE("Counts the build settles by itself: casts, projectiles, levels, ailments, Empower casts (coverage, 2026-12-29)") {
     const auto dps = [](const char* skill, std::initializer_list<const char*> lines) { return quickSupport(skill, nullptr, 0, {}, lines).dps; };
     // On the Sublime: 10 projectiles in 4 s are quickly there.

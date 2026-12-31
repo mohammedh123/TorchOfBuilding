@@ -135,7 +135,7 @@ CalcContext::MercuryCycle CalcContext::mercuryCycle(double maxPts, double aps) {
     const double gain = fromMana ? fromMana->value / 100.0 * maxPts : 0.0;   // Pts for each whole `per` Mana
     // Only Mystic Mercury takes Mana, unless Utmost Devotion lets the skills' costs and "Consumes X% of current Mana" take it
     // too (owner, 2026-12-04: all of them count as Mana consumed).
-    const double cost = fromMana ? skillCostPerCast() : 0.0;
+    const double cost = fromMana ? skillCostPerCast() * usedShare(aps) : 0.0;
     double pctMana = 0.0;
     if (fromMana)
         for (const Mod& m : db.mods())

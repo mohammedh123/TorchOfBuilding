@@ -35,6 +35,21 @@ void CalcContext::weaponBaseDamage() {
     weapons.clear();   // attackDps fills them
 }
 
+// A weapon's damage with the lines of other items and talents that change it (see weaponHands), for the hand of `hand`.
+DamageByType CalcContext::weaponDamage(const WeaponStats& w, const EvalContext& hand) {
+    DamageByType out = w.damage;
+    const double scale = db.more({"WeaponBaseDamage"}, hand);
+    for (DamageType t : kAllDamageTypeList) {
+        EvalContext tctx = hand;
+        tctx.damageTypes = bit(t);
+        DamageRange& d = out[index(t)];
+        const double gear = w.gearDamageScale[index(t)];
+        d.min = (d.min + db.sum(ModType::Base, {"HandAddedMin"}, tctx) * gear) * scale;
+        d.max = (d.max + db.sum(ModType::Base, {"HandAddedMax"}, tctx) * gear) * scale;
+    }
+    return out;
+}
+
 void CalcContext::weaponHands() {
     weapons = build.weapons;
     // Main-hand and off-hand lines count only on that hand's swings (owner: the sheet shows each hand's crit).
@@ -51,21 +66,13 @@ void CalcContext::weaponHands() {
     // own damage only (owner, 2026-11-24).
     for (std::size_t h = 0; h < weapons.size() && h < 2; ++h) {
         const EvalContext& handCtx = h == 0 ? mainCtx : offCtx;
-        const double scale = db.more({"WeaponBaseDamage"}, handCtx);
         // "+15% Main-Hand Weapon Attack Speed": that weapon's own speed, before the hands are averaged (owner's
         // sheet). From another item it adds to the weapon's "% gear Attack Speed" (owner's sheet: a 1.5 weapon with +9%
         // shows 1.64, with Death's Touch +16% 1.88 = 1.5 x 1.25).
         if (const double handSpeed = db.sum(ModType::Increased, {"HandAttackSpeed"}, handCtx); handSpeed != 0.0)
             weapons[h].attackSpeed =
                 weapons[h].baseAttackSpeed * (1.0 + (weapons[h].gearAttackSpeedInc + handSpeed) / 100.0);
-        for (DamageType t : kAllDamageTypeList) {
-            EvalContext tctx = handCtx;
-            tctx.damageTypes = bit(t);
-            DamageRange& d = weapons[h].damage[index(t)];
-            const double gear = weapons[h].gearDamageScale[index(t)];
-            d.min = (d.min + db.sum(ModType::Base, {"HandAddedMin"}, tctx) * gear) * scale;
-            d.max = (d.max + db.sum(ModType::Base, {"HandAddedMax"}, tctx) * gear) * scale;
-        }
+        weapons[h].damage = weaponDamage(weapons[h], handCtx);
     }
     // Honed Edge: "+9% Critical Strike Rating ... for every 45 Base Damage on the weapon": the middle of the main hand's
     // damage, every type added up, with every line that changes the weapon's base damage, whichever item or talent it is
