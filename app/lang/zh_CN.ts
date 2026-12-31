@@ -13333,6 +13333,10 @@ gives the shot that consumes it its support.</source>
         <source>Only %1 casts this skill: you cannot cast it yourself.</source>
         <translation>该技能只能由%1触发，无法自行施放。</translation>
     </message>
+    <message>
+        <source>Cannot support the main skill</source>
+        <translation type="unfinished">无法辅助主技能</translation>
+    </message>
 </context>
 <context>
     <name>SlateEditor</name>

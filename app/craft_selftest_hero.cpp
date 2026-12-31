@@ -862,6 +862,29 @@ void checkHeroPage(const Selftest& self) {
                   carino["traits"]["special_ammo"][0].is_null(),
               "Ranger of Glory: Special Ammo slots round the base trait, slot 3 with Magnificent/Noble supports");
         shot(&page, "hero_carino.png");
+        // On a Projectile main skill slot 3 offers that skill's own Magnificent and Noble supports only, and the picker's
+        // DPS changes are the build's with each (a player's report, 2026-12-31).
+        {
+            nlohmann::json shot = carino;
+            shot["skills"]["main"] = "Focused Shot";
+            shot["skills"]["active"][0] = {{"name", "Focused Shot"}};
+            const QStringList own = HeroEditor::ammoOptionsOf(shot, game.skills, 2);
+            check(own.contains("Focused Shot: Long Shot (Magnificent)") &&
+                      std::none_of(own.begin(), own.end(), [](const QString& n) {
+                          return (n.endsWith("(Magnificent)") || n.endsWith("(Noble)")) && !n.startsWith("Focused Shot:");
+                      }) &&
+                      !HeroEditor::ammoFits(shot, game.skills, "Split Shot: Volley (Magnificent)"),
+                  "Special Ammo slot 3 offers only the main skill's own Magnificent and Noble supports");
+            const auto dps = [](const nlohmann::json& b) {   // counts the slot, so no real calculation is needed
+                const nlohmann::json e = HeroEditor::specialAmmoEntry(b, 1);
+                return e.is_object() && !e.empty() ? 100.0 + static_cast<double>(e.value("name", "").size()) : 100.0;
+            };
+            const QStringList names = HeroEditor::ammoOptionsOf(shot, game.skills, 1).mid(0, 3);
+            const std::atomic<bool> go{false};
+            const auto changes = HeroEditor::ammoRankJob(dps, shot, game.skills, 1, names)(go);
+            check(names.size() == 3 && changes.size() == 3 && std::abs(changes.at(names[0]) - names[0].size() / 100.0) < 1e-9,
+                  "the Special Ammo picker works out each support's DPS change");
+        }
         // The Skills tab's Special Ammo section mirrors the slots (owner, 2026-11-08): a support picked there shows on
         // the Hero tab, its gem level is set there, and the level with modifiers comes from the engine.
         {

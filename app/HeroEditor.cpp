@@ -3292,8 +3292,9 @@ QString HeroEditor::specialAmmo(int slot) const {
 
 // A slot's supports (tlidb: the support must be able to support Projectile Skills, and one already on the skill panel
 // gives nothing): every support but Activation Mediums and other slot-bound ones, those that do not fit a Projectile main
-// skill, those on the main skill and those in the other slots. Slot 3 also lists the Magnificent and Noble supports of
-// Projectile skills.
+// skill, those on the main skill and those in the other slots. Slot 3 also lists the main skill's own Magnificent and Noble
+// supports: each supports one skill by its card, so another skill's gives nothing (a player's report, 2026-12-31). With no
+// Projectile main skill picked yet, those of every Projectile skill.
 QStringList HeroEditor::ammoOptionsOf(const nlohmann::json& build, const nlohmann::json& skillsData, int slot) {
     if (slot < 0 || slot > 2) return {};
     const nlohmann::json skills = build.value("skills", nlohmann::json::object());
@@ -3320,18 +3321,53 @@ QStringList HeroEditor::ammoOptionsOf(const nlohmann::json& build, const nlohman
         if (canvas) {
             const std::string base = name.substr(0, name.find(':'));
             if (slot != 2 || !skillsData.contains(base) || !hasTag(skillsData[base], "Projectile")) continue;
+            if (projectileMain && tob::skillFamily(skillsData, base) != tob::skillFamily(skillsData, main)) continue;
         } else {
             bool bound = false;
             for (const auto& block : card.value("description", nlohmann::json::array()))
                 for (const auto& line : block)
                     bound = bound || (line.is_string() && line.get<std::string>().find("only be installed in the") != std::string::npos);
             if (bound) continue;
-            if (projectileMain && tob::supportFits(skillsData, main, name) == tob::SupportFit::DoesNotFit) continue;
         }
+        if (projectileMain && !ammoFits(build, skillsData, name)) continue;
         out << qs(name);
     }
     out.sort();
     return out;
+}
+
+bool HeroEditor::ammoFits(const nlohmann::json& build, const nlohmann::json& skillsData, const std::string& support) {
+    const nlohmann::json skills = build.value("skills", nlohmann::json::object());
+    const std::string main = skills.is_object() ? skills.value("main", "") : "";
+    if (main.empty()) return true;
+    std::vector<std::string> linked;
+    for (const auto& s : skills.value("active", nlohmann::json::array()))
+        if (s.is_object() && s.value("name", "") == main) {
+            for (const auto& sup : s.value("supports", nlohmann::json::array()))
+                if (sup.is_object()) linked.push_back(sup.value("name", ""));
+            break;
+        }
+    return tob::supportFits(skillsData, main, support, nullptr, linked) != tob::SupportFit::DoesNotFit;
+}
+
+DpsRanker::Job HeroEditor::ammoRankJob(const std::function<double(const nlohmann::json&)>& dps, const nlohmann::json& build,
+                                       const nlohmann::json& skillsData, int slot, const QStringList& names) {
+    if (!dps) return {};
+    // Made here: a Magnificent or Noble support's rolls need a widget.
+    std::vector<nlohmann::json> builds;
+    for (const QString& name : names) {
+        builds.push_back(build);
+        putSpecialAmmo(builds.back(), skillsData, slot, name);
+    }
+    return [dps, build, builds = std::move(builds), names](const std::atomic<bool>& cancel) {
+        std::map<QString, double> out;
+        const double base = dpsrank::dpsOrNaN(dps, build);
+        if (!(base > 0.0)) return out;
+        std::vector<double> change(builds.size(), std::numeric_limits<double>::quiet_NaN());
+        dpsrank::onWorkers(builds.size(), cancel, [&](std::size_t i) { change[i] = dpsrank::dpsOrNaN(dps, builds[i]) / base - 1.0; });
+        for (std::size_t i = 0; i < change.size(); ++i) out[names[static_cast<qsizetype>(i)]] = change[i];
+        return out;
+    };
 }
 
 QStringList HeroEditor::ammoOptions(int slot) const { return build_ && skills_ ? ammoOptionsOf(*build_, *skills_, slot) : QStringList{}; }
@@ -3385,6 +3421,10 @@ void HeroEditor::openAmmoPicker(int slot) {
     for (const QString& name : ammoOptions(slot)) options.push_back({name});
     SkillPicker picker(*skills_, tr("Special Ammo slot %1").arg(slot + 1), std::move(options), this);
     picker.setRemovable(!specialAmmo(slot).isEmpty());
+    if (dpsOf_)
+        picker.setRanker([this, slot](int, const std::vector<SkillPicker::Placement>&, const QStringList& names, int) {
+            return ammoRankJob(dpsOf_, *build_, *skills_, slot, names);
+        }, slot);
     if (picker.exec() != QDialog::Accepted) return;
     if (picker.removeChosen()) setSpecialAmmo(slot, QString());
     else if (!picker.picked().isEmpty()) setSpecialAmmo(slot, picker.picked().front());

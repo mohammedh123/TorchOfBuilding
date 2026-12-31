@@ -1,5 +1,6 @@
 #pragma once
 
+#include "DpsRank.h"
 #include "CraftDialog.h"
 #include "ModDps.h"
 #include "DpsAsk.h"
@@ -153,6 +154,11 @@ public:
     static nlohmann::json specialAmmoEntry(const nlohmann::json& build, int slot);
     static QStringList ammoOptionsOf(const nlohmann::json& build, const nlohmann::json& skillsData, int slot);
     static bool putSpecialAmmo(nlohmann::json& build, const nlohmann::json& skillsData, int slot, const QString& support);
+    // Whether the main skill takes the support: one it does not (another skill's Magnificent) gives nothing.
+    static bool ammoFits(const nlohmann::json& build, const nlohmann::json& skillsData, const std::string& support);
+    // The picker's DPS changes: the build with each support in the slot against the build as it is.
+    static DpsRanker::Job ammoRankJob(const std::function<double(const nlohmann::json&)>& dps, const nlohmann::json& build,
+                                      const nlohmann::json& skillsData, int slot, const QStringList& names);
     // The game's skill data, for the Scent Bottle page's Elixir pictures and the Special Ammo picker.
     void setSkills(const nlohmann::json& skills) { skills_ = &skills; }
     const nlohmann::json& traitData() const { return traitData_; }   // the checks make a page of their own from them

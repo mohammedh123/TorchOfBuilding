@@ -13333,6 +13333,10 @@ gives the shot that consumes it its support.</source>
         <source>Only %1 casts this skill: you cannot cast it yourself.</source>
         <translation>Этот навык применяет только %1: вы не можете применить его сами.</translation>
     </message>
+    <message>
+        <source>Cannot support the main skill</source>
+        <translation type="unfinished">Не может поддерживать основной навык</translation>
+    </message>
 </context>
 <context>
     <name>SlateEditor</name>

@@ -3,6 +3,7 @@
 // Steps of LoadContext::run (Build.cpp), in its order; LoadContext.h holds what they share.
 
 #include "LoadContext.h"
+#include "tob/Upgrades.h"
 
 namespace tob::load {
 
@@ -171,7 +172,7 @@ void LoadContext::alternateSpacetime() {
 
 // Ranger of Glory's Special Ammo (owner, 2026-11-08; docs/review/divineshot-questions.md 6-10). Each filled slot holds
 // a support; a shot that consumes special ammo gets the supports they carry, once each, and one already linked to the
-// skill adds nothing. One build per set of supports, with "special ammo consumed" on (Landslide's count at 1).
+// skill, or that cannot support it (another skill's Magnificent or Noble), adds nothing. One build per set of supports, with "special ammo consumed" on (Landslide's count at 1).
 void LoadContext::specialAmmoSlots() {
     const nlohmann::json ammoSlots = build.contains("traits") && build["traits"].is_object()
                                          ? arr(build["traits"], "special_ammo")
@@ -193,6 +194,9 @@ void LoadContext::specialAmmoSlots() {
         if (build["traits"].value("tree", "") == "Ranger_of_Glory")
             for (const auto& n : arr(build["traits"], "nodes"))
                 if (n.is_object()) pickedTraits.insert(n.value("name", ""));
+        std::vector<std::string> linkedNames;
+        for (const auto& s : linked)
+            if (s.is_object()) linkedNames.push_back(s.value("name", ""));
         int slotIndex = -1;
         for (const auto& slot : ammoSlots) {
             ++slotIndex;
@@ -202,8 +206,9 @@ void LoadContext::specialAmmoSlots() {
             if (!entry.is_object() || entry.value("name", "").empty()) continue;
             const std::string name = entry.value("name", "");
             const bool onSkill = std::ranges::any_of(linked, [&](const nlohmann::json& s) { return s.is_object() && s.value("name", "") == name; });
+            const bool fits = supportFits(data.skills, b.main.name, name, nullptr, linkedNames) != SupportFit::DoesNotFit;
             int index = -1;
-            if (!onSkill) {
+            if (!onSkill && fits) {
                 const auto at = std::ranges::find(ammo.supports, name);
                 index = static_cast<int>(at - ammo.supports.begin());
                 if (at == ammo.supports.end()) {

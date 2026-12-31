@@ -727,6 +727,8 @@ void SkillsEditor::refreshAmmo() {
         ammoHex_[k]->setShown(lang::skill(qs(name)));
         ammoPick_[k]->setText(name.empty() ? tr("Slot %1: (empty), double-click to pick a support").arg(k + 1)
                                            : tr("Slot %1: %2").arg(k + 1).arg(lang::skill(qs(name))));
+        const bool useless = !name.empty() && !HeroEditor::ammoFits(*build_, skillData_, name);   // picked for another main skill
+        ammoNote_[k]->setText(useless ? tr("Cannot support the main skill") : k == 2 ? tr("Magnificent / Noble") : QString());
         // Noble and Magnificent supports have stars and rolls, not levels (as on the board).
         const bool leveled = !name.empty() && !isCanvas(name) && !entry.contains("stars");
         nlohmann::json* stored = ammoEntry(k);
@@ -761,6 +763,10 @@ void SkillsEditor::openAmmoPicker(int slot) {
     for (const QString& name : HeroEditor::ammoOptionsOf(*build_, skillData_, slot)) options.push_back({name});
     SkillPicker picker(skillData_, tr("Special Ammo slot %1").arg(slot + 1), std::move(options), this);
     picker.setRemovable(HeroEditor::specialAmmoEntry(*build_, slot).is_object());
+    if (dpsOf_)
+        picker.setRanker([this, slot](int, const std::vector<SkillPicker::Placement>&, const QStringList& names, int) {
+            return HeroEditor::ammoRankJob(dpsOf_, *build_, skillData_, slot, names);
+        }, slot);
     picker.levelOf = [this](const QString& name) {
         const auto it = skillLevels_.find("Special Ammo|" + name.toStdString());
         return it != skillLevels_.end() ? it->second : 20;

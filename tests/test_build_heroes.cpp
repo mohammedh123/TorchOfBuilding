@@ -1214,6 +1214,13 @@ TEST_CASE("Divineshot: Special Ammo and Magic Shot (owner, 2026-11-08)") {
     CHECK(fire({reload30}, {"Test Power", "Test Edge"}).dps == Approx(base * (0.7 + 0.15 * 1.5 + 0.15 * 1.2)));
     // A support already linked adds nothing.
     CHECK(fire({reload30}, {"Test Power"}, true).dps == Approx(fire({}, nlohmann::json::array(), true).dps));
+    // Nor does one that cannot support the skill, as another skill's Magnificent (a player's report, 2026-12-31): its shots
+    // still consume a special ammo.
+    data.skills["Other Shot: Test (Magnificent)"] = support("Other Shot: Test (Magnificent)", "+50% additional damage for the supported skill");
+    data.skills["Other Shot: Test (Magnificent)"]["description"] = nlohmann::json::array({nlohmann::json::array({"Supports Frost Spike."})});
+    data.skills["Frost Spike"] = gameData().skills.at("Frost Spike");
+    CHECK(fire({reload30}, {"Other Shot: Test (Magnificent)"}).dps == Approx(base));
+    CHECK(fire({reload30, consumed}, {"Other Shot: Test (Magnificent)"}).dps == Approx(base * (0.7 + 0.3 * 1.47)));
     // No slots picked: no special ammo.
     CHECK(fire({reload30, consumed}, nlohmann::json::array()).dps == Approx(base));
     // Slot 3 emptied, or filled with Well Prepared unpicked: it stops reaching the build (owner, 2026-11-08).
