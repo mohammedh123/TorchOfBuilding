@@ -23,8 +23,8 @@ TEST_CASE("Lines the inert keywords used to drop (audit 2026-11-02): enemy debuf
     const SkillDpsResult cc = skillWith("Test Bolt", {six});
     CHECK(cc.hitDps == Approx(plain.hitDps * 1.15 * 1.1));
     CHECK(skillWith("Test Bolt", {six, perType}).hitDps == Approx(cc.hitDps * 1.024));
-    // Vorax grafts: Intimidated (+12%), Paralysis and Weaken.
-    CHECK(skillWith("Test Bolt", {"Adds Intimidated when you or Minions deal damage"}).hitDps == Approx(plain.hitDps * 1.12));
+    // Vorax grafts: Intimidated (+12% at Low Life, which the dummy is not), Paralysis and Weaken.
+    CHECK(skillWith("Test Bolt", {"Adds Intimidated when you or Minions deal damage"}).hitDps == Approx(plain.hitDps));
     CHECK(skillWith("Test Bolt", {"Inflicts Paralysis and Weaken when you or Minions deal damage"}).hitDps ==
           Approx(plain.hitDps * 1.15));
     CHECK(skillWith("Test Bolt", {"+30% chance to inflict Paralysis, Weaken, Slow, and Blind when you or Minions deal damage"}).hitDps ==

@@ -82,6 +82,7 @@ const Row kRows[] = {
     {"unique kismets installed", QT_TRANSLATE_NOOP("ConfigPage", "Unique Kismets installed"), G::Combat, K::Count, true},
     {"attack aggression", QT_TRANSLATE_NOOP("ConfigPage", "Attack Aggression"), G::Combat, K::Flag},
     {"has minions", QT_TRANSLATE_NOOP("ConfigPage", "You have Minions"), G::Combat, K::Flag},
+    {"you hit the enemy", QT_TRANSLATE_NOOP("ConfigPage", "Your own skills hit the enemy"), G::Combat, K::Flag},
     {"sealed mana and life", QT_TRANSLATE_NOOP("ConfigPage", "Mana and Life sealed"), G::Combat, K::Flag},
     {"selves of all realms active", QT_TRANSLATE_NOOP("ConfigPage", "Selves of All Realms active"), G::Combat, K::Flag},
     {"frost shield is active", QT_TRANSLATE_NOOP("ConfigPage", "Frost Shield active"), G::Combat, K::Flag},

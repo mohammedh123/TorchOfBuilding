@@ -233,6 +233,7 @@ struct LoadContext {
     void fullDpsNumbed();
     void otherSkillsHits();
     void otherUsedTags();
+    void ownHits();
     void activatedSupports();
     void centralizedLoading();
     void lockOn();

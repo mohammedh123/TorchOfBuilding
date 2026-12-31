@@ -1549,27 +1549,27 @@ TEST_CASE("Chromatic Shot build lines: Lightchaser's main attribute ratio, Intim
         skillWith("Test Bolt", {"+200 Intelligence", "+25% additional damage ratio granted by the supported skill's main attribute"});
     REQUIRE(plain.hitDps > none.hitDps);
     CHECK(light.hitDps / none.hitDps - 1.0 == Approx((plain.hitDps / none.hitDps - 1.0) * 1.25));
-    // Intimidated (tlidb): +12% additional damage taken.
-    CHECK(skillWith("Test Bolt", {"+200 Intelligence", "+100% chance to inflict Intimidated on hit"}).hitDps == Approx(plain.hitDps * 1.12));
+    // Intimidated's own +12% needs an enemy at Low Life (test_build_buffs.cpp).
+    CHECK(skillWith("Test Bolt", {"+200 Intelligence", "+100% chance to inflict Intimidated on hit"}).hitDps == Approx(plain.hitDps));
     // Wings of Light: +29% Spell damage taken per Crowd Control type on an Intimidated enemy, up to 6, scaled by
     // Intimidating Effect (owner, 2026-11-02). Paralysis is one type; without Intimidated it gives nothing.
     const char* wings = "Intimidated gains an additional base effect: +29% additional Spell and Ailment Damage taken for "
                         "each type of crowd control effect the target is under. Stacks up to 6 times";
     const char* intimidate = "+100% chance to inflict Intimidated on hit";
     const char* paralyze = "+100% chance to inflict Paralysis on hit";
-    CHECK(skillWith("Test Bolt", {"+200 Intelligence", intimidate, wings}).hitDps == Approx(plain.hitDps * 1.12));
+    CHECK(skillWith("Test Bolt", {"+200 Intelligence", intimidate, wings}).hitDps == Approx(plain.hitDps));
     CHECK(skillWith("Test Bolt", {"+200 Intelligence", paralyze, wings}).hitDps == Approx(plain.hitDps * 1.15));
     CHECK(skillWith("Test Bolt", {"+200 Intelligence", intimidate, paralyze, wings}).hitDps ==
-          Approx(plain.hitDps * 1.12 * 1.15 * 1.29));
+          Approx(plain.hitDps * 1.15 * 1.29));
     CHECK(skillWith("Test Bolt", {"+200 Intelligence", intimidate, paralyze, wings, "+50% Intimidating effect"}).hitDps ==
-          Approx(plain.hitDps * 1.18 * 1.15 * 1.435));
+          Approx(plain.hitDps * 1.15 * 1.435));
     // Nether King's Divinity's gear-style trigger: "when you or your Minions deal damage" curses the dummy like
     // "upon dealing damage" (the test data's Timid: +39% additional Hit Damage taken).
     CHECK(skillWith("Test Bolt", {"+200 Intelligence", "Triggers Lv. 1 Timid Curse when you or your Minions deal damage to "
                                   "enemies. Cooldown: 0.2 s"}).hitDps == Approx(plain.hitDps * 1.39));
     // Warlock's Slow and Blind chances on hit are two more types (owner, 2026-11-01).
     CHECK(skillWith("Test Bolt", {"+200 Intelligence", intimidate, wings, "+5% chance to inflict Slow on hit",
-                                  "+20% chance to Blind the target on hit"}).hitDps == Approx(plain.hitDps * 1.12 * 1.58));
+                                  "+20% chance to Blind the target on hit"}).hitDps == Approx(plain.hitDps * 1.58));
 }
 
 TEST_CASE("Youga's Spacetime Illusion: extra casts of the main Spell") {

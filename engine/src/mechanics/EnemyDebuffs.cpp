@@ -82,12 +82,16 @@ void CalcContext::infiltrationEffects() {
         inflictInfiltration(DamageType::Lightning, 1.0, "Lightning Infiltration");
     if (enemyGets("InflictColdInfiltration") || dealsInfiltrationType(DamageType::Cold))
         inflictInfiltration(DamageType::Cold, 1.0, "Cold Infiltration");
-    // Intimidated (tlidb, confirmed): +12% additional damage taken, scaled by Intimidating Effect.
+    // Intimidated (tlidb): +12% additional damage taken, scaled by Intimidating Effect, only "when at Low Life" (its /cn/ and
+    // /ru/ cards too; owner, 2026-12-31). The dummy never is, so Config's "Enemy on Low Life" turns it on. What Wings of
+    // Light adds to it needs no Low Life (owner, the same day): it goes by the "intimidated" flag alone.
     if (enemyGets("InflictIntimidated") || cfg.flag("intimidated")) {
         cfg.flags["intimidated"] = true;
-        Mod m = builtin("DamageTaken", ModType::Additional, 12.0, "Intimidated");
-        m.effectStat = "IntimidatingEffect";
-        db.add(m);
+        if (cfg.flag("enemy at low life")) {
+            Mod m = builtin("DamageTaken", ModType::Additional, 12.0, "Intimidated");
+            m.effectStat = "IntimidatingEffect";
+            db.add(m);
+        }
         debuffRow("Intimidated");
     }
 }

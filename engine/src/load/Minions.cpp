@@ -897,4 +897,37 @@ void LoadContext::mergingStream() {
         }
 }
 
+// Debuffs put on the enemy by your own hits (Mod.h kYouHitFlag): always there when the skill worked out is yours. For a summon
+// skill's Minions they need another skill of yours that hits (owner, 2026-12-31: "It would require you applying it"). ASSUMED: any
+// slotted skill that is on and whose card takes added damage hits the enemy; Config's switch says otherwise. The line of a skill
+// or its supports is that skill's, a follower's is its own, and Isomorphic Arms and Comradeship give the Minions the weapon's
+// and the belt's.
+void LoadContext::ownHits() {
+    const bool minions = b.main.minions.troops > 0;
+    if (minions) {
+        bool hits = false;
+        for (const char* kind : {"active", "passive"})
+            for (const auto& slot : arr(skills, kind)) {
+                const nlohmann::json* card = slot.is_object() && slot.value("enabled", true) ? data.skill(slot.value("name", "")) : nullptr;
+                if (!card || (cardTags(*card) & bit(SkillTag::Summon))) continue;
+                hits = hits || std::ranges::any_of(arr(*card, "levels"), [](const nlohmann::json& l) {
+                    return l.is_object() && l.contains("added_damage_effectiveness");
+                });
+            }
+        b.config.flags.try_emplace(kYouHitFlag, hits);
+    }
+    const EvalContext character{0, 0, &b.config, "", nullptr};
+    std::vector<const std::vector<Mod>*> shared;
+    if (minions && b.mods.flag("MinionsGainMainHand", character)) shared.push_back(&b.mainHandMods);
+    if (minions && b.mods.flag("MinionsGainBelt", character)) shared.push_back(&b.beltMods);
+    auto theirs = [&](const Mod& m) {
+        return !m.skillScope.empty() || m.source.starts_with("Follower") || std::ranges::any_of(shared, [&](const std::vector<Mod>* worn) {
+            return std::ranges::any_of(*worn, [&](const Mod& w) { return w.stat == m.stat && w.source == m.source; });
+        });
+    };
+    for (Mod& m : b.mods.mutableMods())
+        if (!m.conditions.empty() && (!minions || theirs(m)))
+            std::erase_if(m.conditions, [](const Condition& c) { return c.flag == kYouHitFlag; });
+}
+
 } // namespace tob::load

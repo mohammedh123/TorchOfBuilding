@@ -2774,6 +2774,10 @@
         <source>Used a Main Skill recently</source>
         <translation type="unfinished">Недавно использован основной навык</translation>
     </message>
+    <message>
+        <source>Your own skills hit the enemy</source>
+        <translation type="unfinished">Ваши собственные умения попадают по врагу</translation>
+    </message>
 </context>
 <context>
     <name>CraftDialog</name>

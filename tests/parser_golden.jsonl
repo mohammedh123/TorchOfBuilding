@@ -310,11 +310,11 @@
 {"in":"+100% additional damage for the explosions generated when the supported skill defeats an enemy","inert":true,"ok":true}
 {"error":"no matching pattern for '+100% additional damage for the next burst hammer cast after casting this skill'","in":"+100% additional damage for the next burst hammer cast after casting this skill","ok":false}
 {"in":"+100% additional damage when Spell Block Chance is greater than 60%","mods":[{"conditions":[{"atLeast":60.00000000000001,"flag":"","negate":false,"var":"spell block chance"}],"stat":"Damage","type":"Additional","value":100.0}],"ok":true}
-{"in":"+100% chance for Attacks to inflict Paralysis on hit","mods":[{"requiredTags":1,"stat":"InflictParalysis","type":"Flag","value":100.0}],"ok":true}
+{"in":"+100% chance for Attacks to inflict Paralysis on hit","mods":[{"conditions":[{"atLeast":0.0,"flag":"you hit the enemy","negate":false,"var":""}],"requiredTags":1,"stat":"InflictParalysis","type":"Flag","value":100.0}],"ok":true}
 {"in":"+100% chance for Spirit Magi to use an Enhanced Skill","mods":[{"requiredTags":36283883716608,"stat":"EnhancedSkillChance","type":"Base","value":100.0}],"ok":true}
 {"in":"+100% chance for Synthetic Troop Minions to deal Double Damage","mods":[{"requiredTags":35184372088832,"stat":"DoubleDamageChance","type":"Base","value":100.0}],"ok":true}
 {"in":"+100% chance to Ignite targets","mods":[{"group":"ignite","stat":"AilmentChance","type":"Base","value":100.0}],"ok":true}
-{"in":"+100% chance to Paralyze the target on hit","mods":[{"stat":"InflictParalysis","type":"Flag","value":100.0}],"ok":true}
+{"in":"+100% chance to Paralyze the target on hit","mods":[{"conditions":[{"atLeast":0.0,"flag":"you hit the enemy","negate":false,"var":""}],"stat":"InflictParalysis","type":"Flag","value":100.0}],"ok":true}
 {"in":"+100% chance to deal Double Damage","mods":[{"stat":"DoubleDamageChance","type":"Base","value":100.0}],"ok":true}
 {"in":"+100% chance to gain 1 stack of Agility Blessing on hit","mods":[{"group":"hit|0|1","stat":"AgilityBlessingSource","type":"Flag","value":1.0}],"ok":true}
 {"in":"+100% chance to gain 1 stack of Agility Blessing per 2 m you move","mods":[{"conditions":[{"atLeast":0.0,"flag":"moved recently","negate":false,"var":""}],"stat":"AgilityBlessingSource","type":"Flag","value":1.0}],"ok":true}
@@ -325,8 +325,8 @@
 {"in":"+100% chance to gain Blur when evading","inert":true,"ok":true}
 {"in":"+100% chance to gain a stack of Focus Blessing upon inflicting damage to a Frostbitten enemy. Interval: 0.1s","interval":0.1,"mods":[{"group":"hit|0.1|1","stat":"FocusBlessingSourceFrostbite","type":"Flag","value":1.0}],"ok":true}
 {"in":"+100% chance to gain a stack of Focus Blessing upon inflicting damage to a Frostbitten enemy. Interval: 0.1s(Max Active Divinity: 1)","interval":0.1,"mods":[{"group":"hit|0.1|1","stat":"FocusBlessingSourceFrostbite","type":"Flag","value":1.0}],"ok":true}
-{"in":"+100% chance to inflict Intimidated on hit","mods":[{"stat":"InflictIntimidated","type":"Flag","value":100.0}],"ok":true}
-{"in":"+100% chance to inflict Paralysis on hit","mods":[{"stat":"InflictParalysis","type":"Flag","value":100.0}],"ok":true}
+{"in":"+100% chance to inflict Intimidated on hit","mods":[{"conditions":[{"atLeast":0.0,"flag":"you hit the enemy","negate":false,"var":""}],"stat":"InflictIntimidated","type":"Flag","value":100.0}],"ok":true}
+{"in":"+100% chance to inflict Paralysis on hit","mods":[{"conditions":[{"atLeast":0.0,"flag":"you hit the enemy","negate":false,"var":""}],"stat":"InflictParalysis","type":"Flag","value":100.0}],"ok":true}
 {"in":"+100% chance to inflict Trauma","mods":[{"group":"trauma","stat":"AilmentChance","type":"Base","value":100.0}],"ok":true}
 {"in":"+100% chance to refresh Duration on defeat while the skill lasts","inert":true,"ok":true}
 {"in":"+100% damage","mods":[{"stat":"Damage","type":"Increased","value":100.0}],"ok":true}
@@ -677,7 +677,7 @@
 {"in":"+18% additional Physical Damage","mods":[{"damageTypes":1,"stat":"Damage","type":"Additional","value":18.0}],"ok":true}
 {"in":"+18% additional damage for every 2 types of Elemental Resistance with identical values (multiplies)","mods":[{"per":{"exact":false,"multiplies":true,"per":2.0,"var":"types of elemental resistance with identical values"},"stat":"Damage","type":"Additional","value":18.0}],"multiplies":true,"ok":true}
 {"in":"+18% chance for Minions to inflict Damaging Ailments","mods":[{"group":"ignite","stat":"MinionAilmentChance","type":"Base","value":18.0},{"group":"wilt","stat":"MinionAilmentChance","type":"Base","value":18.0},{"group":"trauma","stat":"MinionAilmentChance","type":"Base","value":18.0}],"ok":true}
-{"in":"+18% chance to Mark the target on hit","mods":[{"stat":"InflictMark","type":"Flag","value":1.0}],"ok":true}
+{"in":"+18% chance to Mark the target on hit","mods":[{"conditions":[{"atLeast":0.0,"flag":"you hit the enemy","negate":false,"var":""}],"stat":"InflictMark","type":"Flag","value":1.0}],"ok":true}
 {"in":"+18% damage","mods":[{"stat":"Damage","type":"Increased","value":18.0}],"ok":true}
 {"in":"+18.2% Sentry Damage","mods":[{"requiredTags":1024,"stat":"Damage","type":"Increased","value":18.2}],"ok":true}
 {"in":"+18.2% chance for Minions to inflict Damaging Ailments","mods":[{"group":"ignite","stat":"MinionAilmentChance","type":"Base","value":18.2},{"group":"wilt","stat":"MinionAilmentChance","type":"Base","value":18.2},{"group":"trauma","stat":"MinionAilmentChance","type":"Base","value":18.2}],"ok":true}
@@ -696,7 +696,7 @@
 {"in":"+19% additional Elemental Damage dealt by Spell Skills","mods":[{"damageTypes":14,"requiredTags":2,"stat":"Damage","type":"Additional","value":19.0}],"ok":true}
 {"in":"+19% additional Trauma Damage (multiplies) for each Critical Strike dealt recently. Stacks up to 4 time(s)","mods":[{"per":{"exact":true,"maxSteps":4.0,"multiplies":true,"per":1.0,"random":true,"var":"critical strike dealt recently"},"stat":"TraumaDamage","type":"Additional","value":19.0}],"multiplies":true,"ok":true}
 {"in":"+19% additional damage for the supported skill when having at least 6 unfired Frost Bolt(s)","mods":[{"conditions":[{"atLeast":6.0,"flag":"","negate":false,"var":"unfired bolts"}],"stat":"Damage","type":"Additional","value":19.0}],"ok":true,"supportScoped":true}
-{"in":"+19% chance for Attacks to inflict Paralysis on hit","mods":[{"requiredTags":1,"stat":"InflictParalysis","type":"Flag","value":19.0}],"ok":true}
+{"in":"+19% chance for Attacks to inflict Paralysis on hit","mods":[{"conditions":[{"atLeast":0.0,"flag":"you hit the enemy","negate":false,"var":""}],"requiredTags":1,"stat":"InflictParalysis","type":"Flag","value":19.0}],"ok":true}
 {"in":"+19% chance for Synthetic Troop Minions to deal Double Damage","mods":[{"requiredTags":35184372088832,"stat":"DoubleDamageChance","type":"Base","value":19.0}],"ok":true}
 {"in":"+19.4052% additional Evasion (multiplies)","mods":[{"stat":"Evasion","type":"Additional","value":19.4052}],"multiplies":true,"ok":true}
 {"in":"+19.4052% additional Max Energy Shield (multiplies)","mods":[{"stat":"MaxEnergyShield","type":"Additional","value":19.4052}],"multiplies":true,"ok":true}
@@ -898,8 +898,8 @@
 {"in":"+20% chance for Non-Critical Strikes to grant 1 stack of Focus Blessing","mods":[{"group":"noncrit|0|1","stat":"FocusBlessingSourceNonCrit","type":"Flag","value":0.2}],"ok":true}
 {"in":"+20% chance for Synthetic Troop Minions to deal Double Damage","mods":[{"requiredTags":35184372088832,"stat":"DoubleDamageChance","type":"Base","value":20.0}],"ok":true}
 {"in":"+20% chance for allies' Attack Skills to deal Double Damage","mods":[{"requiredTags":1,"stat":"DoubleDamageChance","type":"Base","value":20.0}],"ok":true}
-{"in":"+20% chance to Blind the target on hit","mods":[{"stat":"InflictBlind","type":"Flag","value":1.0}],"ok":true}
-{"in":"+20% chance to Mark the target on hit","mods":[{"stat":"InflictMark","type":"Flag","value":1.0}],"ok":true}
+{"in":"+20% chance to Blind the target on hit","mods":[{"conditions":[{"atLeast":0.0,"flag":"you hit the enemy","negate":false,"var":""}],"stat":"InflictBlind","type":"Flag","value":1.0}],"ok":true}
+{"in":"+20% chance to Mark the target on hit","mods":[{"conditions":[{"atLeast":0.0,"flag":"you hit the enemy","negate":false,"var":""}],"stat":"InflictMark","type":"Flag","value":1.0}],"ok":true}
 {"in":"+20% chance to Reload Special Ammo. +20% Magic Shot Duration","mods":[{"stat":"SpecialAmmoChance","type":"Base","value":20.0},{"stat":"MagicShotDuration","type":"Increased","value":20.0}],"ok":true}
 {"in":"+20% chance to Weaken the enemy for every 10 Command when hit by a Minion summoned by the supported skill","mods":[{"stat":"InflictWeaken","type":"Flag","value":1.0}],"ok":true}
 {"in":"+20% chance to avoid Elemental Ailments","mods":[{"stat":"AvoidElementalAilments","type":"Base","value":20.0}],"ok":true}
@@ -1067,7 +1067,7 @@
 {"in":"+25% additional damage to enemies in the Divine Realm","mods":[{"conditions":[{"atLeast":0.0,"flag":"divine realm active","negate":false,"var":""}],"stat":"Damage","type":"Additional","value":25.0}],"ok":true}
 {"in":"+25% additional damage when Minions have Overload and are not at Low Life","mods":[{"stat":"OverloadDamage","type":"Additional","value":25.0}],"ok":true}
 {"in":"+25% additional damage when unarmed","mods":[{"conditions":[{"atLeast":0.0,"flag":"unarmed","negate":false,"var":""}],"stat":"Damage","type":"Additional","value":25.0}],"ok":true}
-{"in":"+25% chance to Mark the enemy on Critical Strike","mods":[{"stat":"InflictMarkOnCrit","type":"Flag","value":1.0}],"ok":true}
+{"in":"+25% chance to Mark the enemy on Critical Strike","mods":[{"conditions":[{"atLeast":0.0,"flag":"you hit the enemy","negate":false,"var":""}],"stat":"InflictMarkOnCrit","type":"Flag","value":1.0}],"ok":true}
 {"in":"+25% chance to deal Double Damage","mods":[{"stat":"DoubleDamageChance","type":"Base","value":25.0}],"ok":true}
 {"in":"+25% damage dealt to Nearby enemies","mods":[{"conditions":[{"atLeast":0.0,"flag":"not nearby the enemy","negate":true,"var":""}],"stat":"Damage","type":"Increased","value":25.0}],"ok":true}
 {"in":"+250 Critical Strike Rating","mods":[{"stat":"CritRating","type":"Base","value":250.0}],"ok":true}
@@ -1093,7 +1093,7 @@
 {"in":"+26% additional Steep Strike Damage","mods":[{"stat":"SteepStrikeDamage","type":"Additional","value":26.0}],"ok":true}
 {"in":"+26% additional damage","mods":[{"stat":"Damage","type":"Additional","value":26.0}],"ok":true}
 {"in":"+26% additional damage for the skill for every Terra Charge consumed","mods":[{"per":{"exact":false,"multiplies":false,"per":1.0,"var":"terra charges consumed"},"stat":"Damage","type":"Additional","value":26.0}],"ok":true}
-{"in":"+26% chance for Attacks to inflict Paralysis on hit","mods":[{"requiredTags":1,"stat":"InflictParalysis","type":"Flag","value":26.0}],"ok":true}
+{"in":"+26% chance for Attacks to inflict Paralysis on hit","mods":[{"conditions":[{"atLeast":0.0,"flag":"you hit the enemy","negate":false,"var":""}],"requiredTags":1,"stat":"InflictParalysis","type":"Flag","value":26.0}],"ok":true}
 {"in":"+26% chance to deal Double Damage","mods":[{"stat":"DoubleDamageChance","type":"Base","value":26.0}],"ok":true}
 {"in":"+26.1% Projectile Damage","mods":[{"requiredTags":16,"stat":"Damage","type":"Increased","value":26.1}],"ok":true}
 {"in":"+265 Max Energy Shield","mods":[{"stat":"MaxEnergyShield","type":"Base","value":265.0}],"ok":true}
@@ -1382,8 +1382,8 @@
 {"in":"+35% additional damage","mods":[{"stat":"Damage","type":"Additional","value":35.0}],"ok":true}
 {"in":"+35% additional damage for Projectile and Beam Skills","mods":[{"anyTags":268435472,"stat":"Damage","type":"Additional","value":35.0}],"ok":true}
 {"in":"+35% additional damage when at Full Life","mods":[{"conditions":[{"atLeast":0.0,"flag":"full life","negate":false,"var":""}],"stat":"Damage","type":"Additional","value":35.0}],"ok":true}
-{"in":"+35% chance for Attacks to inflict Taunt on enemies on hit","mods":[{"requiredTags":1,"stat":"InflictTaunt","type":"Flag","value":1.0}],"ok":true}
-{"in":"+35% chance to Mark the enemy on Critical Strike","mods":[{"stat":"InflictMarkOnCrit","type":"Flag","value":1.0}],"ok":true}
+{"in":"+35% chance for Attacks to inflict Taunt on enemies on hit","mods":[{"conditions":[{"atLeast":0.0,"flag":"you hit the enemy","negate":false,"var":""}],"requiredTags":1,"stat":"InflictTaunt","type":"Flag","value":1.0}],"ok":true}
+{"in":"+35% chance to Mark the enemy on Critical Strike","mods":[{"conditions":[{"atLeast":0.0,"flag":"you hit the enemy","negate":false,"var":""}],"stat":"InflictMarkOnCrit","type":"Flag","value":1.0}],"ok":true}
 {"in":"+350 Max Energy Shield","mods":[{"stat":"MaxEnergyShield","type":"Base","value":350.0}],"ok":true}
 {"in":"+350 gear Energy Shield","mods":[{"stat":"GearEnergyShield","type":"Base","value":350.0}],"ok":true}
 {"in":"+351 Max Energy Shield","mods":[{"stat":"MaxEnergyShield","type":"Base","value":351.0}],"ok":true}
@@ -1674,7 +1674,7 @@
 {"in":"+5% additional damage for the next Focus Skill triggered for each enemy defeated. Stacks up to 10 time(s)","mods":[{"per":{"exact":true,"maxSteps":10.0,"multiplies":false,"per":1.0,"var":"enemies defeated a focus strike"},"requiredTags":536870912,"stat":"Damage","type":"Additional","value":5.0}],"ok":true}
 {"in":"+5% chance to deal Triple Damage for Attack Skills when holding a Two-Handed Weapon","mods":[{"conditions":[{"atLeast":0.0,"flag":"holding a two-handed weapon","negate":false,"var":""}],"requiredTags":1,"stat":"TripleDamageChance","type":"Base","value":5.0}],"ok":true}
 {"in":"+5% chance to gain 1 stack of Tenacity Blessing on defeat","mods":[{"stat":"TenacityBlessingSourceOffDummy","type":"Flag","value":1.0}],"ok":true}
-{"in":"+5% chance to inflict Slow on hit","mods":[{"stat":"InflictSlow","type":"Flag","value":1.0}],"ok":true}
+{"in":"+5% chance to inflict Slow on hit","mods":[{"conditions":[{"atLeast":0.0,"flag":"you hit the enemy","negate":false,"var":""}],"stat":"InflictSlow","type":"Flag","value":1.0}],"ok":true}
 {"in":"+5% damage for every 4000 Life consumed recently","mods":[{"per":{"exact":true,"multiplies":false,"per":4000.0,"var":"life points consumed recently"},"stat":"Damage","type":"Increased","value":5.0}],"ok":true}
 {"in":"+5% movement distance for this skill's Starter for each current Combo Point. Stacks up to 4 time(s)","inert":true,"ok":true,"selfScoped":true}
 {"in":"+5.6% Attack Block Chance","mods":[{"stat":"AttackBlock","type":"Base","value":5.6}],"ok":true}
@@ -2551,7 +2551,7 @@
 {"in":"48.5% additional Fire Damage taken by Cursed enemies","mods":[{"conditions":[{"atLeast":0.0,"flag":"cursed","negate":false,"var":""}],"damageTypes":2,"stat":"DamageTaken","type":"Additional","value":48.5}],"ok":true}
 {"in":"49 - 49 Physical Damage","mods":[{"damageTypes":1,"stat":"WeaponBaseMin","type":"Base","value":49.0},{"damageTypes":1,"stat":"WeaponBaseMax","type":"Base","value":49.0}],"ok":true}
 {"in":"5% additional Spell Damage taken by enemies (multiplies) for each time this skill hits recently. Stacks up to 2 time(s)","mods":[{"per":{"exact":false,"maxStacks":2.0,"multiplies":true,"per":1.0,"var":"follower hits recently"},"requiredTags":2,"stat":"DamageTaken","type":"Additional","value":5.0}],"multiplies":true,"ok":true}
-{"in":"5% chance to inflict Paralysis on hit","mods":[{"stat":"InflictParalysis","type":"Flag","value":5.0}],"ok":true}
+{"in":"5% chance to inflict Paralysis on hit","mods":[{"conditions":[{"atLeast":0.0,"flag":"you hit the enemy","negate":false,"var":""}],"stat":"InflictParalysis","type":"Flag","value":5.0}],"ok":true}
 {"in":"5.4% Aura Effect for each ally affected by the supported skill, stacking up to 7 time(s)","mods":[{"per":{"exact":false,"maxSteps":7.0,"multiplies":false,"per":1.0,"var":"allies affected"},"stat":"AuraEffect","type":"Increased","value":5.4}],"ok":true}
 {"in":"5.9% additional Ailment Damage dealt by Slash-Strike skills per enemy affected by warcry, stacking up to 8 times","mods":[{"per":{"exact":false,"maxSteps":8.0,"multiplies":false,"per":1.0,"var":"enemies affected by warcry"},"requiredTags":137438953472,"stat":"AilmentDamage","type":"Additional","value":5.9}],"ok":true}
 {"in":"5.9% additional Ailment Damage dealt by Slash-Strike skills per enemy affected, stacking up to 8 times","mods":[{"per":{"exact":false,"maxSteps":8.0,"multiplies":false,"per":1.0,"var":"enemy count"},"requiredTags":137438953472,"stat":"AilmentDamage","type":"Additional","value":5.9}],"ok":true}
@@ -2862,7 +2862,7 @@
 {"in":"Creates a Nether Grasp to hit enemies every 0.5s, dealing 37-37 Spell Erosion Damage and Reverse Knocking Back enemies toward the central area of Nether Terra","inert":true,"ok":true}
 {"in":"Creates a bastion centered on you. You take -20% additional damage from enemies outside the bastion","inert":true,"ok":true}
 {"in":"Creates an Arena after using a Mobility Skill. Interval: 2 s","mods":[{"stat":"ArenaSource","type":"Flag","value":1.0}],"ok":true}
-{"in":"Critical Strikes are guaranteed to inflict Numbed.","mods":[{"stat":"InflictNumbedOnCrit","type":"Flag","value":1.0}],"ok":true}
+{"in":"Critical Strikes are guaranteed to inflict Numbed.","mods":[{"conditions":[{"atLeast":0.0,"flag":"you hit the enemy","negate":false,"var":""}],"stat":"InflictNumbedOnCrit","type":"Flag","value":1.0}],"ok":true}
 {"in":"Critical Strikes cannot deal additional damage","mods":[{"stat":"NoCritDamage","type":"Flag","value":1.0}],"ok":true}
 {"in":"Critical Strikes eliminate enemies under 8% Life","inert":true,"ok":true}
 {"in":"Currents Generation Interval: 1s (affected by Cast Speed)","inert":true,"interval":1.0,"ok":true}
@@ -3339,36 +3339,36 @@
 {"in":"Inflicts 2 additional stack(s) of Numbed","mods":[{"stat":"NumbedExtraStacks","type":"Base","value":2.0}],"ok":true}
 {"in":"Inflicts 4 additional stack(s) of Numbed","mods":[{"stat":"NumbedExtraStacks","type":"Base","value":4.0}],"ok":true}
 {"in":"Inflicts Cold Infiltration on enemies cursed by Biting Cold","mods":[{"conditions":[{"atLeast":0.0,"flag":"cursed by biting cold","negate":false,"var":""}],"stat":"InflictColdInfiltration","type":"Flag","value":1.0}],"ok":true}
-{"in":"Inflicts Cold Infiltration on hit","mods":[{"stat":"InflictColdInfiltration","type":"Flag","value":1.0}],"ok":true}
+{"in":"Inflicts Cold Infiltration on hit","mods":[{"conditions":[{"atLeast":0.0,"flag":"you hit the enemy","negate":false,"var":""}],"stat":"InflictColdInfiltration","type":"Flag","value":1.0}],"ok":true}
 {"in":"Inflicts Cold Infiltration when Minions summoned by this skill deal Cold Damage","mods":[{"stat":"InflictColdInfiltration","type":"Flag","value":1.0}],"ok":true}
-{"in":"Inflicts Cold Infiltration when dealing damage to Frostbitten enemies","mods":[{"stat":"InflictColdInfiltration","type":"Flag","value":1.0}],"ok":true}
-{"in":"Inflicts Cold Infiltration when dealing damage to Frostbitten enemies(Max Active Divinity: 1)","mods":[{"stat":"InflictColdInfiltration","type":"Flag","value":1.0}],"ok":true}
-{"in":"Inflicts Cold Infiltration when dealing damage to enemies with a Frostbite Rating of 1 or above","mods":[{"conditions":[{"atLeast":1.0,"flag":"","negate":false,"var":"frostbite rating"}],"stat":"InflictColdInfiltration","type":"Flag","value":1.0}],"ok":true}
-{"in":"Inflicts Cold Infiltration when dealing damage to enemies with a Frostbite Rating of 1000 or above","mods":[{"conditions":[{"atLeast":1000.0,"flag":"","negate":false,"var":"frostbite rating"}],"stat":"InflictColdInfiltration","type":"Flag","value":1.0}],"ok":true}
-{"in":"Inflicts Cold Infiltration when dealing damage. Interval for each enemy: 1 s","interval":1.0,"mods":[{"stat":"InflictColdInfiltration","type":"Flag","value":1.0}],"ok":true}
+{"in":"Inflicts Cold Infiltration when dealing damage to Frostbitten enemies","mods":[{"conditions":[{"atLeast":0.0,"flag":"you hit the enemy","negate":false,"var":""}],"stat":"InflictColdInfiltration","type":"Flag","value":1.0}],"ok":true}
+{"in":"Inflicts Cold Infiltration when dealing damage to Frostbitten enemies(Max Active Divinity: 1)","mods":[{"conditions":[{"atLeast":0.0,"flag":"you hit the enemy","negate":false,"var":""}],"stat":"InflictColdInfiltration","type":"Flag","value":1.0}],"ok":true}
+{"in":"Inflicts Cold Infiltration when dealing damage to enemies with a Frostbite Rating of 1 or above","mods":[{"conditions":[{"atLeast":1.0,"flag":"","negate":false,"var":"frostbite rating"},{"atLeast":0.0,"flag":"you hit the enemy","negate":false,"var":""}],"stat":"InflictColdInfiltration","type":"Flag","value":1.0}],"ok":true}
+{"in":"Inflicts Cold Infiltration when dealing damage to enemies with a Frostbite Rating of 1000 or above","mods":[{"conditions":[{"atLeast":1000.0,"flag":"","negate":false,"var":"frostbite rating"},{"atLeast":0.0,"flag":"you hit the enemy","negate":false,"var":""}],"stat":"InflictColdInfiltration","type":"Flag","value":1.0}],"ok":true}
+{"in":"Inflicts Cold Infiltration when dealing damage. Interval for each enemy: 1 s","interval":1.0,"mods":[{"conditions":[{"atLeast":0.0,"flag":"you hit the enemy","negate":false,"var":""}],"stat":"InflictColdInfiltration","type":"Flag","value":1.0}],"ok":true}
 {"in":"Inflicts Cold Infiltration when this skill hits","mods":[{"stat":"InflictColdInfiltration","type":"Flag","value":1.0}],"ok":true}
 {"in":"Inflicts Enhanced Mark when the supported skill hits","mods":[{"stat":"InflictEnhancedMark","type":"Flag","value":1.0}],"ok":true}
-{"in":"Inflicts Fire Infiltration on hit","mods":[{"stat":"InflictFireInfiltration","type":"Flag","value":1.0}],"ok":true}
-{"in":"Inflicts Fire Infiltration when dealing Fire Damage to Ignited enemies","mods":[{"conditions":[{"atLeast":0.0,"flag":"ignited","negate":false,"var":""}],"stat":"InflictFireInfiltration","type":"Flag","value":1.0}],"ok":true}
+{"in":"Inflicts Fire Infiltration on hit","mods":[{"conditions":[{"atLeast":0.0,"flag":"you hit the enemy","negate":false,"var":""}],"stat":"InflictFireInfiltration","type":"Flag","value":1.0}],"ok":true}
+{"in":"Inflicts Fire Infiltration when dealing Fire Damage to Ignited enemies","mods":[{"conditions":[{"atLeast":0.0,"flag":"ignited","negate":false,"var":""},{"atLeast":0.0,"flag":"you hit the enemy","negate":false,"var":""}],"stat":"InflictFireInfiltration","type":"Flag","value":1.0}],"ok":true}
 {"in":"Inflicts Fire Infiltration when this skill hits","mods":[{"stat":"InflictFireInfiltration","type":"Flag","value":1.0}],"ok":true}
 {"in":"Inflicts Frail on the enemy when this skill deals damage","mods":[{"stat":"InflictFrail","type":"Flag","value":1.0}],"ok":true}
-{"in":"Inflicts Frail when dealing Spell Damage","mods":[{"stat":"InflictFrail","type":"Flag","value":1.0}],"ok":true}
-{"in":"Inflicts Frail when dealing Spell Damage(Max Active Divinity: 1)","mods":[{"stat":"InflictFrail","type":"Flag","value":1.0}],"ok":true}
+{"in":"Inflicts Frail when dealing Spell Damage","mods":[{"conditions":[{"atLeast":0.0,"flag":"you hit the enemy","negate":false,"var":""}],"stat":"InflictFrail","type":"Flag","value":1.0}],"ok":true}
+{"in":"Inflicts Frail when dealing Spell Damage(Max Active Divinity: 1)","mods":[{"conditions":[{"atLeast":0.0,"flag":"you hit the enemy","negate":false,"var":""}],"stat":"InflictFrail","type":"Flag","value":1.0}],"ok":true}
 {"in":"Inflicts Frostbite when Cold Pulse hits an enemy","mods":[{"stat":"ColdPulseFrostbite","type":"Flag","value":1.0}],"ok":true}
-{"in":"Inflicts Frostbite when dealing Hit Cold Damage","mods":[{"stat":"InflictFrostbite","type":"Flag","value":1.0}],"ok":true}
+{"in":"Inflicts Frostbite when dealing Hit Cold Damage","mods":[{"conditions":[{"atLeast":0.0,"flag":"you hit the enemy","negate":false,"var":""}],"stat":"InflictFrostbite","type":"Flag","value":1.0}],"ok":true}
 {"in":"Inflicts Frostbite when the supported skill deals Hit Cold Damage","mods":[{"stat":"InflictFrostbite","type":"Flag","value":1.0}],"ok":true}
 {"in":"Inflicts Frostbite when this skill deals Hit Cold Damage","mods":[{"stat":"InflictFrostbite","type":"Flag","value":1.0}],"ok":true}
 {"in":"Inflicts Frostbite when this skill deals damage","mods":[{"stat":"InflictFrostbite","type":"Flag","value":1.0}],"ok":true}
-{"in":"Inflicts Frostbites when dealing Cold Damage","mods":[{"stat":"InflictFrostbite","type":"Flag","value":1.0}],"ok":true}
-{"in":"Inflicts Lightning Infiltration on hit","mods":[{"stat":"InflictLightningInfiltration","type":"Flag","value":1.0}],"ok":true}
-{"in":"Inflicts Lightning Infiltration when dealing damage. Interval for each enemy: 1 s","interval":1.0,"mods":[{"stat":"InflictLightningInfiltration","type":"Flag","value":1.0}],"ok":true}
+{"in":"Inflicts Frostbites when dealing Cold Damage","mods":[{"conditions":[{"atLeast":0.0,"flag":"you hit the enemy","negate":false,"var":""}],"stat":"InflictFrostbite","type":"Flag","value":1.0}],"ok":true}
+{"in":"Inflicts Lightning Infiltration on hit","mods":[{"conditions":[{"atLeast":0.0,"flag":"you hit the enemy","negate":false,"var":""}],"stat":"InflictLightningInfiltration","type":"Flag","value":1.0}],"ok":true}
+{"in":"Inflicts Lightning Infiltration when dealing damage. Interval for each enemy: 1 s","interval":1.0,"mods":[{"conditions":[{"atLeast":0.0,"flag":"you hit the enemy","negate":false,"var":""}],"stat":"InflictLightningInfiltration","type":"Flag","value":1.0}],"ok":true}
 {"in":"Inflicts Lightning Infiltration when this skill hits","mods":[{"stat":"InflictLightningInfiltration","type":"Flag","value":1.0}],"ok":true}
-{"in":"Inflicts Numbed when dealing Hit Lightning Damage","mods":[{"stat":"InflictNumbedOnLightningHit","type":"Flag","value":1.0}],"ok":true}
+{"in":"Inflicts Numbed when dealing Hit Lightning Damage","mods":[{"conditions":[{"atLeast":0.0,"flag":"you hit the enemy","negate":false,"var":""}],"stat":"InflictNumbedOnLightningHit","type":"Flag","value":1.0}],"ok":true}
 {"in":"Inflicts Numbed when the supported skill deals Hit Lightning Damage","mods":[{"stat":"InflictNumbedOnLightningHit","type":"Flag","value":1.0}],"ok":true}
 {"in":"Inflicts Numbed when this skill deals Hit Lightning Damage","mods":[{"stat":"InflictNumbedOnLightningHit","type":"Flag","value":1.0}],"ok":true}
 {"in":"Inflicts Paralysis and Weaken when you or Minions deal damage","mods":[{"stat":"InflictParalysis","type":"Flag","value":1.0},{"stat":"InflictWeaken","type":"Flag","value":1.0}],"ok":true}
 {"in":"Inflicts Paralysis on enemies within 10m of this unit when casting the supported skill","mods":[{"stat":"InflictParalysis","type":"Flag","value":100.0}],"ok":true,"supportScoped":true}
-{"in":"Inflicts Paralysis, Blind, Weaken, Slow, Taunt, and Frostbite on hit","mods":[{"stat":"InflictParalysis","type":"Flag","value":1.0},{"stat":"InflictBlind","type":"Flag","value":1.0},{"stat":"InflictWeaken","type":"Flag","value":1.0},{"stat":"InflictSlow","type":"Flag","value":1.0},{"stat":"InflictTaunt","type":"Flag","value":1.0},{"stat":"InflictFrostbite","type":"Flag","value":1.0}],"ok":true}
+{"in":"Inflicts Paralysis, Blind, Weaken, Slow, Taunt, and Frostbite on hit","mods":[{"conditions":[{"atLeast":0.0,"flag":"you hit the enemy","negate":false,"var":""}],"stat":"InflictParalysis","type":"Flag","value":1.0},{"conditions":[{"atLeast":0.0,"flag":"you hit the enemy","negate":false,"var":""}],"stat":"InflictBlind","type":"Flag","value":1.0},{"conditions":[{"atLeast":0.0,"flag":"you hit the enemy","negate":false,"var":""}],"stat":"InflictWeaken","type":"Flag","value":1.0},{"conditions":[{"atLeast":0.0,"flag":"you hit the enemy","negate":false,"var":""}],"stat":"InflictSlow","type":"Flag","value":1.0},{"conditions":[{"atLeast":0.0,"flag":"you hit the enemy","negate":false,"var":""}],"stat":"InflictTaunt","type":"Flag","value":1.0},{"conditions":[{"atLeast":0.0,"flag":"you hit the enemy","negate":false,"var":""}],"stat":"InflictFrostbite","type":"Flag","value":1.0}],"ok":true}
 {"in":"Inflicts Scorch instead of Ignite","mods":[{"stat":"ScorchIgnite","type":"Flag","value":1.0}],"ok":true}
 {"in":"Inflicts Trauma that deals 100 Damage on yourself on Critical Strike","mods":[{"stat":"OwnTrauma","type":"Base","value":100.0}],"ok":true}
 {"in":"Ingenuity Overload has a 45% chance to not consume Ingenuity Essence","mods":[{"stat":"IngenuityKeepChance","type":"Base","value":45.0}],"ok":true}
@@ -3903,7 +3903,7 @@
 {"in":"Unlucky Critical Strike","mods":[{"stat":"UnluckyCrit","type":"Flag","value":1.0}],"ok":true}
 {"in":"Unlucky Damage","mods":[{"stat":"UnluckyDamage","type":"Flag","value":1.0}],"ok":true}
 {"in":"Upgrades 1 pre-fixes/suffixes by 1 tier during Arrogant Corrosion","inert":true,"ok":true}
-{"in":"Upon dealing damage to a Cursed target, there is a +25% chance to Paralyze it","mods":[{"conditions":[{"atLeast":0.0,"flag":"cursed","negate":false,"var":""}],"stat":"InflictParalysis","type":"Flag","value":25.0}],"ok":true}
+{"in":"Upon dealing damage to a Cursed target, there is a +25% chance to Paralyze it","mods":[{"conditions":[{"atLeast":0.0,"flag":"cursed","negate":false,"var":""},{"atLeast":0.0,"flag":"you hit the enemy","negate":false,"var":""}],"stat":"InflictParalysis","type":"Flag","value":25.0}],"ok":true}
 {"in":"Upon defeating an enemy, there is a 100% chance to consume 40 Focus Pts of this skill and trigger this skill at the location of the defeated enemy, dealing True Damage equal to 25% of the defeated enemy's Max Life","inert":true,"ok":true}
 {"in":"Upon inflicting Frostbite, additionally casts Cold Pulse at the Frostbitten target once. Interval: 2s for the same target","mods":[{"stat":"ColdPulseFrostbiteInterval","type":"Base","value":2.0}],"ok":true}
 {"in":"Upon inflicting damage, +12% additional Hit Damage (multiplies) for every type of Ailment the enemy has","mods":[{"per":{"exact":false,"multiplies":true,"per":1.0,"var":"ailment types"},"stat":"HitDamage","type":"Additional","value":12.0}],"multiplies":true,"ok":true}
@@ -3911,9 +3911,9 @@
 {"in":"Upon inflicting damage, +2% additional damage taken (multiplies) for enemies for each stack of Wilt they have. Stacks up to 30 time(s)","mods":[{"per":{"exact":false,"maxSteps":30.0,"multiplies":true,"per":1.0,"var":"wilt stacks"},"stat":"DamageTaken","type":"Additional","value":2.0}],"multiplies":true,"ok":true}
 {"in":"Upon inflicting damage, +8% additional Elemental Damage for each type of Infiltration Effect the enemy has","mods":[{"damageTypes":14,"per":{"exact":false,"multiplies":false,"per":1.0,"var":"infiltration effects"},"stat":"Damage","type":"Additional","value":8.0}],"ok":true}
 {"in":"Upon inflicting damage, deem this enemy to be at Low Life for 4.5 s. This effect's Cooldown for the same enemy: 10 s","mods":[{"group":"10","stat":"IncarnationLowLife","type":"Base","value":4.5}],"ok":true}
-{"in":"Upon inflicting damage, inflicts Frostbite","mods":[{"stat":"InflictFrostbite","type":"Flag","value":1.0}],"ok":true}
+{"in":"Upon inflicting damage, inflicts Frostbite","mods":[{"conditions":[{"atLeast":0.0,"flag":"you hit the enemy","negate":false,"var":""}],"stat":"InflictFrostbite","type":"Flag","value":1.0}],"ok":true}
 {"in":"Upon inflicting damage, penetrates 3% of Elemental Resistance for each type of Elemental Ailment the enemy has","mods":[{"damageTypes":14,"per":{"exact":false,"multiplies":false,"per":1.0,"var":"elemental ailment types"},"stat":"Penetration","type":"Base","value":3.0}],"ok":true}
-{"in":"Upon inflicting damage, there is a 100% chance to paralyze it","mods":[{"stat":"InflictParalysis","type":"Flag","value":100.0}],"ok":true}
+{"in":"Upon inflicting damage, there is a 100% chance to paralyze it","mods":[{"conditions":[{"atLeast":0.0,"flag":"you hit the enemy","negate":false,"var":""}],"stat":"InflictParalysis","type":"Flag","value":100.0}],"ok":true}
 {"in":"Upon reaching 100 Focus Pts, creates an Ice Storm that follows the character. When there are enemies inside the storm, consumes 45 Focus Pts every 0.5 s to generate Glacial Spikes that deal Spell Cold Damage to the enemies","inert":true,"ok":true}
 {"in":"Upon reaching max Mercury Pts, Mystic Mercury becomes Realm of Mercury. Realm of Mercury consumes 30 Mercury Pts every second. When Mercury Pt is 0, Realm of Mercury becomes Mystic Mercury again","mods":[{"stat":"RealmDrain","type":"Base","value":30.0}],"ok":true}
 {"in":"Upon reaching the cap of Meditate, Critical Strikes can lose no more than 10 Fervor Rating, with an interval of 3 s","inert":true,"ok":true}
@@ -3987,7 +3987,7 @@
 {"in":"When consuming Terra Charge, gains 4 stack(s) of Gash for every 3 stack(s) of Terra Charge consumed","mods":[{"group":"3","stat":"GashPerTerraCharge","type":"Base","value":4.0}],"ok":true}
 {"in":"When dealing Cold Damage, triggers Cold Pulse at the enemy's location. Interval: 4 s","mods":[{"stat":"ColdPulseInterval","type":"Base","value":4.0}],"ok":true}
 {"in":"When dealing damage to an enemy target that has Tenacity Blessing, there is a 20% chance to trigger Ordrak's attack. Interval: 0.2s. Enemies hit are dyed gold","inert":true,"ok":true}
-{"in":"When dealing damage, inflicts Fire Infiltration. Interval for each enemy: 1 s","interval":1.0,"mods":[{"stat":"InflictFireInfiltration","type":"Flag","value":1.0}],"ok":true}
+{"in":"When dealing damage, inflicts Fire Infiltration. Interval for each enemy: 1 s","interval":1.0,"mods":[{"conditions":[{"atLeast":0.0,"flag":"you hit the enemy","negate":false,"var":""}],"stat":"InflictFireInfiltration","type":"Flag","value":1.0}],"ok":true}
 {"in":"When defeating a Frostbitten enemy, - 25% current cooldown of potion and Mobility skills","inert":true,"ok":true}
 {"in":"When defeating an enemy, this skill directly spreads the target's Mark to other enemies within 8m","inert":true,"ok":true}
 {"in":"When defeating an enemy, this skill spreads Serpent Bind from the enemy to other enemies within 5m","inert":true,"ok":true}
@@ -4115,7 +4115,7 @@
 {"in":"[Cohesion] +40% additional Critical Strike Rating for the next Main Skill used every 1 s","mods":[{"conditions":[{"atLeast":0.0,"flag":"cohesion boost","negate":false,"var":""}],"group":"1","stat":"CritRating","type":"Additional","value":40.0}],"ok":true}
 {"in":"[Conductive] Changes the base effect of Numbed to: +11% additional Lightning Damage taken","mods":[{"group":"lightning","stat":"NumbedBase","type":"Override","value":11.0}],"ok":true}
 {"in":"[Dirty Tricks] Upon inflicting damage, +12% additional Hit Damage (multiplies) for every type of Ailment the enemy has","mods":[{"per":{"exact":false,"multiplies":true,"per":1.0,"var":"ailment types"},"stat":"HitDamage","type":"Additional","value":12.0}],"multiplies":true,"ok":true}
-{"in":"[Discord of the Second Will] When dealing damage, inflicts a random crowd control effect (except Freeze and Knockback), prioritizing effects that have not yet been inflicted. Interval: 1s","interval":1.0,"mods":[{"stat":"InflictParalysis","type":"Flag","value":1.0},{"stat":"InflictWeaken","type":"Flag","value":1.0},{"stat":"InflictSlow","type":"Flag","value":1.0},{"stat":"InflictBlind","type":"Flag","value":1.0},{"stat":"InflictTaunt","type":"Flag","value":1.0},{"stat":"InflictFrostbite","type":"Flag","value":1.0}],"ok":true}
+{"in":"[Discord of the Second Will] When dealing damage, inflicts a random crowd control effect (except Freeze and Knockback), prioritizing effects that have not yet been inflicted. Interval: 1s","interval":1.0,"mods":[{"conditions":[{"atLeast":0.0,"flag":"you hit the enemy","negate":false,"var":""}],"stat":"InflictParalysis","type":"Flag","value":1.0},{"conditions":[{"atLeast":0.0,"flag":"you hit the enemy","negate":false,"var":""}],"stat":"InflictWeaken","type":"Flag","value":1.0},{"conditions":[{"atLeast":0.0,"flag":"you hit the enemy","negate":false,"var":""}],"stat":"InflictSlow","type":"Flag","value":1.0},{"conditions":[{"atLeast":0.0,"flag":"you hit the enemy","negate":false,"var":""}],"stat":"InflictBlind","type":"Flag","value":1.0},{"conditions":[{"atLeast":0.0,"flag":"you hit the enemy","negate":false,"var":""}],"stat":"InflictTaunt","type":"Flag","value":1.0},{"conditions":[{"atLeast":0.0,"flag":"you hit the enemy","negate":false,"var":""}],"stat":"InflictFrostbite","type":"Flag","value":1.0}],"ok":true}
 {"in":"[Divine Grace] Changes the base effect of all Blessings to: +4% additional damage and -4% additional damage taken (multiplies)","mods":[{"stat":"AllBlessingBase","type":"Override","value":4.0},{"stat":"AllBlessingTaken","type":"Override","value":-4.0}],"multiplies":true,"ok":true}
 {"in":"[Formless] Doubles Max Warcry Skill Effects","mods":[{"stat":"DoubleMaxWarcryStacks","type":"Flag","value":1.0}],"ok":true}
 {"in":"[Gale] 60% of the Projectile Speed bonus is also applied to the additional bonus for Projectile Damage","mods":[{"per":{"exact":false,"multiplies":false,"per":1.0,"var":"projectile speed"},"requiredTags":16,"stat":"Damage","type":"Additional","value":0.6}],"ok":true}
@@ -4125,7 +4125,7 @@
 {"in":"[Joined Force] Off-Hand Weapons do not participate in Attacks while Dual Wielding","inert":true,"ok":true}
 {"in":"[Juggernaut] -10% additional Armor and -2% Elemental and Erosion Resistance for enemies on Critical Strike for 8 s. Stacks up to 10 times","mods":[{"stat":"EnemyArmor","type":"Increased","value":-100.0},{"damageTypes":30,"group":"enemy debuff","stat":"Penetration","type":"Base","value":20.0}],"ok":true}
 {"in":"[Momentum] +30% additional Attack Damage for the next Main Skill every 0.5 s. Refreshes the interval on defeat.","mods":[{"group":"0.5","requiredTags":1,"stat":"MomentumDamage","type":"Base","value":30.0}],"ok":true}
-{"in":"[Penetrating] When dealing Fire, Lightning, or Cold Damage, inflicts Fire Infiltration, Lightning Infiltration, or Cold Infiltration respectively.","mods":[{"stat":"InflictDealtInfiltration","type":"Flag","value":1.0}],"ok":true}
+{"in":"[Penetrating] When dealing Fire, Lightning, or Cold Damage, inflicts Fire Infiltration, Lightning Infiltration, or Cold Infiltration respectively.","mods":[{"conditions":[{"atLeast":0.0,"flag":"you hit the enemy","negate":false,"var":""}],"stat":"InflictDealtInfiltration","type":"Flag","value":1.0}],"ok":true}
 {"in":"[Play Safe] 100% of the bonuses and additional bonuses to Cast Speed is also applied to Spell Burst Charge Speed","mods":[{"stat":"CastSpeedToBurstCharge","type":"Base","value":100.0}],"ok":true}
 {"in":"[Quick Wits] +25% additional Spell Damage when the Energy Shield is not low","mods":[{"conditions":[{"atLeast":0.0,"flag":"low energy shield","negate":true,"var":""}],"requiredTags":2,"stat":"Damage","type":"Additional","value":25.0}],"ok":true}
 {"in":"[Resistance] +1% chance to avoidElemental Ailments for every 1% effective Erosion Resistance","mods":[{"stat":"AvoidElementalAilmentsPerErosion","type":"Base","value":1.0}],"ok":true}

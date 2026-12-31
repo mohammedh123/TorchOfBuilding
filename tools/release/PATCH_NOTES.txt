@@ -14,6 +14,15 @@ Spectral Slash
 Sage
 - Sword Lily Leaf counts: its Elixir gains Charging Progress when you Reap, at most once every 0.5 s.
 
+Intimidated
+- Its +12% damage taken counts only against an enemy at Low Life. The training dummy never is: turn on "Enemy on Low Life" in
+  the Config tab to see it. Wings of Light's extra effect on Intimidated enemies counts as before.
+
+Minions
+- Your own "on hit", "on Critical Strike" and "when dealing damage" debuffs (Paralysis, Mark, Infiltrations and so on) count for
+  Minions only when another skill of yours hits the enemy. "Your own skills hit the enemy" in the Config tab changes it.
+  Lines that name Minions count as before.
+
 Lines that showed as unread
 - Nether King's Divinity's chance to trigger Scorching Pulse when Reaping counts in builds where it did not.
 - Frigid Transmission: Thin Ice's cooldown refresh is read. It does not change DPS.

@@ -60,6 +60,10 @@ struct Condition {
 // 20m", Scorch): it lowers the enemy's resistance for everyone hitting it, minions too (owner, 2026-11-03).
 inline constexpr const char* kEnemyDebuffGroup = "enemy debuff";
 
+// The condition on a debuff your own hits put on the enemy ("+100% chance to inflict Intimidated on hit"; owner, 2026-12-31:
+// Minions do not apply it, their lines name them). Taken off again where it always holds (LoadContext::ownHits).
+inline constexpr const char* kYouHitFlag = "you hit the enemy";
+
 struct Mod {
     std::string stat;           // e.g. "Damage", "HitDamage", "CritRating", "Penetration"
     ModType type = ModType::Base;

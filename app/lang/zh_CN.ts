@@ -2774,6 +2774,10 @@
         <source>Used a Main Skill recently</source>
         <translation type="unfinished">最近使用过核心技能</translation>
     </message>
+    <message>
+        <source>Your own skills hit the enemy</source>
+        <translation type="unfinished">你自己的技能击中敌人</translation>
+    </message>
 </context>
 <context>
     <name>CraftDialog</name>

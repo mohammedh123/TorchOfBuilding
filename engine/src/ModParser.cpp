@@ -616,6 +616,21 @@ void parser::clearParseCache() {
     c.results.clear();
 }
 
+namespace {
+
+// A debuff put on "on hit", "on Critical Strike" or "when dealing damage", with no Minion or skill named: by you alone.
+void needsYourHit(const std::string& text, ParseResult& result) {
+    static const Re kYourHit = re(R"(\bon hit\b|\bcritical strikes?\b|\b(?:when|upon) (?:dealing|inflicting) )");
+    if (std::ranges::none_of(result.mods, [](const Mod& m) { return m.stat.starts_with("Inflict"); })) return;
+    for (const char* other : {"minion", "this skill", "supported skill", "the skill"})
+        if (text.find(other) != std::string::npos) return;
+    if (std::smatch m; !rxSearch(text, m, kYourHit)) return;
+    for (Mod& mod : result.mods)
+        if (mod.stat.starts_with("Inflict")) mod.conditions.push_back({kYouHitFlag});
+}
+
+} // namespace
+
 bool commentLine(std::string_view line) {
     const std::size_t at = line.find_first_not_of(" 	");
     return at != std::string_view::npos && (line[at] == '#' || line[at] == '/');
@@ -736,6 +751,7 @@ ParseResult parseModLine(std::string_view line, const std::string& source) {
                                                   (fm[3].matched ? ", up to " + fm[3].str() : ""), {});
             if (moved.ok) result = moved;
         }
+        needsYourHit(text, result);
         std::lock_guard lock(mutex);
         cache.emplace(key, result);
     }

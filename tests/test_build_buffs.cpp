@@ -827,11 +827,59 @@ TEST_CASE("Burning Heart and Excruciating Thunder: duration x Skill Effect Durat
     CHECK(run(thunder, {toLightning, "+100% Skill Effect Duration"}).hitDps > buffed.hitDps);   // 10 s of 10 s
 }
 
-TEST_CASE("Intimidated: +12% additional damage taken, scaled by Intimidating Effect") {
-    const double plain = skillWith("Test Bolt", {}).hitDps;
-    CHECK(skillWith("Test Bolt", {"Enemies within 12m are Intimidated"}).hitDps == Approx(plain * 1.12));
-    CHECK(skillWith("Test Bolt", {"Enemies within 12m are Intimidated", "+50% Intimidating effect"}).hitDps ==
-          Approx(plain * 1.18));
+TEST_CASE("Intimidated: +12% additional damage taken at Low Life only, scaled by Intimidating Effect") {
+    auto run = [](std::vector<std::string> lines, std::vector<std::string> flags) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = "Test Bolt";
+        build["skills"]["active"][0]["name"] = "Test Bolt";
+        build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}});
+        build["config"]["flags"] = flags;
+        return calculateMainSkillDps(loadBuild(attackData(), build)).hitDps;
+    };
+    const char* near = "Enemies within 12m are Intimidated";
+    const double plain = run({}, {});
+    CHECK(run({}, {"enemy at low life"}) == Approx(plain));
+    CHECK(run({near}, {}) == Approx(plain));   // the dummy is never at Low Life
+    CHECK(run({near}, {"enemy at low life"}) == Approx(plain * 1.12));
+    CHECK(run({near, "+50% Intimidating effect"}, {"enemy at low life"}) == Approx(plain * 1.18));
+    CHECK(run({}, {"intimidated"}) == Approx(plain));
+    CHECK(run({}, {"intimidated", "enemy at low life"}) == Approx(plain * 1.12));
+    // Wings of Light's part needs an Intimidated enemy, not one at Low Life (owner, 2026-12-31).
+    const char* wings = "Intimidated gains an additional base effect: +29% additional Spell and Ailment Damage taken for "
+                        "each type of crowd control effect the target is under. Stacks up to 6 times";
+    const char* paralyze = "+100% chance to inflict Paralysis on hit";
+    CHECK(run({near, paralyze, wings}, {}) == Approx(plain * 1.15 * 1.29));
+    CHECK(run({near, paralyze, wings}, {"enemy at low life"}) == Approx(plain * 1.12 * 1.15 * 1.29));
+}
+
+TEST_CASE("A debuff put on by your own hits needs a skill of yours that hits when Minions deal the damage") {
+    // Owner, 2026-12-31: "It would require you applying it".
+    GameData data = attackData();
+    data.minions = gameData().minions;
+    for (const char* n : {"Summon Frost Magus", "Glacier Ripples", "Permafrost Cast", "Frost Release"}) data.skills[n] = *gameData().skill(n);
+    data.skills["Test Hitter"] = {{"name", "Test Hitter"}, {"tags", {"Attack", "Melee", "Physical"}},
+                                  {"levels", {{{"level", 1}, {"added_damage_effectiveness", 100.0}, {"text", {"Deals 100% Weapon Attack Damage."}}}}}};
+    auto run = [&](std::vector<std::string> lines, bool hitter, nlohmann::json config = nlohmann::json::object()) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = "Summon Frost Magus";
+        build["skills"]["active"] = nlohmann::json::array({{{"name", "Summon Frost Magus"}, {"level", 20}}});
+        if (hitter) build["skills"]["active"].push_back({{"name", "Test Hitter"}});
+        build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}});
+        for (const auto& [key, value] : config.items()) build["config"][key] = value;
+        return calculateMainSkillDps(loadBuild(data, build)).dps;
+    };
+    const char* yours = "+100% chance to inflict Paralysis on hit";
+    const double plain = run({}, false);
+    REQUIRE(plain > 0.0);
+    CHECK(run({yours}, false) == Approx(plain));
+    CHECK(run({yours}, true) == Approx(run({}, true) * 1.15));
+    CHECK(run({yours}, false, {{"flags", {"you hit the enemy"}}}) == Approx(plain * 1.15));
+    CHECK(run({yours}, true, {{"flags_off", {"you hit the enemy"}}}) == Approx(run({}, true)));
+    // Lines that name Minions, or need no hit, count as before.
+    CHECK(run({"Inflicts Paralysis and Weaken when you or Minions deal damage"}, false) == Approx(plain * 1.15));
+    CHECK(run({"Nearby enemies are Paralyzed"}, false) == Approx(plain * 1.15));
+    // For your own skill nothing changes.
+    CHECK(skillWith("Test Bolt", {yours}).hitDps == Approx(skillWith("Test Bolt", {}).hitDps * 1.15));
 }
 
 TEST_CASE("Frail: +15% Spell Damage taken, scaled by Frail Effect") {
