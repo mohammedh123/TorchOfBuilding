@@ -1,6 +1,19 @@
 TorchOfBuilding - patch notes
 =============================
 
+0.14.5-alpha
+------------
+Vorax limbs
+- Organ Grafts offers every line a legendary can roll, such as Verdant Steps' Origin lines, Pantheon's Elegy's Dirges and Unholy
+  Prayer's Blessings. For most legendaries only the fixed lines were there.
+- Import from Game reads those grafted lines too.
+
+Pactspirits
+- The Pactspirit inventory leaves out those already on another portrait.
+- Kitty Express gives Feline Stimulant only when something triggers your main skill: an Activation Medium on it that triggers
+  it, or a line such as "Triggers the Main Active Skill". Other builds with it read lower. "Feline Stimulant stacks" in the
+  Config tab sets the count.
+
 0.14.4-alpha
 ------------
 Builds
@@ -11,9 +24,6 @@ Builds
 Legendaries
 - Verdant Steps has all three of its random lines and Throat-Slasher both of its own, each with its own list. Only the first
   could be picked before.
-- Vorax limbs: Organ Grafts offers every line a legendary can roll, such as Verdant Steps' Origin lines, Pantheon's Elegy's
-  Dirges and Unholy Prayer's Blessings. For most legendaries only the fixed lines were there.
-- Import from Game reads those grafted lines too.
 - Throat-Slasher's line for not using a Main Skill recently is read. It counts for nothing until you turn off "Used a Main
   Skill recently" in the Config tab.
 - Torturer's Touch: Reaps that wait for full Affliction deal damage at full Affliction, not at its average. Builds with it can
@@ -42,12 +52,6 @@ Minions
 - Your own "on hit", "on Critical Strike" and "when dealing damage" debuffs (Paralysis, Mark, Infiltrations and so on) count for
   Minions only when another skill of yours hits the enemy. "Your own skills hit the enemy" in the Config tab changes it.
   Lines that name Minions count as before.
-
-Pactspirits
-- The Pactspirit inventory leaves out those already on another portrait.
-- Kitty Express gives Feline Stimulant only when something triggers your main skill: an Activation Medium on it that triggers
-  it, or a line such as "Triggers the Main Active Skill". Other builds with it read lower. "Feline Stimulant stacks" in the
-  Config tab sets the count.
 
 Energy
 - Your character level gives 4 more Energy, as the game's Energy panel shows: 104 at level 100.
