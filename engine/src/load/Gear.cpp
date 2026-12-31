@@ -185,11 +185,16 @@ void LoadContext::weaponConditions() {
         b.config.flags["only 1 ring equipped"] = true;
 }
 
-// Energy (owner's character sheet): +1 per character level plus each worn item's Energy (up to 61, 122 on
+// The Energy a character has besides its level's: the in-game Energy panel says "Every level +1", and "Character level" gives
+// +104 at level 100 and +91 at level 87 (two characters' screenshots, 2026-12-31).
+constexpr double kStartingEnergy = 4.0;
+
+// Energy: +1 per character level and the starting 4, plus each worn item's Energy (up to 61, 122 on
 // chests and two-handed weapons, rolled by Gear Empowerment), plus "Max Energy" mods added at the end.
 // The level is the Config tab's, else the build's own (the Talents tab and the game-log import set that one).
 void LoadContext::wornGear() {
     energy = b.config.varOr("character level", build.value("character_level", 0.0));
+    if (energy > 0.0) energy += kStartingEnergy;   // a build without a level counts none
     b.characterLevel = static_cast<int>(b.config.varOr("character level", build.value("character_level", 100.0)));
     // "+5 Max Life per 1 levels" (Born in Fire) is read wherever a sum is asked, also without the calculation's
     // resolver (the defences, a Magus's owner): the level is a value every query sees.

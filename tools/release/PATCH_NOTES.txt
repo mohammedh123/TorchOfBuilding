@@ -23,6 +23,9 @@ Minions
   Minions only when another skill of yours hits the enemy. "Your own skills hit the enemy" in the Config tab changes it.
   Lines that name Minions count as before.
 
+Energy
+- Your character level gives 4 more Energy, as the game's Energy panel shows: 104 at level 100.
+
 Legendary weapons
 - Lines that go by the kind of weapon you hold (Bladerunner's "+5% additional Attack Damage for each unique type of weapon
   equipped", "while wielding a Sword") count with legendary weapons too. Before, they needed a switch in the Config tab.
