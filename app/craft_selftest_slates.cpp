@@ -719,6 +719,56 @@ void checkPedigreeTurns(const CraftData& data) {
     checkPicture(same, "Pedigree of Gods' portrait fills its cells however it is turned and flipped");
 }
 
+// Every slate's nebula flows the same way however the slate is turned (owner, 2026-12-31: Fallen Starlight's turned with
+// it). The flow is measured on the board's own pictures: the one shift that best explains each frame from the one before.
+void checkSlateFlow(const CraftData& data) {
+    SlateEditor board(data.slates);
+    constexpr int kFrames = 45;
+    auto grey = [](const QPixmap& pic) { return pic.toImage().convertToFormat(QImage::Format_Grayscale8); };
+    auto flow = [&](const nlohmann::json& slate, int turn) {
+        nlohmann::json build = {{"slates", {slate}}};
+        build["slates"][0]["rotation"] = turn;
+        build["slates"][0]["cell"] = {2, 2};
+        board.setBuild(&build);
+        double xx = 0, xy = 0, yy = 0, xt = 0, yt = 0;
+        QImage last = grey(board.boardPicture(32));
+        const QString shot = qEnvironmentVariable("TOB_FLOW_SHOT");   // dev: a folder for each turn's picture
+        if (!shot.isEmpty())
+            board.boardPicture(64).save(QString("%1/%2_%3.png").arg(shot, QString::fromStdString(slate.value("slate", slate.value("god", "x")))).arg(turn));
+        for (int k = 1; k <= kFrames; ++k) {
+            const QImage now = grey(board.boardPicture(32, k / 15.0));
+            for (int y = 2; y + 2 < now.height(); ++y) {
+                const uchar *a = last.constScanLine(y), *b = now.constScanLine(y), *up = last.constScanLine(y - 2), *down = last.constScanLine(y + 2);
+                for (int x = 2; x + 2 < now.width(); ++x) {
+                    const double t = b[x] - a[x];
+                    if (t == 0.0) continue;   // the board, the lines
+                    const double dx = (a[x + 2] - a[x - 2]) / 4.0, dy = (down[x] - up[x]) / 4.0;
+                    if (std::abs(dx) + std::abs(dy) > 12) continue;   // an emblem's or outline's edge
+                    xx += dx * dx, xy += dx * dy, yy += dy * dy, xt += dx * t, yt += dy * t;
+                }
+            }
+            last = now;
+        }
+        board.setBuild(nullptr);
+        const double det = xx * yy - xy * xy;
+        return det > 0 ? QPointF((xy * yt - yy * xt) / det, (xy * xt - xx * yt) / det) : QPointF();
+    };
+    std::vector<std::pair<std::string, nlohmann::json>> slates = {{"God of War", board.newSlate("god", "God of War", "L")}};
+    for (const char* type : {"Fallen Starlight", "A Corner of Divinity", "Residence of Stars"}) slates.push_back({type, board.newSlate(type)});
+    for (auto& [name, slate] : slates) {
+        const QPointF first = flow(slate, 0);
+        bool same = std::hypot(first.x(), first.y()) > 0;
+        std::printf("    %s flows", name.c_str());
+        for (int turn = 0; turn < 4; ++turn) {
+            const QPointF at = turn == 0 ? first : flow(slate, turn);
+            std::printf(" (%+.3f, %+.3f)", at.x(), at.y());
+            same = same && QPointF::dotProduct(first, at) > 0.8 * std::hypot(first.x(), first.y()) * std::hypot(at.x(), at.y());
+        }
+        std::printf("\n");
+        checkPicture(same, name + "'s nebula flows the same way however it is turned");
+    }
+}
+
 // A slate's picture in the inventory, its card and Add Slate is drawn as the board draws it, in its own shape
 // (owner, 2026-11-09); Pedigree of Gods keeps its portrait.
 void checkSlateIcons(const Selftest& self) {
@@ -1247,6 +1297,7 @@ void selftestSlates(const Selftest& self) {
     checkSlateBoard(self);
     checkSlateIcons(self);
     checkPedigreeTurns(self.data);
+    checkSlateFlow(self.data);
     checkSlateInventory(self);
     checkNetherKingTurns(self.data);
     checkCopyingSlates(self);

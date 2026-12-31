@@ -142,7 +142,8 @@ public:
     // The Summary tab (read-only): the slates on the board (indexes into "slates"), and what taking one off would change.
     std::vector<int> boardSlates() const;
     DpsAsk takeOffAsk(int index);
-    QPixmap boardPicture(int px);         // the board, still, `px` pixels a cell (6 x 6 cells; the corners stay empty)
+    // The board, still, `px` pixels a cell (6 x 6 cells; the corners stay empty), as it stands at that moment.
+    QPixmap boardPicture(int px, double seconds = 0.0);
     int slateAtCell(int col, int row);    // the slate on the board covering that cell, -1 for none
     // Optimize board (owner, 2026-11-02, in place of each slate's best spot): every legal move of every slate, and
     // every rearrangement with one other slate, tried; the best that raises the DPS made; again until none does (or
@@ -291,7 +292,7 @@ private:
     QWidget* artLayer_;
     void paintArt(QPainter& painter);
     void paintFrame(QPainter& painter);   // one frame from art_ (paintArt makes art_ for the board first)
-    bool still_ = false;                  // boardPicture: no animation, no drop preview
+    std::optional<double> stillAt_;       // boardPicture: that moment, no drop preview
     double animationSeconds() const;   // the nebulae drift and the stars twinkle while the board is shown
     QElapsedTimer clock_;
     // What stays still between frames, drawn once (again when the board, its size or the screen's scale changes):

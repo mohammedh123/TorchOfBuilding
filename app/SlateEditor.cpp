@@ -356,28 +356,67 @@ std::string loopLook(const nlohmann::json& s) {
     return !type.empty() && slateLoop(type).frames() > 0 ? type : std::string();
 }
 
+// A film's picture for a slate lying the other way (a wide one on an upright slate, or the reverse), the right way up: as
+// many parts of it as the slate is cells long, one after another, each blended into the next. Turning the picture instead
+// would turn its flow, and the board's slates would flow different ways (owner, 2026-12-31).
+QPixmap relaid(const QPixmap& film, int parts) {
+    const bool wide = film.width() > film.height();
+    const double across = wide ? film.height() : film.width(), length = wide ? film.width() : film.height();
+    constexpr double kBlend = 1.0 / 3.0;   // of a part, over the next
+    const double step = across * (1.0 - kBlend), total = across + step * (parts - 1), breadth = std::min(total / parts, length / parts);
+    auto laid = [&](double along, double over, double alongSize, double overSize) {   // along: down the slate
+        return wide ? QRectF(over, along, overSize, alongSize) : QRectF(along, over, alongSize, overSize);
+    };
+    const QSize size = laid(0, 0, total, breadth).size().toSize();
+    QPixmap out(size);
+    out.fill(Qt::transparent);
+    QPainter p(&out);
+    p.setRenderHint(QPainter::SmoothPixmapTransform);
+    for (int k = 0; k < parts; ++k) {
+        const QRectF from = laid(0, length * (k + 0.5) / parts - breadth / 2, across, breadth);
+        QPixmap part(from.size().toSize());
+        part.fill(Qt::transparent);
+        QPainter one(&part);
+        one.setRenderHint(QPainter::SmoothPixmapTransform);
+        one.drawPixmap(QRectF(part.rect()), film, from);
+        if (k > 0) {   // fading in over the part before
+            QLinearGradient fade(QPointF(0, 0), wide ? QPointF(0, across * kBlend) : QPointF(across * kBlend, 0));
+            fade.setColorAt(0, Qt::transparent);
+            fade.setColorAt(1, Qt::black);
+            one.setCompositionMode(QPainter::CompositionMode_DestinationIn);
+            one.fillRect(part.rect(), fade);
+        }
+        one.end();
+        p.drawPixmap(laid(step * k, 0, across, breadth), part, QRectF(part.rect()));
+    }
+    return out;
+}
+
 // One moment of a slate's moving nebula, as the game draws it (owner's recordings, 2026-11-08). A god's: its picture a
 // fixed size (`extent` cells across) centred on the slate's bounding box `whole`, upright, never turned or flipped with
 // the slate, every slate of the god showing the same moment; grown only for a slate bigger than it. A named slate's or a
-// Nether King cell's (recorded on fewer slates): what its recording showed, fitted over `whole`, turned a quarter when it
-// lies the other way. Clipped by the caller. Its frames crossfade into each other.
+// Nether King cell's (recorded on fewer slates): what its recording showed, fitted over `whole`, laid out anew (relaid)
+// when it lies the other way. Clipped by the caller. Its frames crossfade into each other.
 void drawLoop(QPainter& p, const SlateLoop& loop, const QRectF& whole, double cell, double seconds) {
     if (loop.frames() == 0) return;
     const double at = std::fmod(seconds / loop.seconds, 1.0) * loop.frames();
     const int a = int(at) % loop.frames();
     const double mix = at - std::floor(at);
-    const QPixmap now = loop.frame(a);
+    QPixmap now = loop.frame(a);
     if (now.isNull()) return;
+    int parts = 0;   // of the film, for a slate lying the other way
+    if (loop.cover) {
+        const bool wide = now.width() > now.height() * 1.15, tall = now.height() > now.width() * 1.15;
+        if (wide && whole.height() > whole.width() * 1.15) parts = std::max(2, qRound(whole.height() / whole.width()));
+        if (tall && whole.width() > whole.height() * 1.15) parts = std::max(2, qRound(whole.width() / whole.height()));
+        if (parts > 0) now = relaid(now, parts);
+    }
     p.save();
     p.setRenderHint(QPainter::SmoothPixmapTransform);
     p.translate(whole.center());
     QSizeF size;
     if (loop.cover) {
-        const bool wide = now.width() > now.height() * 1.15, tall = now.height() > now.width() * 1.15;
-        const bool turn = (wide && whole.height() > whole.width() * 1.15) || (tall && whole.width() > whole.height() * 1.15);
-        if (turn) p.rotate(90);
-        const QSizeF box = turn ? whole.size().transposed() : whole.size();
-        size = QSizeF(now.size()).scaled(box, Qt::KeepAspectRatioByExpanding);
+        size = QSizeF(now.size()).scaled(whole.size(), Qt::KeepAspectRatioByExpanding);
     } else {
         const double side = cell * loop.extent * std::max({1.0, whole.width() / (cell * loop.extent), whole.height() / (cell * loop.extent)});
         size = QSizeF(side, side);
@@ -386,7 +425,7 @@ void drawLoop(QPainter& p, const SlateLoop& loop, const QRectF& whole, double ce
     const double opacity = p.opacity();
     p.drawPixmap(target, now, QRectF(now.rect()));
     if (mix > 0.02) {
-        const QPixmap next = loop.frame(a + 1);
+        const QPixmap next = parts > 0 ? relaid(loop.frame(a + 1), parts) : loop.frame(a + 1);
         p.setOpacity(opacity * mix);
         p.drawPixmap(target, next, QRectF(next.rect()));
     }
@@ -1868,7 +1907,7 @@ static QPainterPath insetOutline(const std::vector<QRectF>& squares, double by) 
     return out;
 }
 
-double SlateEditor::animationSeconds() const { return effects::slateAnimations() && !still_ ? clock_.elapsed() / 1000.0 : 0.0; }
+double SlateEditor::animationSeconds() const { return stillAt_ ? *stillAt_ : effects::slateAnimations() ? clock_.elapsed() / 1000.0 : 0.0; }
 
 void SlateEditor::changeEvent(QEvent* event) {
     if (event->type() == QEvent::PaletteChange || event->type() == QEvent::StyleChange) {
@@ -2060,12 +2099,12 @@ void SlateEditor::paintArt(QPainter& painter) {
 }
 
 // The Summary tab's board: the board as this tab draws it, `px` pixels a cell, still (the nebulae and stars as they
-// stand at the start), with no background but the board's own.
-QPixmap SlateEditor::boardPicture(int px) {
+// stand at `seconds`), with no background but the board's own.
+QPixmap SlateEditor::boardPicture(int px, double seconds) {
     const int savedPx = cellPx_;
     ArtCache saved = std::move(art_);
     cellPx_ = px;
-    still_ = true;
+    stillAt_ = seconds;
     const double dpr = devicePixelRatioF();
     buildArt(QSize(6 * px, 6 * px), QPoint(0, 0), dpr, false);
     QPixmap out(QSize(6 * px, 6 * px) * dpr);
@@ -2079,7 +2118,7 @@ QPixmap SlateEditor::boardPicture(int px) {
     }
     art_ = std::move(saved);
     cellPx_ = savedPx;
-    still_ = false;
+    stillAt_.reset();
     return out;
 }
 
@@ -2195,7 +2234,7 @@ void SlateEditor::paintFrame(QPainter& painter) {
         links(pen * 0.7, ghost, creep + 2.0);
     }
     // A slate dragged over the board: where it lands, blue where it counts, red where it would not (it lands anyway).
-    if (!dropCells_.empty() && !still_) {
+    if (!dropCells_.empty() && !stillAt_) {
         painter.setPen(QPen(dropFits_ ? QColor("#4fc3f7") : QColor("#e05555"), 2.5));
         painter.setBrush(dropFits_ ? QColor(79, 195, 247, 70) : QColor(224, 85, 85, 70));
         for (const Cell& c : dropCells_)

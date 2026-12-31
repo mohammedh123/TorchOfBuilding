@@ -350,7 +350,7 @@ def main(args: list[str]) -> None:
         preview = np.hstack([cv2.imdecode(np.frombuffer(blobs[k], np.uint8), cv2.IMREAD_COLOR) for k in (0, n // 3, 2 * n // 3)])
         cv2.imwrite(str(OUT / ("preview_" + name[:-4] + ".jpg")), preview)
         manifest[look] = {"file": name, "frames": n, "seconds": round(length, 3), "extent": extent,
-                          "fit": "centred" if god else "cover"}   # cover: fitted over the slate, turned to lie its way
+                          "fit": "centred" if god else "cover"}   # cover: fitted over the slate, never turned (relaid, app/SlateEditor.cpp)
         print(f"   {n} frames over {length:.1f} s -> {name} ({sum(map(len, blobs)) / 1e6:.1f} MB)")
     manifest_path.write_text(json.dumps(manifest, indent=1), encoding="utf-8")
 
